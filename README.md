@@ -6,6 +6,8 @@ Mechanical and electrical focus: explore a 3D era-archetype vehicle, pull it apa
 
 Live site: [baremetalmanual.com](https://baremetalmanual.com) (coming soon)
 
+Preview: [bare-metal.jdjadv93.workers.dev](https://bare-metal.jdjadv93.workers.dev)
+
 ## Tech
 
 - Static site: a single `public/index.html`, no build step
