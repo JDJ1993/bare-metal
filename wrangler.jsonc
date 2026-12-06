@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bare-metal",
+  "compatibility_date": "2026-12-01",
+  // Only files in ./public are served. Keeps .git, .wrangler, README.md etc. off the live site.
+  "assets": {
+    "directory": "./public"
+  }
+}
