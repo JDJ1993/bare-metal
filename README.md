@@ -24,6 +24,10 @@ python3 -m http.server -d public
 
 Then open the printed local URL.
 
+## Deploy
+
+Cloudflare Workers builds from `main` and runs `npx wrangler deploy`, which reads `wrangler.jsonc` and serves only `public/`. Don't pass `--assets=./`: it overrides the config and publishes the whole repo, `.git` included.
+
 ## Notes
 
 Not affiliated with or endorsed by Ford, General Motors or Stellantis (Mopar). Vehicle names are used for identification only.
