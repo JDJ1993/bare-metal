@@ -8,18 +8,18 @@ Live site: [baremetalmanual.com](https://baremetalmanual.com) (coming soon)
 
 ## Tech
 
-- Static site: a single `index.html`, no build step
+- Static site: a single `public/index.html`, no build step
 - [three.js](https://threejs.org/) 0.160 loaded from jsDelivr via an import map
-- Deployed on Vercel
+- Deployed on Cloudflare Workers (static assets from `public/`, config in `wrangler.jsonc`)
 
 ## Run locally
 
-Serve the folder with any static server, for example:
+Serve the `public/` folder with any static server, for example:
 
 ```sh
-npx serve .
+npx serve public
 # or
-python3 -m http.server
+python3 -m http.server -d public
 ```
 
 Then open the printed local URL.
