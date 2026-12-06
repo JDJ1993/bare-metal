@@ -5,5 +5,7 @@
   // Only files in ./public are served. Keeps .git, .wrangler, README.md etc. off the live site.
   "assets": {
     "directory": "./public"
-  }
+  },
+  // Lets Workers Builds create preview deployments for non-main branches (npx wrangler preview).
+  "previews": {}
 }
