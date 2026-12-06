@@ -3,136 +3,303 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bare Metal Garage</title>
+<title>Bare Metal Manual · Interactive shop manual for classic trucks and muscle cars</title>
+<meta name="description" content="A free, interactive 3D shop manual for restoring 1950–1975 Chevy, Ford and Dodge trucks and muscle cars. Explore every system, plan upgrades and follow teardowns bolt by bolt.">
+<meta name="theme-color" content="#efe5cf">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: shop-floor plain, confident, teaching
-   IDEA: a factory service-manual exploded-view plate you can walk around and pull apart
-   PICTURE: the live 3D vehicle on a concrete floor; blueprint plate in schematic mode
-   COLOUR and TYPE: concrete grey, ink, signal orange for selection; red/yellow/green flags; Barlow Condensed + Barlow
-   LAYOUT: stage left (top on phones), inspector panel right (below on phones) */
-:root{color-scheme:light dark;--bg:light-dark(#e4e1db,#16181b);--pan:light-dark(#f7f5f1,#1f2226);--ink:light-dark(#1a1c20,#ecebe7);--mute:light-dark(#5b5f66,#a2a6ad);--line:light-dark(#d3cfc7,#343840);--acc:#e8641c;--red:#d4342c;--yel:#e5a50a;--grn:#2f9e5a;--blu:#2a6fb8}
+   IDEA: a factory service-manual plate come to life: the vehicle on a drafting sheet,
+         numbered callout cards with dashed leader lines, a tabbed spec sheet, a step filmstrip
+   COLOUR and TYPE: manila paper, drafting ink, shop orange for selection; red/yellow/green flags;
+         Barlow Condensed (spaced caps) + Barlow + IBM Plex Mono for numbers
+   LAYOUT: icon rail | drafting sheet (3D + callouts + controls) over a filmstrip | spec sheet column.
+           Phones: stacked, callouts collapse to numbered pins. */
+:root{color-scheme:light dark;
+ --paper:light-dark(#efe5cf,#17191c);--card:light-dark(#f8f2e3,#202328);--card2:light-dark(#f3ead6,#1b1e22);
+ --ink:light-dark(#1d2733,#ece6d8);--mute:light-dark(#5f6670,#a39f96);--line:light-dark(#cfc0a0,#3a3d42);
+ --grid:light-dark(rgba(29,39,51,.055),rgba(236,230,216,.04));--grid2:light-dark(rgba(29,39,51,.1),rgba(236,230,216,.07));
+ --acc:#cf4a1c;--acc-soft:light-dark(rgba(207,74,28,.14),rgba(207,74,28,.25));
+ --red:#d4342c;--yel:#e5a50a;--grn:#2f9e5a;--blu:#2a6fb8;--mono:"IBM Plex Mono",ui-monospace,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+body{margin:0;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;
+ background:var(--paper);
+ background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+ background-size:120px 120px,120px 120px,24px 24px,24px 24px}
+h1,h2,h3,h4{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;text-transform:inherit;letter-spacing:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.caps{font-family:"Barlow Condensed",Barlow,sans-serif;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(2vw,12px);background:var(--pan);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:baseline;gap:8px;margin-right:auto}
-.brand h1{font-size:28px;letter-spacing:.01em}.brand h1 b{color:var(--acc)}
-.brand span{font-size:13px;color:var(--mute)}
-.pick{display:flex;flex-wrap:wrap;gap:6px}
-.pick select{height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:16px;max-width:100%}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.seg button{border:0;background:transparent;padding:0 14px;height:40px;cursor:pointer;font-weight:600}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--pan)}
-</style>
-<header>
-  <div class="brand"><h1>Bare <b>Metal</b></h1><span>Restoration &amp; restomod explorer</span></div>
-  <div class="pick">
-    <select id="mk" aria-label="Make"></select>
-    <select id="md" aria-label="Model"></select>
-    <select id="yr" aria-label="Year"></select>
-  </div>
-  <div class="seg" role="group" aria-label="Mode">
-    <button id="mOem" aria-pressed="true">Factory OEM</button>
-    <button id="mUp" aria-pressed="false">Upgrade</button>
-  </div>
-</header>
 
-<style>
-.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:calc(100vh - 62px);min-height:560px}
-.stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,light-dark(#f3f1ec,#262a30),var(--bg) 70%)}
-.stage.bp{background:#1d4a73;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:28px 28px}
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-columns:68px minmax(0,1fr) minmax(360px,430px);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
+.rail{grid-column:1;grid-row:1/4;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0;border-right:1px solid var(--line);background:var(--card2)}
+.rail button{width:46px;height:46px;border:0;border-radius:8px;background:transparent;color:var(--mute);display:grid;place-items:center;position:relative}
+.rail button:hover{color:var(--ink);background:var(--acc-soft)}
+.rail button[aria-pressed=true]{color:var(--ink);background:var(--card);box-shadow:inset 3px 0 0 var(--acc)}
+.rail button[disabled]{opacity:.45;cursor:not-allowed}
+.rail button span{position:absolute;left:54px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--ink);color:var(--paper);font-size:13px;font-weight:600;padding:3px 8px;border-radius:4px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:20}
+.rail button:hover span,.rail button:focus-visible span{opacity:1}
+.rail hr{width:28px;border:0;border-top:1px solid var(--line);margin:6px 0}
+.rail .sig{margin-top:auto;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;color:var(--mute);letter-spacing:.16em}
+
+.brand{grid-column:2;grid-row:1;display:flex;align-items:center;gap:14px;padding:18px 24px 6px}
+.brand svg{width:54px;height:54px;flex:none}
+.brand h1{font-size:34px;letter-spacing:.12em;font-weight:700;text-transform:uppercase}
+.brand p{margin:2px 0 0;font-family:"Barlow Condensed",sans-serif;letter-spacing:.32em;text-transform:uppercase;font-size:14px;color:var(--mute);font-weight:600}
+.brand p b{color:var(--acc);font-weight:600}
+
+/* ---------- drafting sheet (stage) ---------- */
+.stage{grid-column:2;grid-row:2;position:relative;overflow:hidden;margin:6px 18px 0;border:1px solid var(--line);border-radius:6px;background:radial-gradient(ellipse at 50% 45%,light-dark(rgba(255,252,243,.75),rgba(40,44,50,.6)),transparent 70%)}
+.stage::before,.stage::after{content:"";position:absolute;width:22px;height:22px;border:2px solid var(--ink);opacity:.35;pointer-events:none;z-index:2}
+.stage::before{left:8px;top:8px;border-right:0;border-bottom:0}.stage::after{right:8px;bottom:8px;border-left:0;border-top:0}
+.stage.bp{background:#1d4a73;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:24px 24px}
+.stage.bp::before,.stage.bp::after{border-color:#eaf3ff}
 #view{position:absolute;inset:0}#view canvas{width:100%;height:100%;display:block;touch-action:none}
-#hot{position:absolute;inset:0;pointer-events:none}
-.hs{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;border:0;background:transparent;cursor:pointer;padding:0}
-.hs i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-weight:700;font-size:14px;box-shadow:0 0 0 4px rgba(232,100,28,.25)}
-.hs span{background:var(--pan);border:1px solid var(--line);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600;white-space:nowrap}
-@media(max-width:700px){.hs span{display:none}}
-.crumb{position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:4px;font-size:14px;font-weight:600}
-.crumb button{border:1px solid var(--line);background:var(--pan);border-radius:6px;padding:4px 10px;cursor:pointer}
-.crumb span{padding:4px 2px;color:var(--mute)}
-.tools{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.tools button,.tools label{height:40px;border:1px solid var(--line);background:var(--pan);border-radius:8px;padding:0 12px;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px}
-.tools button[aria-pressed=true]{background:var(--ink);color:var(--pan)}
-.tools input[type=range]{width:120px;accent-color:var(--acc)}
-#exw[hidden]{display:none}
-.stage.bp .crumb button,.stage.bp .tools button,.stage.bp .tools label,.stage.bp .hs span{background:#173b5c;color:#eaf3ff;border-color:#4d7aa6}
-</style>
-<main class="app">
-  <section class="stage" id="stage">
-    <div id="view"></div>
-    <div id="hot"></div>
-    <nav class="crumb" id="crumb"></nav>
-    <div class="tools">
-      <label id="exw" hidden>Pull apart <input id="ex" type="range" min="0" max="1" step="0.01" value="0"></label>
-      <button id="xr" aria-pressed="false">X-ray body</button>
-      <button id="sc" aria-pressed="false">Schematic</button>
-      <button id="rs">Reset view</button>
-    </div>
-  </section>
+#hot{position:absolute;inset:0;pointer-events:none;z-index:3}
+#leaders{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#leaders path{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-dasharray:4 4;opacity:.7}
+#leaders circle{fill:var(--card);stroke:var(--acc);stroke-width:2.2}
+#leaders circle.e{fill:var(--acc);stroke:none}
+#leaders g.hl path{stroke:var(--acc);opacity:1;stroke-width:2}
+.stage.bp #leaders path{stroke:#eaf3ff}
+.co{position:absolute;pointer-events:auto;display:flex;gap:10px;align-items:flex-start;text-align:left;width:var(--cw,220px);padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--card);box-shadow:0 1px 0 var(--line),0 6px 18px -12px rgba(0,0,0,.35);transform:translateY(-50%);transition:top .45s cubic-bezier(.2,.8,.2,1),left .45s cubic-bezier(.2,.8,.2,1),border-color .15s,opacity .2s}
+.co:hover,.co.hl{border-color:var(--acc)}
+.co.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink),0 6px 18px -12px rgba(0,0,0,.35)}
+.co .n{font:600 12px var(--mono);color:var(--paper);background:var(--ink);border-radius:3px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 3px;flex:none;margin-top:1px}
+.co .ic{color:var(--ink);margin-top:1px}
+.co h4{font-size:16px;line-height:1.1;text-transform:uppercase;letter-spacing:.05em;font-weight:700;display:flex;align-items:center;gap:6px}
+.co p{margin:2px 0 0;font-size:13.5px;line-height:1.3;color:var(--mute)}
+.co .fl{width:10px;height:10px;border-radius:50%;flex:none}
+#hot.tight .co p,#hot.tight .co .ic{display:none}
+#hot.tight .co{padding:6px 10px}
+#hot.pins .co{width:auto;padding:0;border:0;background:none;box-shadow:none;transform:translate(-50%,-50%);transition:none}
+#hot.pins .co h4,#hot.pins .co p,#hot.pins .co .ic{display:none}
+#hot.pins .co .n{min-width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;font-size:13px;box-shadow:0 0 0 4px var(--acc-soft)}
+#hot.pins #leaders{display:none}
 
-<style>
-.panel{background:var(--pan);border-left:1px solid var(--line);overflow-y:auto;padding:18px 18px 40px}
-.panel h2{font-size:32px;margin-bottom:6px}.panel h3{font-size:21px;margin:22px 0 8px}
-.panel p{margin:6px 0}
-.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:5px;background:light-dark(#ece7dd,#2c3036);color:var(--mute)}
-.tag.ok{background:light-dark(#dcefe2,#1d3526);color:var(--grn)}
+.crumb{position:absolute;left:38px;top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;z-index:4;font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.08em;font-weight:600;font-size:14px}
+.crumb button{border:0;background:none;padding:2px 4px;color:var(--mute)}
+.crumb button:hover{color:var(--acc)}
+.crumb span{color:var(--mute);opacity:.6}.crumb b{padding:2px 4px}
+.stage.bp .crumb,.stage.bp .crumb button{color:#eaf3ff}
+
+.tools{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--card);box-shadow:0 6px 18px -12px rgba(0,0,0,.4);z-index:5;width:max-content;max-width:calc(100% - 20px);flex-wrap:wrap;justify-content:center}
+.tools button{height:36px;min-width:36px;border:0;border-radius:4px;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;font-weight:600;font-size:14px;color:var(--ink)}
+.tools button:hover{background:var(--acc-soft)}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.tools svg.i{width:19px;height:19px}
+.tools .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.tools label{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;padding:0 8px}
+.tools input[type=range]{width:110px;accent-color:var(--acc)}
+#exw[hidden]{display:none}
+
+/* ---------- filmstrip ---------- */
+.strip{grid-column:2;grid-row:3;padding:12px 18px 16px}
+.strip header{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.strip h3{font-size:19px;letter-spacing:.08em;text-transform:uppercase}
+.strip header small{font:500 12px var(--mono);color:var(--mute)}
+.reel{position:relative;display:flex;align-items:center;gap:8px}
+.film{display:flex;gap:10px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding:10px 2px 4px;flex:1}
+.film::-webkit-scrollbar{display:none}
+.frame{position:relative;flex:none;display:flex;align-items:center;gap:12px;min-width:190px;max-width:240px;height:76px;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:5px;background:var(--card);text-align:left}
+.frame:hover{border-color:var(--acc)}
+.frame.on{border:2px solid var(--ink);padding:7px 11px 7px 7px}
+.frame .th{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:3px;background:var(--card2);border:1px solid var(--line);color:var(--ink)}
+.frame .th svg.i{width:32px;height:32px;stroke-width:1.5}
+.frame .th b{font:600 22px var(--mono)}
+.frame .t{font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;font-weight:600;font-size:15px;line-height:1.15;flex:1}
+.frame .chev{color:var(--mute)}
+.frame .ck{position:absolute;right:-7px;top:-9px;width:20px;height:20px;border-radius:50%;background:var(--grn);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px var(--paper)}
+.frame .ck svg.i{width:13px;height:13px;stroke-width:3}
+.reel .arr{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
+
+/* ---------- spec sheet (right column) ---------- */
+.side{grid-column:3;grid-row:1/4;display:flex;flex-direction:column;gap:12px;padding:16px 18px 16px 0;overflow:hidden}
+.card{border:1px solid var(--line);border-radius:6px;background:var(--card);box-shadow:0 1px 0 var(--line)}
+.vcard{display:flex;gap:12px;align-items:center;padding:12px 14px}
+.vcard>svg.i{width:36px;height:36px;stroke-width:1.4}
+.vcard .k{font-size:13px;color:var(--mute)}
+.pick{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.pick select{height:32px;border:1px solid var(--line);border-radius:4px;background:var(--card2);padding:0 6px;font-size:14px;font-weight:600;max-width:100%}
+.pick select#md{flex:1 1 100%}
+.prog{display:flex;align-items:center;gap:8px;margin-top:6px;font:500 12px var(--mono);color:var(--mute)}
+.prog .bar{flex:1;height:6px}
+.tabs{display:flex;justify-content:space-between;gap:2px;border-bottom:1px solid var(--line);padding:0 12px}
+.tabs button{border:0;background:none;padding:12px 4px 10px;font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em;font-weight:600;font-size:15.5px;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs button:hover{color:var(--ink)}
+.sheet{flex:1 1 60%;display:flex;flex-direction:column;min-height:0}
+#panel{overflow-y:auto;padding:14px 16px 20px;flex:1;min-height:0}
+.aux{flex:0 1 auto;max-height:38%;display:flex;flex-direction:column;min-height:0}
+.aux[hidden]{display:none}
+.aux h3{font-size:17px;letter-spacing:.08em;text-transform:uppercase;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
+#aux{overflow-y:auto;padding:6px 8px 10px}
+
+/* panel content */
+#panel h2{font-size:30px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+#panel h3{font-size:19px;letter-spacing:.06em;text-transform:uppercase;margin:20px 0 8px}
+#panel p{margin:6px 0}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--card2);border:1px solid var(--line);color:var(--mute)}
+.tag.ok{background:light-dark(#dcefe2,#1d3526);border-color:transparent;color:var(--grn)}
 .note{font-size:13px;color:var(--mute)}
+.feat{list-style:none;margin:14px 0 0;padding:0}
+.feat li{display:flex;align-items:center;gap:14px;padding:8px 0;border-top:1px dashed var(--line)}
+.feat li:first-child{border-top:0}
+.feat .ib{width:40px;height:40px;border:1px solid var(--line);border-radius:5px;display:grid;place-items:center;flex:none;background:var(--card2)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.chips button,.btn{min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;font-size:15px;text-align:left}
+.chips button,.btn{min-height:40px;border:1px solid var(--line);background:var(--card2);border-radius:4px;padding:6px 12px;font-weight:600;font-size:15px;text-align:left}
 .chips button b{color:var(--acc);margin-right:4px}
+.btn:hover{border-color:var(--acc)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn:focus-visible,.chips button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:0 14px;height:38px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 table.spec{width:100%;border-collapse:collapse;font-size:15px}
 table.spec td{border-top:1px solid var(--line);padding:7px 0;vertical-align:top}
 table.spec td:first-child{color:var(--mute);width:42%;padding-right:10px}
-.insp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px;background:var(--bg)}
-.insp h3{margin:0 0 6px}
-.stepbox{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);margin-top:12px}
-.stepbox .k{font-size:13px;color:var(--acc);font-weight:700}
+.insp{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:4px;padding:12px 14px;margin-top:14px;background:var(--card2)}
+.insp h3{margin:0 0 6px!important}
+.stepbox{border:1px solid var(--line);border-radius:4px;padding:14px;background:var(--card2);margin-top:12px}
+.stepbox .k{font:600 12px var(--mono);color:var(--acc);letter-spacing:.04em}
 .stepbox ul{margin:8px 0;padding-left:20px}
 .nav{display:flex;gap:8px;margin-top:10px}.nav .btn{flex:1;text-align:center}
-ol.steps{padding-left:22px;margin:8px 0}ol.steps li{margin:2px 0}
-ol.steps button{border:0;background:none;padding:4px 0;cursor:pointer;text-align:left;font-size:15px}
+ol.steps{padding-left:24px;margin:8px 0}ol.steps li{margin:2px 0}
+ol.steps button{border:0;background:none;padding:4px 0;text-align:left;font-size:15px}
 ol.steps li.on button{font-weight:700;color:var(--acc)}ol.steps li.done button{color:var(--mute)}
+.proc{display:flex;gap:12px;align-items:center;width:100%;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--card2);text-align:left;margin-top:10px}
+.proc:hover{border-color:var(--acc)}
+.proc .ib{width:44px;height:44px;border-radius:4px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);flex:none}
+.proc b{display:block;font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;font-size:17px}
+.proc small{color:var(--mute);font-size:13px}
+.proc.soon{opacity:.55;cursor:default}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none;margin-top:5px}
 .dot.red{background:var(--red)}.dot.yellow{background:var(--yel)}.dot.ok{background:var(--grn)}.dot.new{background:var(--grn);box-shadow:0 0 0 3px light-dark(#cfe9d8,#1d3526)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}.legend span{display:inline-flex;gap:6px;align-items:center}.legend .dot{margin:0}
 .slot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
 .slot label{font-weight:600}
-.slot select{grid-column:2;height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:16px;width:100%}
+.slot select{grid-column:2;height:42px;border:1px solid var(--line);border-radius:4px;background:var(--card2);padding:0 8px;font-size:16px;width:100%}
 .slot .why{grid-column:2;font-size:13px;color:var(--mute)}
-.slot.flash{animation:fl 1.2s}@keyframes fl{0%{background:rgba(232,100,28,.25)}100%{background:transparent}}
+.slot.flash{animation:fl 1.2s}@keyframes fl{0%{background:rgba(207,74,28,.25)}100%{background:transparent}}
 .wf,.wf ul{list-style:none;margin:0;padding:0}
 .wf ul{margin-left:9px;padding-left:14px;border-left:2px solid var(--line)}
 .wf li{margin:6px 0}
 .wf .row{display:flex;gap:8px}
 .wf .root{font-weight:700;font-size:16px}
 .wf .fix{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px 19px}
-.wf .fix button{font-size:13px;min-height:34px;border:1px dashed var(--acc);background:transparent;color:var(--acc);border-radius:7px;padding:4px 9px;cursor:pointer;font-weight:600}
+.wf .fix button{font-size:13px;min-height:34px;border:1px dashed var(--acc);background:transparent;color:var(--acc);border-radius:4px;padding:4px 9px;font-weight:600}
 .bars{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:6px 10px;align-items:center;font-size:14px}
-.bar{height:12px;border-radius:6px;background:light-dark(#e6e1d8,#2c3036);overflow:hidden}.bar i{display:block;height:100%;border-radius:6px}
+.bar{height:12px;border-radius:6px;background:light-dark(#e3d8c0,#2c3036);overflow:hidden}.bar i{display:block;height:100%;border-radius:6px}
 .bars .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* aux list (callout-linked) */
+.plist{list-style:none;margin:0;padding:0}
+.plist button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:6px 8px;border-radius:4px;text-align:left;font-size:15px}
+.plist button:hover,.plist button.hl{background:var(--acc-soft)}
+.plist button.on{background:var(--ink);color:var(--paper)}
+.plist button.on .n{background:var(--acc)}
+.plist .n{font:600 12px var(--mono);color:var(--paper);background:var(--ink);border-radius:3px;min-width:22px;height:20px;display:grid;place-items:center;flex:none}
+.plist small{margin-left:auto;color:inherit;opacity:.7;font:500 12px var(--mono)}
+.job{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;padding:8px;font-size:14.5px}
+.job dt{font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em;font-weight:600;color:var(--mute)}
+.job dd{margin:0}
+
+/* ---------- small screens ---------- */
+@media(max-width:1100px){.shell{grid-template-columns:60px minmax(0,1fr) 360px}.brand h1{font-size:28px}.brand p{letter-spacing:.2em}}
 @media(max-width:900px){
-  .app{grid-template-columns:minmax(0,1fr);height:auto}
-  .stage{height:58vh;min-height:360px}
-  .panel{border-left:0;border-top:1px solid var(--line);overflow:visible}
-  header{padding:10px 12px}.brand h1{font-size:24px}
-  .pick{width:100%}.pick select{flex:1 1 30%}
+ body{overflow:auto}
+ .shell{display:flex;flex-direction:column;height:auto}
+ .rail{order:0;flex-direction:row;justify-content:center;padding:6px;border-right:0;border-bottom:1px solid var(--line)}
+ .rail .sig,.rail hr{display:none}.rail button span{display:none}
+ .brand{order:1;padding:12px 14px 4px}.brand svg{width:42px;height:42px}.brand h1{font-size:24px}.brand p{font-size:12px;letter-spacing:.16em}
+ .side{display:contents}
+ .vcard{order:2;margin:8px 12px 0}
+ .stage{order:3;height:60vh;min-height:360px;margin:8px 12px 0}
+ .strip{order:4;padding:10px 12px}
+ .sheet{order:5;margin:0 12px}
+ .aux{order:6;margin:12px 12px 24px;max-height:none}
+ #panel,#aux{overflow:visible}
+ .tabs{overflow-x:auto;justify-content:flex-start;gap:16px}
+ .crumb{left:12px;top:10px}
+ .tools{gap:0;padding:3px}.tools button{padding:0 6px;min-width:32px}.tools .sep{margin:0 2px}
 }
 </style>
-  <aside class="panel" id="panel"><p>Loading the garage…</p></aside>
-</main>
+</head>
+<body>
+<div class="shell">
+ <nav class="rail" aria-label="Sections">
+  <button data-act="home" aria-label="Whole vehicle"><svg class="i" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Whole vehicle</span></button>
+  <hr>
+  <button data-act="tab" data-v="overview" id="rBuild" aria-pressed="true" aria-label="Build: explore and take apart"><svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.4 1.4 0 0 0 2 2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.1-.6-.6-2.1z"/></svg><span>Build: explore and take apart</span></button>
+  <button data-act="tab" data-v="upgrades" id="rPlan" aria-pressed="false" aria-label="Plan: upgrade planner"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 4V3h6v1M8.5 10l1.5 1.5 3-3M8.5 16h7"/></svg><span>Plan: upgrade planner</span></button>
+  <button disabled aria-label="Learn: how cars work (coming soon)"><svg class="i" viewBox="0 0 24 24"><path d="M3 5.5C5.5 4.5 9 4.5 12 6c3-1.5 6.5-1.5 9-.5V19c-2.5-1-6-1-9 .5-3-1.5-6.5-1.5-9-.5z"/><path d="M12 6v13.5"/></svg><span>Learn: coming soon</span></button>
+  <div class="sig caps">Free · built by a DIYer</div>
+ </nav>
+
+ <div class="brand">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 18v28L32 60 8 46V18z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#cf4a1c"/></svg>
+  <div><h1>Bare Metal Manual</h1><p>Identify <b>·</b> Understand <b>·</b> Restore</p></div>
+ </div>
+
+ <section class="stage" id="stage" aria-label="3D vehicle">
+  <div id="view"></div>
+  <div id="hot"><svg id="leaders" aria-hidden="true"></svg></div>
+  <nav class="crumb" id="crumb" aria-label="Breadcrumb"></nav>
+  <div class="tools" role="toolbar" aria-label="View controls">
+   <button id="rl" title="Rotate left" aria-label="Rotate left"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button>
+   <button id="rr" title="Rotate right" aria-label="Rotate right"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg></button>
+   <span class="sep"></span>
+   <button id="zo" title="Zoom out" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+   <button id="zi" title="Zoom in" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+   <button id="rs" title="Reset view" aria-label="Reset view"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+   <span class="sep"></span>
+   <button id="xr" aria-pressed="false" title="See through the body"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>X-ray</button>
+   <button id="sc" aria-pressed="false" title="Blueprint plate view"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M9 4v16"/></svg>Plate</button>
+   <label id="exw" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 3v6M12 15v6M3 12h6M15 12h6M9 9 6 6M15 9l3-3M9 15l-3 3M15 15l3 3"/></svg>Pull apart <input id="ex" type="range" min="0" max="1" step="0.01" value="0"></label>
+  </div>
+ </section>
+
+ <section class="strip" aria-label="Filmstrip">
+  <header><h3 id="stripT">Systems</h3><small id="stripN"></small></header>
+  <div class="reel">
+   <div class="film" id="film"></div>
+   <button class="arr" id="filmR" aria-label="Scroll filmstrip"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+  </div>
+ </section>
+
+ <aside class="side" id="side">
+  <div class="card vcard">
+   <svg class="i" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/></svg>
+   <div style="flex:1">
+    <div class="caps k">Your vehicle</div>
+    <div class="pick">
+     <select id="mk" aria-label="Make"></select>
+     <select id="yr" aria-label="Year"></select>
+     <select id="md" aria-label="Model"></select>
+    </div>
+    <div class="prog"><span>SYSTEMS EXPLORED</span><div class="bar"><i id="progBar" style="width:0;background:var(--acc)"></i></div><b id="progN">0/10</b></div>
+   </div>
+  </div>
+  <div class="card sheet">
+   <div class="tabs" role="tablist" aria-label="Spec sheet">
+    <button role="tab" data-act="tab" data-v="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-act="tab" data-v="specs" aria-selected="false">Specs</button>
+    <button role="tab" data-act="tab" data-v="upgrades" aria-selected="false">Upgrades</button>
+    <button role="tab" data-act="tab" data-v="procedures" aria-selected="false">Procedures</button>
+   </div>
+   <div id="panel" role="tabpanel"><p>Loading the garage…</p></div>
+  </div>
+  <div class="card aux" id="auxCard"><h3 id="auxT">Systems</h3><div id="aux"></div></div>
+ </aside>
+</div>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -365,7 +532,7 @@ const eff=slot=>{const id=sel[slot];if(id&&id!=='oem'){return {...optById(slot,i
 
 /* ================= 3D SETUP ================= */
 const $=s=>document.querySelector(s);
-const view=$('#view'),panel=$('#panel'),hot=$('#hot'),crumb=$('#crumb'),stage=$('#stage');
+const view=$('#view'),panel=$('#panel'),hot=$('#hot'),crumb=$('#crumb'),stage=$('#stage'),aux=$('#aux'),film=$('#film');
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -380,7 +547,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x8a8070,.75));
 const sun=new THREE.DirectionalLight(0xffffff,1.7);sun.position.set(4,8,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:24});sun.shadow.bias=-.0004;scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:.22}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-const grid=new THREE.GridHelper(14,28,0x8a8a8a,0x8a8a8a);grid.material.transparent=true;grid.material.opacity=.14;scene.add(grid);
+const grid=new THREE.GridHelper(14,28,0x1d2733,0x1d2733);grid.material.transparent=true;grid.material.opacity=.07;scene.add(grid);
 let root=new THREE.Group();scene.add(root);
 const flowGroup=new THREE.Group();scene.add(flowGroup);
 const resizeObs=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()});
@@ -690,7 +857,7 @@ function applyLook(){
 
 /* camera */
 let fly=null;
-const aspectK=()=>1/Math.min(1,camera.aspect*1.05);
+const aspectK=()=>{const W=stage.clientWidth||1,f=coMode()==='cards'?Math.max(.45,(W-2*(cwOf()+60))/W):.82;return 1/Math.min(1,camera.aspect*f*1.05)};
 function flyTo(pos,tgt){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt,t:0}}
 function viewVehicle(){const d=7.2*aspectK();flyTo(V(.75,.36,.78).normalize().multiplyScalar(d).add(V(0,.7,0)),V(0,.75,0))}
 const VD={engine:V(.7,.8,1),cooling:V(1,.6,.7),fuel:V(-.3,.8,1),electrical:V(.4,.8,1),drivetrain:V(.15,.35,1),brakes:V(.5,.45,1),suspension:V(.55,.35,1),exhaust:V(.15,.35,-1),frame:V(.4,.7,1),body:V(.8,.5,1)};
@@ -699,68 +866,115 @@ function viewAsm(){const c=A.wheel.fl,sg=A.sg.fl;const t=c.clone().add(V(0,.05,s
 controls.addEventListener('start',()=>{fly=null});
 
 /* ================= NAV ================= */
+let tab='overview';const visited=new Set();
 function go(lv,o={}){
  level=lv;Object.assign(cur,o);
  if(lv==='vehicle'){cur.sys=null;cur.part=null;viewVehicle()}
- if(lv==='system'){explode=0;$('#ex').value=0;if(!o.keepCam)viewSys(cur.sys)}
- if(lv==='assembly'){cur.sys='brakes';STEPS=steps();stepOf={};STEPS.forEach((s,i)=>s.ids.forEach(id=>stepOf[id]=i));if(o.step==null)cur.step=0;viewAsm()}
+ if(lv==='system'){visited.add(cur.sys);if(tab==='procedures')tab='overview';explode=0;$('#ex').value=0;if(!o.keepCam)viewSys(cur.sys)}
+ if(lv==='assembly'){cur.sys='brakes';visited.add('brakes');if(tab!=='upgrades')tab='procedures';STEPS=steps();stepOf={};STEPS.forEach((s,i)=>s.ids.forEach(id=>stepOf[id]=i));if(o.step==null)cur.step=0;viewAsm()}
  refresh();
 }
-function refresh(){setTargets();applyLook();renderCrumb();renderPanel()}
+function refresh(){setTargets();applyLook();renderCrumb();renderPanel();renderCallouts()}
 function update(){evaluate();build();if(level==='assembly'){STEPS=steps();stepOf={};STEPS.forEach((s,i)=>s.ids.forEach(id=>stepOf[id]=i));cur.step=Math.min(cur.step,STEPS.length-1)}refresh();snapParts()}
 function snapParts(){for(const r of parts){r.cur.copy(r.tgt);r.obj.position.copy(r.home).add(r.cur)}}
+function setTab(t){tab=t;mode=t==='upgrades'?'up':'oem';if(t==='procedures'&&level==='system'&&cur.sys!=='brakes'){}refresh()}
+
+/* ================= ICONS ================= */
+const ic=(d,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const IC={
+ engine:ic('<rect x="7" y="3" width="10" height="9" rx="1"/><path d="M7 6h10M7 8.5h10M12 12v3.5"/><circle cx="12" cy="18.5" r="2.5"/>'),
+ cooling:ic('<rect x="4" y="4" width="16" height="13" rx="1"/><path d="M8 4v13M12 4v13M16 4v13M8 20.5h8"/>'),
+ fuel:ic('<path d="M12 3s6 6.8 6 11a6 6 0 0 1-12 0c0-4.2 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>'),
+ electrical:ic('<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>'),
+ drivetrain:ic('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+ brakes:ic('<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="2.5"/><path d="M15 3.5h3.5a2 2 0 0 1 2 2V10l-3 1.2"/>'),
+ suspension:ic('<path d="M7 3h10M7 21h10M8 6l8 1.8-8 1.8 8 1.8-8 1.8 8 1.8-8 1.8 8 1.4"/>'),
+ exhaust:ic('<path d="M2 8h6c2 0 3 1 3 3v1c0 2 1 3 3 3h1"/><rect x="15" y="12" width="7" height="6" rx="1.5"/><path d="M5 4.5c1 .8 1 1.7 0 2.5"/>'),
+ frame:ic('<path d="M3 7h18M3 17h18M6 7v10M12 7v10M18 7v10"/>'),
+ body:ic('<path d="M2.5 15.5v-3l3.5-1.2L9 7.5h6.5l3 3.8 3 1.2v3z"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/>'),
+ part:ic('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="3"/>'),
+ wrench:ic('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.4 1.4 0 0 0 2 2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.1-.6-.6-2.1z"/>'),
+ plan:ic('<rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 4V3h6v1M8.5 10l1.5 1.5 3-3M8.5 16h7"/>'),
+ check:ic('<path d="m5 12 5 5 9-10"/>'),
+ chev:ic('<path d="m9 6 6 6-6 6"/>')
+};
 
 /* ================= PANEL ================= */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const vname=()=>`${veh.year} ${veh.make} ${veh.model}`;
 const pname=r=>r.label||KI[r.kind][0];
+const SYSSLOTS={engine:['engine','mounts','ecu'],cooling:['cooling'],fuel:['fuel'],electrical:['electrical','gauges'],drivetrain:['trans','driveshaft','rear'],brakes:['brakes'],suspension:['frontsusp','steering'],exhaust:['exhaust'],frame:[],body:[]};
+function sysSub(s){
+ if(s==='frame')return 'The backbone every other system bolts to';
+ if(s==='body')return veh.type==='truck'?'Cab, front sheet metal and bed':'Body shell, glass and interior';
+ return eff({drivetrain:'trans',suspension:'frontsusp'}[s]||s).name;
+}
+function sysFlag(s){let w='ok';for(const sl of SYSSLOTS[s])if(RANK[flags[sl]]>RANK[w])w=flags[sl];return w}
+function partsOf(sys){const seen=new Map();for(const r of parts)if(r.sys===sys){const n=pname(r);if(!seen.has(n))seen.set(n,{r,c:0});seen.get(n).c++}return [...seen.values()]}
+function stepParts(){const s=STEPS[cur.step];const seen=new Map();if(!s)return[];for(const id of s.ids){const r=byId[id];if(!r)continue;const n=pname(r);if(!seen.has(n))seen.set(n,{r,c:0});seen.get(n).c++}return [...seen.values()]}
+const firstSentence=t=>{const m=t.match(/^.*?[.!?](\s|$)/);return (m?m[0]:t).trim()};
+const isOn=r=>{const P=cur.part&&byId[cur.part];return !!P&&pname(P)===pname(r)};
+
 function renderCrumb(){
- let h=`<button data-act="home">${esc(veh.type==='truck'?'Truck':'Car')}</button>`;
- if(level!=='vehicle')h+=`<span>›</span><button data-act="sys" data-v="${cur.sys}">${SYS[cur.sys][0]}</button>`;
- if(level==='assembly')h+=`<span>›</span><span style="color:inherit">Front brake</span>`;
+ let h=`<button data-act="home">${esc(vname())}</button>`;
+ if(level!=='vehicle')h+=`<span>›</span>${level==='system'?`<b>${SYS[cur.sys][0]}</b>`:`<button data-act="sys" data-v="${cur.sys}">${SYS[cur.sys][0]}</button>`}`;
+ if(level==='assembly')h+=`<span>›</span><b>Front brake teardown</b>`;
  crumb.innerHTML=h;
 }
 function badge(){return veh.detail?'<span class="tag ok">Base OEM layout · draft specs</span>':'<span class="tag">Era template, not model-specific yet</span>'}
 function renderPanel(){
  const st=panel.scrollTop;
- panel.innerHTML=mode==='up'?planner():level==='vehicle'?overview():level==='system'?sysPanel():asmPanel();
- panel.scrollTop=mode==='up'?st:0;
+ document.querySelectorAll('.tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===tab));
+ $('#rBuild').setAttribute('aria-pressed',tab!=='upgrades');$('#rPlan').setAttribute('aria-pressed',tab==='upgrades');
+ panel.innerHTML=tab==='upgrades'?planner():tab==='specs'?specsPanel():tab==='procedures'?(level==='assembly'?asmPanel():procPanel()):level==='vehicle'?overview():level==='system'?sysPanel():asmPanel();
+ panel.scrollTop=tab==='upgrades'?st:0;
+ renderAux();renderStrip();renderProg();
 }
 function overview(){
  return `<h2>${esc(vname())}</h2>${badge()}
- <p style="margin-top:12px">Tap a numbered pin on the vehicle or pick a system. Drag to orbit, pinch or scroll to zoom.</p>
- <div class="chips">${SYSORD.map((s,i)=>`<button data-act="sys" data-v="${s}"><b>${i+1}</b>${SYS[s][0]}</button>`).join('')}</div>
- <h3>Factory base configuration</h3>
- <table class="spec">${SLOTS.map(([s,l])=>`<tr><td>${l}</td><td>${esc(veh.slots[s].name)}${s==='engine'&&veh.slots.engine.hp?` · ~${veh.slots.engine.hp} hp`:''}</td></tr>`).join('')}</table>
- <p class="note" style="margin-top:10px">Draft data. Every spec needs checking against factory literature before anyone buys parts.</p>`;
+ <p style="margin-top:12px">The factory base layout, system by system. Tap a numbered callout on the drawing or a system in the filmstrip to zoom in. Drag to orbit, scroll to zoom.</p>
+ <ul class="feat">
+  <li><span class="ib">${IC.frame}</span><span>10 systems mapped, from the frame up</span></li>
+  <li><span class="ib">${IC.brakes}</span><span>Front brake teardown, bolt by bolt (factory drum or disc conversion)</span></li>
+  <li><span class="ib">${IC.plan}</span><span>Upgrade planner with red, yellow and green fitment flags</span></li>
+ </ul>
+ <p class="note" style="margin-top:12px">Draft data. Every spec needs checking against factory literature before anyone buys parts.</p>`;
+}
+function specsPanel(){
+ const row=([s,l])=>`<tr><td>${l}</td><td>${esc(veh.slots[s].name)}${s==='engine'&&veh.slots.engine.hp?` · ~${veh.slots.engine.hp} hp`:''}</td></tr>`;
+ const sys=level==='vehicle'?null:cur.sys,mine=sys?SLOTS.filter(([s])=>SYSSLOTS[sys].includes(s)):[];
+ return `<h2>${sys?SYS[sys][0]:'Factory base'}</h2>${badge()}
+ ${mine.length?`<h3>This system, factory</h3><table class="spec">${mine.map(row).join('')}</table>`:''}
+ <h3>${sys?'Whole vehicle, factory':'Base configuration'}</h3>
+ <table class="spec">${SLOTS.map(row).join('')}</table>
+ <p class="note" style="margin-top:10px">Status: <b>draft</b>. One base package per year for now. Torque values and part numbers will only appear once sourced from the factory shop manual.</p>`;
 }
 function sysPanel(){
- const s=cur.sys,list=parts.filter(r=>r.sys===s),seen=new Map();
- for(const r of list){const n=pname(r);if(!seen.has(n))seen.set(n,{r,c:0});seen.get(n).c++}
- const P=cur.part&&byId[cur.part];
+ const s=cur.sys,P=cur.part&&byId[cur.part];
  let insp='';
  if(P){const ki=KI[P.kind];const slot=P.slot?eff(P.slot):null;
   insp=`<div class="insp"><h3>${esc(pname(P))}</h3><p>${ki[1]}</p><p><b>Connects to:</b> ${ki[2]}</p>${slot?`<p><b>On this vehicle:</b> ${esc(slot.name)}</p>`:''}${P.asm?`<button class="btn pri" data-act="asm" style="margin-top:6px">Take this brake apart, bolt by bolt →</button>`:''}</div>`}
- return `<button class="btn" data-act="home">← Whole vehicle</button>
- <h2 style="margin-top:14px">${SYS[s][0]}</h2><p>${SYS[s][1]}</p>
+ return `<h2>${SYS[s][0]}</h2><p>${SYS[s][1]}</p>
  ${s==='brakes'?`<button class="btn pri" data-act="asm" style="margin-top:8px">Take apart the driver-side front brake →</button>`:''}
- <p class="note" style="margin-top:8px">Use “Pull apart” under the 3D view to explode this system. Tap any part.</p>
- ${insp}
- <h3>Parts in this system</h3>
- <div class="chips">${[...seen.values()].map(({r,c})=>`<button data-act="part" data-v="${r.id}">${esc(pname(r))}${c>1?` ×${c}`:''}</button>`).join('')}</div>`;
+ ${insp||`<p class="note" style="margin-top:10px">Tap a numbered part on the drawing or in the parts list. Use “Pull apart” in the toolbar to explode this system.</p>`}`;
 }
 function asmPanel(){
  const s=STEPS[cur.step],disc=eff('brakes').front==='disc';
- const names=new Map();for(const id of s.ids){const r=byId[id];if(!r)continue;const n=pname(r);names.set(n,(names.get(n)||0)+1)}
- return `<button class="btn" data-act="sys" data-v="brakes">← Brakes &amp; wheels</button>
- <h2 style="margin-top:14px">Front brake, driver side</h2>
+ const names=stepParts();
+ return `<h2>Front brake, driver side</h2>
  <div class="seg" style="margin:8px 0" role="group" aria-label="Brake type"><button data-act="brk" data-v="oem" aria-pressed="${!disc}">Factory drum</button><button data-act="brk" data-v="disc_man" aria-pressed="${disc}">Disc conversion</button></div>
- <div class="stepbox"><div class="k">Step ${cur.step+1} of ${STEPS.length}</div><h3 style="margin:4px 0 6px">${s.t}</h3><p>${s.d}</p>
- ${names.size?`<ul>${[...names].map(([n,c])=>`<li>${esc(n)}${c>1?` ×${c}`:''}</li>`).join('')}</ul>`:''}
+ <div class="stepbox"><div class="k">STEP ${cur.step+1} / ${STEPS.length}</div><h3 style="margin:4px 0 6px">${s.t}</h3><p>${s.d}</p>
+ ${names.length?`<ul>${names.map(({r,c})=>`<li>${esc(pname(r))}${c>1?` ×${c}`:''}</li>`).join('')}</ul>`:''}
  <p class="note">Torque specs come from the factory shop manual for your year; not loaded in this draft.</p>
  <div class="nav"><button class="btn" data-act="step" data-v="-1" ${cur.step===0?'disabled':''}>← Back</button><button class="btn pri" data-act="step" data-v="1" ${cur.step===STEPS.length-1?'disabled':''}>Next step →</button></div></div>
  <h3>All steps</h3><ol class="steps">${STEPS.map((x,i)=>`<li class="${i===cur.step?'on':i<cur.step?'done':''}"><button data-act="goto" data-v="${i}">${x.t}</button></li>`).join('')}</ol>
  <p class="note">General procedure. Confirm against the shop manual for your exact year and axle.</p>`;
+}
+function procPanel(){
+ const n=steps().length,disc=eff('brakes').front==='disc';
+ return `<h2>Procedures</h2><p>Step-by-step jobs on this vehicle. The parts for each step are called out on the drawing as you go.</p>
+ <button class="proc" data-act="asm"><span class="ib">${IC.brakes}</span><span><b>Front brake teardown, driver side</b><small>${disc?'Disc conversion':'Factory drum'} · ${n} steps · Driveway job</small></span>${IC.chev}</button>
+ <div class="proc soon" aria-disabled="true"><span class="ib">${IC.wrench}</span><span><b>More jobs on the way</b><small>Each one is added once it's checked against the factory manual.</small></span></div>`;
 }
 function planner(){
  const E0=veh.slots.engine,E=eff('engine');
@@ -789,9 +1003,112 @@ function planner(){
  <p class="note" style="margin-top:12px">Compatibility rules are general shop knowledge for a first draft, not a guarantee of fitment. Verify with the parts maker before buying.</p>`;
 }
 
-panel.addEventListener('click',e=>{
- const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
- if(a==='home')go('vehicle');
+/* aux card: the numbered list tied to the callouts */
+function renderAux(){
+ const card=$('#auxCard'),T=$('#auxT');
+ if(tab==='upgrades'){card.hidden=true;return}card.hidden=false;
+ if(level==='assembly'){
+  const disc=eff('brakes').front==='disc';
+  T.textContent='Job card';
+  aux.innerHTML=`<dl class="job">
+   <dt>Where</dt><dd>Driveway job. Floor jack and jack stands, no hoist needed.</dd>
+   <dt>Tools</dt><dd>Lug wrench, jack stands, flat pry bar, pliers, socket set${disc?', wire to hang the caliper':', brake spring tool, line wrench'}</dd>
+   <dt>Torque</dt><dd>Not loaded yet. Use the factory shop manual for your year.</dd>
+   <dt>Status</dt><dd>Draft procedure</dd></dl>`;
+  return;
+ }
+ if(level==='system'){
+  T.textContent='Parts · '+SYS[cur.sys][0];
+  aux.innerHTML=`<ol class="plist">${partsOf(cur.sys).map(({r,c},i)=>`<li><button data-act="part" data-v="${r.id}" data-key="p:${r.id}" class="${isOn(r)?'on':''}"><span class="n">${i+1}</span>${esc(pname(r))}${c>1?`<small>×${c}</small>`:''}</button></li>`).join('')}</ol>`;
+  return;
+ }
+ T.textContent=(veh.type==='truck'?'Systems on this truck':'Systems on this car');
+ aux.innerHTML=`<ol class="plist">${SYSORD.map((s,i)=>`<li><button data-act="sys" data-v="${s}" data-key="s:${s}"><span class="n">${i+1}</span>${SYS[s][0]}${mode==='up'?`<small><i class="dot ${sysFlag(s)}" style="margin:0"></i></small>`:visited.has(s)?`<small>✓</small>`:''}</button></li>`).join('')}</ol>`;
+}
+function renderStrip(){
+ if(level==='assembly'){
+  $('#stripT').textContent='Front brake teardown · driver side';$('#stripN').textContent=`STEP ${cur.step+1} / ${STEPS.length}`;
+  film.innerHTML=STEPS.map((s,i)=>`<button class="frame ${i===cur.step?'on':''}" data-act="goto" data-v="${i}"><span class="th"><b>${i+1}</b></span><span class="t">${esc(s.t)}</span>${i<cur.step?`<span class="ck">${IC.check}</span>`:''}<span class="chev">${IC.chev}</span></button>`).join('');
+ } else {
+  $('#stripT').textContent='Systems';$('#stripN').textContent=`${SYSORD.length} SYSTEMS · TAP TO ZOOM IN`;
+  film.innerHTML=SYSORD.map((s,i)=>`<button class="frame ${cur.sys===s&&level==='system'?'on':''}" data-act="sys" data-v="${s}" data-key="s:${s}"><span class="th">${IC[s]}</span><span class="t">${i+1}. ${SYS[s][0]}</span>${visited.has(s)?`<span class="ck">${IC.check}</span>`:''}<span class="chev">${IC.chev}</span></button>`).join('');
+ }
+ const on=film.querySelector('.on');
+ if(on){const l=on.offsetLeft-film.offsetLeft,r=l+on.offsetWidth;if(l<film.scrollLeft||r>film.scrollLeft+film.clientWidth)film.scrollLeft=l-film.clientWidth/2+on.offsetWidth/2}
+}
+function renderProg(){$('#progN').textContent=`${visited.size}/${SYSORD.length}`;$('#progBar').style.width=(visited.size/SYSORD.length*100)+'%'}
+
+/* ================= CALLOUTS (cards + dashed leader lines) ================= */
+let coList=[];
+const cwOf=()=>Math.round(Math.max(170,Math.min(230,stage.clientWidth*.19)));
+const coMode=()=>stage.clientWidth<720?'pins':'cards';
+function calloutItems(){
+ const live=r=>{const v=V();return ()=>v.copy(r.center).add(r.cur)};
+ if(level==='vehicle')return SYSORD.map((s,i)=>({key:'s:'+s,num:i+1,title:SYS[s][0],sub:sysSub(s),icon:IC[s],pt:()=>A.hs[s],act:'sys',v:s,flag:mode==='up'?sysFlag(s):null}));
+ if(level==='system')return partsOf(cur.sys).slice(0,10).map(({r,c},i)=>({key:'p:'+r.id,num:i+1,title:pname(r)+(c>1?' ×'+c:''),sub:'',icon:null,pt:live(r),act:'part',v:r.id,on:isOn(r),flag:mode==='up'&&r.slot&&flags[r.slot]!=='ok'?flags[r.slot]:null}));
+ if(level==='assembly')return stepParts().map(({r,c},i)=>({key:'a:'+r.id,num:i+1,title:pname(r)+(c>1?' ×'+c:''),sub:firstSentence(KI[r.kind][1]),icon:null,pt:live(r),act:null,v:r.id}));
+ return [];
+}
+const FLC={red:'var(--red)',yellow:'var(--yel)',new:'var(--grn)',ok:'var(--grn)'};
+function renderCallouts(){
+ coList=calloutItems();
+ const svg=$('#leaders');
+ svg.innerHTML=coList.map(it=>`<g data-key="${it.key}"><path/><circle class="e" r="3"/><circle r="4.5"/></g>`).join('');
+ [...hot.querySelectorAll('.co')].forEach(e=>e.remove());
+ coList.forEach((it,i)=>{
+  const b=document.createElement('button');b.className='co'+(it.on?' on':'');b.dataset.key=it.key;
+  if(it.act){b.dataset.act=it.act;b.dataset.v=it.v}else b.tabIndex=-1;
+  b.setAttribute('aria-label',`${it.num}. ${it.title}`);
+  b.innerHTML=`<span class="n">${it.num}</span>${it.icon?`<span class="ic">${it.icon}</span>`:''}<span><h4>${esc(it.title)}${it.flag?`<i class="fl" style="background:${FLC[it.flag]}"></i>`:''}</h4>${it.sub?`<p>${esc(it.sub)}</p>`:''}</span>`;
+  hot.appendChild(b);it.el=b;it.g=svg.children[i];it.path=it.g.querySelector('path');it.c1=it.g.querySelector('.e');it.c2=it.g.querySelector('circle:not(.e)');
+ });
+ layoutCallouts();
+}
+const pv=V(0,0,0);
+function proj(p){if(!p)return null;pv.copy(p).project(camera);return {x:(pv.x+1)/2*stage.clientWidth,y:(1-pv.y)/2*stage.clientHeight,vis:pv.z<1&&pv.z>-1}}
+function layoutCallouts(){
+ const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;
+ const pins=coMode()==='pins';hot.classList.toggle('pins',pins);
+ if(pins){updateLeaders();return}
+ const cw=cwOf();hot.style.setProperty('--cw',cw+'px');
+ const P=coList.map(it=>({it,p:proj(it.pt())||{x:W/2,y:H/2}}));
+ P.sort((a,b)=>a.p.x-b.p.x);
+ const half=Math.ceil(P.length/2),top=52,bot=H-64,sides=[[P.slice(0,half),'L'],[P.slice(half),'R']];
+ const fits=()=>sides.every(([sd])=>sd.reduce((a,o)=>a+o.it.el.offsetHeight+8,0)<=bot-top);
+ hot.classList.remove('tight');if(!fits())hot.classList.add('tight');
+ for(const [side,S] of sides){
+  side.sort((a,b)=>a.p.y-b.p.y);
+  const hs=side.map(o=>o.it.el.offsetHeight),n=side.length,gap=8;
+  const ys=side.map((o,i)=>Math.min(bot-hs[i]/2,Math.max(top+hs[i]/2,o.p.y)));
+  for(let i=1;i<n;i++)ys[i]=Math.max(ys[i],ys[i-1]+(hs[i-1]+hs[i])/2+gap);
+  for(let i=n-1;i>=0;i--)ys[i]=Math.min(ys[i],i===n-1?bot-hs[i]/2:ys[i+1]-(hs[i]+hs[i+1])/2-gap);
+  if(n&&ys[0]<top+hs[0]/2){const d=top+hs[0]/2-ys[0];for(let i=0;i<n;i++)ys[i]+=d}
+  side.forEach((o,i)=>{o.it.side=S;o.it.cy=ys[i];o.it.cx=S==='L'?24:W-24-cw;o.it.el.style.left=o.it.cx+'px';o.it.el.style.top=ys[i]+'px'});
+ }
+ updateLeaders();
+}
+function updateLeaders(){
+ const pins=hot.classList.contains('pins'),cw=cwOf();
+ for(const it of coList){const p=proj(it.pt());
+  if(!p||!p.vis){it.el.style.opacity=0;it.g.style.display='none';continue}
+  it.el.style.opacity=1;
+  if(pins){it.el.style.left=p.x+'px';it.el.style.top=p.y+'px';continue}
+  it.g.style.display='';
+  const ex=it.side==='L'?it.cx+cw:it.cx,ey=it.cy,mx=ex+(it.side==='L'?18:-18);
+  it.path.setAttribute('d',`M${ex} ${ey}H${mx}L${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+  it.c1.setAttribute('cx',ex);it.c1.setAttribute('cy',ey);it.c2.setAttribute('cx',p.x);it.c2.setAttribute('cy',p.y);
+ }
+}
+function setHL(k){document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));if(k)document.querySelectorAll(`[data-key="${CSS.escape(k)}"]`).forEach(e=>e.classList.add('hl'))}
+for(const el of [hot,aux,film]){el.addEventListener('mouseover',e=>{const t=e.target.closest('[data-key]');setHL(t?t.dataset.key:null)});el.addEventListener('mouseleave',()=>setHL(null))}
+let lastSz='';new ResizeObserver(()=>{const sz=stage.clientWidth+'x'+stage.clientHeight;if(sz===lastSz)return;lastSz=sz;if(veh)$('#rs').click();layoutCallouts()}).observe(stage);
+controls.addEventListener('end',()=>layoutCallouts());
+
+/* ================= EVENTS ================= */
+function onAct(e){
+ const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,v=b.dataset.v;
+ if(a==='tab')setTab(v);
+ else if(a==='home')go('vehicle');
  else if(a==='sys')go('system',{sys:v,part:null});
  else if(a==='part'){const r=byId[v];cur.part=v;if(level!=='system'||cur.sys!==r.sys){go('system',{sys:r.sys,part:v})}else refresh();}
  else if(a==='asm')go('assembly',{step:0});
@@ -800,18 +1117,19 @@ panel.addEventListener('click',e=>{
  else if(a==='brk'){if(v==='oem'){delete sel.brakes;picked.delete('brakes')}else{sel.brakes=v;picked.add('brakes')}cur.step=0;update()}
  else if(a==='fix'){sel[b.dataset.s]=v;update()}
  else if(a==='reset'){sel={};picked.clear();update()}
-});
-panel.addEventListener('change',e=>{const s=e.target.dataset.slot;if(!s)return;const v=e.target.value;if(v==='oem'){delete sel[s];picked.delete(s)}else{sel[s]=v;picked.add(s)}update()});
-crumb.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.act==='home')go('vehicle');else go('system',{sys:b.dataset.v,part:null})});
-
+}
+for(const el of [$('#side'),hot,crumb,film,$('.rail')])el.addEventListener('click',onAct);
+$('#side').addEventListener('change',e=>{const s=e.target.dataset.slot;if(!s)return;const v=e.target.value;if(v==='oem'){delete sel[s];picked.delete(s)}else{sel[s]=v;picked.add(s)}update()});
+$('#filmR').addEventListener('click',()=>{film.scrollLeft+=film.clientWidth*.7});
 /* tools */
 $('#ex').addEventListener('input',e=>{explode=+e.target.value;setTargets()});
 $('#xr').addEventListener('click',e=>{xray=!xray;e.currentTarget.setAttribute('aria-pressed',xray);applyLook()});
 $('#sc').addEventListener('click',e=>{schem=!schem;e.currentTarget.setAttribute('aria-pressed',schem);applyLook()});
 $('#rs').addEventListener('click',()=>{if(level==='vehicle')viewVehicle();else if(level==='system')viewSys(cur.sys);else viewAsm()});
-const setMode=m=>{mode=m;$('#mOem').setAttribute('aria-pressed',m==='oem');$('#mUp').setAttribute('aria-pressed',m==='up');panel.scrollTop=0;refresh()};
-$('#mOem').addEventListener('click',()=>setMode('oem'));$('#mUp').addEventListener('click',()=>setMode('up'));
-
+function orbitBy(da){const off=camera.position.clone().sub(controls.target);const s=new THREE.Spherical().setFromVector3(off);s.theta+=da;off.setFromSpherical(s);flyTo(controls.target.clone().add(off),controls.target.clone())}
+function zoomBy(f){const off=camera.position.clone().sub(controls.target);const d=THREE.MathUtils.clamp(off.length()*f,controls.minDistance,controls.maxDistance);off.setLength(d);flyTo(controls.target.clone().add(off),controls.target.clone())}
+$('#rl').addEventListener('click',()=>orbitBy(-Math.PI/6));$('#rr').addEventListener('click',()=>orbitBy(Math.PI/6));
+$('#zi').addEventListener('click',()=>zoomBy(.8));$('#zo').addEventListener('click',()=>zoomBy(1.25));
 /* picking */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
@@ -825,7 +1143,6 @@ renderer.domElement.addEventListener('pointerup',e=>{
  else if(level==='system'){cur.part=r.id;refresh()}
  else if(level==='assembly'){const s=stepOf[r.id];if(s!=null){cur.step=s;refresh()}}
 });
-hot.addEventListener('click',e=>{const b=e.target.closest('.hs');if(b)go('system',{sys:b.dataset.v,part:null})});
 
 /* picker */
 const mk=$('#mk'),md=$('#md'),yr=$('#yr');
@@ -835,27 +1152,20 @@ function fillYears(){const g=CAT[mk.value][+md.value],ys=[];for(let y=g[1];y<=g[
 function load(){const g=CAT[mk.value][+md.value],y=+yr.value,make=mk.value;
  let p=null;if(make==='Chevrolet'&&g[0].includes('Advance')&&y<=1953)p=P3100;else if(make==='Chevrolet'&&g[0]==='Camaro'&&y<=1969)p=PCAM;
  const base=p||template(make,y,g[3],g[0]);
- veh={...base,make,model:g[0].replace(' · ',' '),year:y,type:g[3]};sel={};picked.clear();evaluate();build();snapParts();go('vehicle');buildHot()}
+ veh={...base,make,model:g[0].replace(' · ',' '),year:y,type:g[3]};sel={};picked.clear();evaluate();build();snapParts();visited.clear();go('vehicle')}
 mk.addEventListener('change',()=>{fillModels();load()});md.addEventListener('change',()=>{fillYears();load()});yr.addEventListener('change',load);
-
-/* hotspots */
-let hsEls=[];
-function buildHot(){hot.innerHTML=SYSORD.map((s,i)=>`<button class="hs" data-v="${s}" aria-label="${SYS[s][0]}"><i>${i+1}</i><span>${SYS[s][0]}</span></button>`).join('');hsEls=[...hot.children]}
-const pv=V(0,0,0);
-function placeHot(){const show=level==='vehicle';hot.style.display=show?'':'none';if(!show)return;const w=view.clientWidth,h=view.clientHeight;
- hsEls.forEach(el=>{const p=A.hs[el.dataset.v];if(!p)return;pv.copy(p).project(camera);const vis=pv.z<1;el.style.display=vis?'':'none';el.style.left=((pv.x+1)/2*w)+'px';el.style.top=((1-pv.y)/2*h)+'px'})}
 
 /* loop */
 const clock=new THREE.Clock();
 function loop(){
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
- if(fly){fly.t=Math.min(1,fly.t+dt/.9);const e=1-Math.pow(1-fly.t,3);camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);if(fly.t>=1)fly=null}
+ if(fly){fly.t=Math.min(1,fly.t+dt/.9);const e=1-Math.pow(1-fly.t,3);camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);if(fly.t>=1){fly=null;controls.update();layoutCallouts()}}
  controls.update();
  const kk=1-Math.exp(-dt*6);
  for(const r of parts){const d=r.cur.distanceTo(r.tgt);if(d>.0005){r.cur.lerp(r.tgt,kk);r.obj.position.copy(r.home).add(r.cur);if(r.spin)r.obj.rotation.y+=dt*12}}
  for(const f of flows)if(f.g.visible)f.dots.forEach((d,i)=>{d.position.copy(f.curve.getPointAt((t*.25+i/10)%1))});
  if(fanObj&&level==='system'&&(cur.sys==='cooling'||cur.sys==='engine'))fanObj.rotation.x+=dt*14;
- placeHot();
+ updateLeaders();
  renderer.render(scene,camera);
  requestAnimationFrame(loop);
 }
