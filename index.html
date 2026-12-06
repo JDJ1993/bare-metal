@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bare Metal Garage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: shop-floor plain, confident, teaching
+   IDEA: a factory service-manual exploded-view plate you can walk around and pull apart
+   PICTURE: the live 3D vehicle on a concrete floor; blueprint plate in schematic mode
+   COLOUR and TYPE: concrete grey, ink, signal orange for selection; red/yellow/green flags; Barlow Condensed + Barlow
+   LAYOUT: stage left (top on phones), inspector panel right (below on phones) */
+:root{color-scheme:light dark;--bg:light-dark(#e4e1db,#16181b);--pan:light-dark(#f7f5f1,#1f2226);--ink:light-dark(#1a1c20,#ecebe7);--mute:light-dark(#5b5f66,#a2a6ad);--line:light-dark(#d3cfc7,#343840);--acc:#e8641c;--red:#d4342c;--yel:#e5a50a;--grn:#2f9e5a;--blu:#2a6fb8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(2vw,12px);background:var(--pan);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:8px;margin-right:auto}
+.brand h1{font-size:28px;letter-spacing:.01em}.brand h1 b{color:var(--acc)}
+.brand span{font-size:13px;color:var(--mute)}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick select{height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:16px;max-width:100%}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:0 14px;height:40px;cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--pan)}
+</style>
+<header>
+  <div class="brand"><h1>Bare <b>Metal</b></h1><span>Restoration &amp; restomod explorer</span></div>
+  <div class="pick">
+    <select id="mk" aria-label="Make"></select>
+    <select id="md" aria-label="Model"></select>
+    <select id="yr" aria-label="Year"></select>
+  </div>
+  <div class="seg" role="group" aria-label="Mode">
+    <button id="mOem" aria-pressed="true">Factory OEM</button>
+    <button id="mUp" aria-pressed="false">Upgrade</button>
+  </div>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:calc(100vh - 62px);min-height:560px}
+.stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,light-dark(#f3f1ec,#262a30),var(--bg) 70%)}
+.stage.bp{background:#1d4a73;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:28px 28px}
+#view{position:absolute;inset:0}#view canvas{width:100%;height:100%;display:block;touch-action:none}
+#hot{position:absolute;inset:0;pointer-events:none}
+.hs{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;border:0;background:transparent;cursor:pointer;padding:0}
+.hs i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-weight:700;font-size:14px;box-shadow:0 0 0 4px rgba(232,100,28,.25)}
+.hs span{background:var(--pan);border:1px solid var(--line);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600;white-space:nowrap}
+@media(max-width:700px){.hs span{display:none}}
+.crumb{position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:4px;font-size:14px;font-weight:600}
+.crumb button{border:1px solid var(--line);background:var(--pan);border-radius:6px;padding:4px 10px;cursor:pointer}
+.crumb span{padding:4px 2px;color:var(--mute)}
+.tools{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tools button,.tools label{height:40px;border:1px solid var(--line);background:var(--pan);border-radius:8px;padding:0 12px;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--pan)}
+.tools input[type=range]{width:120px;accent-color:var(--acc)}
+#exw[hidden]{display:none}
+.stage.bp .crumb button,.stage.bp .tools button,.stage.bp .tools label,.stage.bp .hs span{background:#173b5c;color:#eaf3ff;border-color:#4d7aa6}
+</style>
+<main class="app">
+  <section class="stage" id="stage">
+    <div id="view"></div>
+    <div id="hot"></div>
+    <nav class="crumb" id="crumb"></nav>
+    <div class="tools">
+      <label id="exw" hidden>Pull apart <input id="ex" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <button id="xr" aria-pressed="false">X-ray body</button>
+      <button id="sc" aria-pressed="false">Schematic</button>
+      <button id="rs">Reset view</button>
+    </div>
+  </section>
+
+<style>
+.panel{background:var(--pan);border-left:1px solid var(--line);overflow-y:auto;padding:18px 18px 40px}
+.panel h2{font-size:32px;margin-bottom:6px}.panel h3{font-size:21px;margin:22px 0 8px}
+.panel p{margin:6px 0}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:5px;background:light-dark(#ece7dd,#2c3036);color:var(--mute)}
+.tag.ok{background:light-dark(#dcefe2,#1d3526);color:var(--grn)}
+.note{font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button,.btn{min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;font-size:15px;text-align:left}
+.chips button b{color:var(--acc);margin-right:4px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:focus-visible,.chips button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+table.spec{width:100%;border-collapse:collapse;font-size:15px}
+table.spec td{border-top:1px solid var(--line);padding:7px 0;vertical-align:top}
+table.spec td:first-child{color:var(--mute);width:42%;padding-right:10px}
+.insp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px;background:var(--bg)}
+.insp h3{margin:0 0 6px}
+.stepbox{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);margin-top:12px}
+.stepbox .k{font-size:13px;color:var(--acc);font-weight:700}
+.stepbox ul{margin:8px 0;padding-left:20px}
+.nav{display:flex;gap:8px;margin-top:10px}.nav .btn{flex:1;text-align:center}
+ol.steps{padding-left:22px;margin:8px 0}ol.steps li{margin:2px 0}
+ol.steps button{border:0;background:none;padding:4px 0;cursor:pointer;text-align:left;font-size:15px}
+ol.steps li.on button{font-weight:700;color:var(--acc)}ol.steps li.done button{color:var(--mute)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none;margin-top:5px}
+.dot.red{background:var(--red)}.dot.yellow{background:var(--yel)}.dot.ok{background:var(--grn)}.dot.new{background:var(--grn);box-shadow:0 0 0 3px light-dark(#cfe9d8,#1d3526)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}.legend span{display:inline-flex;gap:6px;align-items:center}.legend .dot{margin:0}
+.slot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.slot label{font-weight:600}
+.slot select{grid-column:2;height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:16px;width:100%}
+.slot .why{grid-column:2;font-size:13px;color:var(--mute)}
+.slot.flash{animation:fl 1.2s}@keyframes fl{0%{background:rgba(232,100,28,.25)}100%{background:transparent}}
+.wf,.wf ul{list-style:none;margin:0;padding:0}
+.wf ul{margin-left:9px;padding-left:14px;border-left:2px solid var(--line)}
+.wf li{margin:6px 0}
+.wf .row{display:flex;gap:8px}
+.wf .root{font-weight:700;font-size:16px}
+.wf .fix{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px 19px}
+.wf .fix button{font-size:13px;min-height:34px;border:1px dashed var(--acc);background:transparent;color:var(--acc);border-radius:7px;padding:4px 9px;cursor:pointer;font-weight:600}
+.bars{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:6px 10px;align-items:center;font-size:14px}
+.bar{height:12px;border-radius:6px;background:light-dark(#e6e1d8,#2c3036);overflow:hidden}.bar i{display:block;height:100%;border-radius:6px}
+.bars .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr);height:auto}
+  .stage{height:58vh;min-height:360px}
+  .panel{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  header{padding:10px 12px}.brand h1{font-size:24px}
+  .pick{width:100%}.pick select{flex:1 1 30%}
+}
+</style>
+  <aside class="panel" id="panel"><p>Loading the garage…</p></aside>
+</main>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+/* ================= DATA ================= */
+const CAT={
+ Chevrolet:[['3100 pickup · Advance Design',1950,1955,'truck'],['3100 pickup · Task Force',1955,1959,'truck'],['C10 pickup',1960,1966,'truck'],['C10 pickup',1967,1972,'truck'],['C10 pickup · Square Body',1973,1975,'truck'],['K5 Blazer',1969,1975,'truck'],['Bel Air',1950,1975,'car'],['Corvette',1953,1975,'car'],['Impala',1958,1975,'car'],['El Camino',1959,1975,'car',[1961,1962,1963]],['Chevelle',1964,1975,'car'],['Nova / Chevy II',1962,1975,'car'],['Camaro',1967,1975,'car']],
+ Ford:[['F-1 / F-100 pickup',1950,1956,'truck'],['F-100 pickup',1957,1966,'truck'],['F-100 pickup',1967,1975,'truck'],['Bronco',1966,1975,'truck'],['Ranchero',1957,1975,'car'],['Thunderbird',1955,1975,'car'],['Fairlane',1955,1970,'car'],['Galaxie',1959,1974,'car'],['Falcon',1960,1970,'car'],['Mustang',1965,1973,'car'],['Torino',1968,1975,'car']],
+ Dodge:[['B / C-series pickup',1950,1960,'truck'],['D100 Sweptline pickup',1961,1971,'truck'],['D100 pickup',1972,1975,'truck'],['Power Wagon',1950,1968,'truck'],['Coronet',1950,1975,'car',[1960,1961,1962,1963,1964]],['Dart',1960,1975,'car'],['Polara',1960,1973,'car'],['Charger',1966,1975,'car'],['Super Bee',1968,1971,'car'],['Challenger',1970,1974,'car']]
+};
+const SLOTS=[['engine','Engine'],['mounts','Engine mounts'],['trans','Transmission'],['driveshaft','Driveshaft'],['rear','Rear axle'],['ecu','Engine management'],['fuel','Fuel delivery'],['cooling','Cooling'],['electrical','Charging & voltage'],['gauges','Gauges'],['brakes','Brakes'],['frontsusp','Front suspension'],['steering','Steering'],['exhaust','Exhaust']];
+const SL=Object.fromEntries(SLOTS);
+const P3100={detail:true,tankIn:'cab',slots:{
+ engine:{name:'216 cu in "Stovebolt" inline-6',fam:'chevy-i6',bell:'gm-stovebolt',layout:'I6',hp:92,tq:176,efi:false},
+ mounts:{name:'Factory inline-6 mounts',fam:'chevy-i6'},
+ trans:{name:'3-speed manual, floor shift',bells:['gm-stovebolt'],maxTq:200,electronic:false,kind:'manual'},
+ driveshaft:{name:'Enclosed torque-tube driveshaft',custom:false},
+ rear:{name:'Torque-tube rear axle',maxTq:200,torqueTube:true},
+ ecu:{name:'Points ignition, no computer',efi:false,trans:false},
+ fuel:{name:'Mechanical pump, tank behind the seat',psi:4,electric:false,fam:'chevy-i6'},
+ cooling:{name:'Copper/brass radiator, belt fan',hp:120,electricFan:false,alu:false},
+ electrical:{name:'6-volt system with generator',volts:6,amps:30,alt:false},
+ gauges:{name:'6-volt factory gauges',volts:6},
+ brakes:{name:'4-wheel drums, single master cylinder',front:'drum',power:false,dual:false},
+ frontsusp:{name:'Solid I-beam axle on leaf springs',type:'axle'},
+ steering:{name:'Manual steering box',type:'box'},
+ exhaust:{name:'Single exhaust, cast manifold',fam:'chevy-i6'}}};
+const PCAM={detail:true,tankIn:'rear',slots:{
+ engine:{name:'230 cu in inline-6',fam:'chevy-i6',bell:'gm-v8',layout:'I6',hp:140,tq:220,efi:false},
+ mounts:{name:'Factory inline-6 mounts',fam:'chevy-i6'},
+ trans:{name:'3-speed manual',bells:['gm-v8'],maxTq:280,electronic:false,kind:'manual'},
+ driveshaft:{name:'Open driveshaft, factory length',custom:false},
+ rear:{name:'GM 10-bolt rear',maxTq:330,torqueTube:false},
+ ecu:{name:'Points ignition, no computer',efi:false,trans:false},
+ fuel:{name:'Mechanical pump, rear tank',psi:5,electric:false,fam:'chevy-i6'},
+ cooling:{name:'Copper/brass radiator, belt fan',hp:200,electricFan:false,alu:false},
+ electrical:{name:'12-volt, small alternator',volts:12,amps:37,alt:true},
+ gauges:{name:'12-volt factory gauges',volts:12},
+ brakes:{name:'4-wheel manual drums, dual master',front:'drum',power:false,dual:true},
+ frontsusp:{name:'Coil-spring A-arm independent front',type:'aarm'},
+ steering:{name:'Manual steering box',type:'box'},
+ exhaust:{name:'Single exhaust, cast manifold',fam:'chevy-i6'}}};
+function template(make,year,type,model){
+ const fam={Chevrolet:'chevy-i6',Ford:'ford-i6',Dodge:'mopar-i6'}[make];
+ const six={Chevrolet:'Chevy inline-6',Ford:'Ford inline-6',Dodge:year>=1960?'Slant-6':'Flathead inline-6'}[make];
+ const bell=make==='Chevrolet'?(year>=1963?'gm-v8':'gm-stovebolt'):make==='Ford'?'ford-6':'mopar-6';
+ const v=(make==='Chevrolet'&&year<1955)||(make!=='Chevrolet'&&year<1956)?6:12;
+ const alt=v===12&&year>=1965;
+ const tt=make==='Chevrolet'&&year<1955;
+ let fs='aarm',fsn=make==='Dodge'?'Torsion-bar independent front':'Coil-spring A-arm independent front';
+ if(type==='truck'){ if(make==='Chevrolet'&&year>=1960&&!/Blazer/.test(model)){fs='aarm';fsn='Independent front'} else if(make==='Ford'&&year>=1965&&!/Bronco/.test(model)){fs='axle';fsn='Twin I-Beam front'} else {fs='axle';fsn='Solid front axle on leaf springs'} }
+ return {detail:false,tankIn:type==='truck'?'bed':'rear',slots:{
+  engine:{name:'Base '+six,fam,bell,layout:'I6',hp:null,tq:null,efi:false},
+  mounts:{name:'Factory inline-6 mounts',fam},
+  trans:{name:'3-speed manual',bells:[bell],maxTq:230,electronic:false,kind:'manual'},
+  driveshaft:{name:tt?'Enclosed torque-tube driveshaft':'Open driveshaft, factory length',custom:false},
+  rear:{name:tt?'Torque-tube rear axle':'Factory rear axle',maxTq:tt?200:260,torqueTube:tt},
+  ecu:{name:'Points ignition, no computer',efi:false,trans:false},
+  fuel:{name:'Mechanical fuel pump',psi:5,electric:false,fam},
+  cooling:{name:'Copper/brass radiator, belt fan',hp:150,electricFan:false,alu:false},
+  electrical:{name:v+'-volt system with '+(alt?'alternator':'generator'),volts:v,amps:alt?37:30,alt},
+  gauges:{name:v+'-volt factory gauges',volts:v},
+  brakes:{name:'4-wheel drums, '+(year>=1967?'dual':'single')+' master cylinder',front:'drum',power:false,dual:year>=1967},
+  frontsusp:{name:fsn,type:fs},
+  steering:{name:'Manual steering box',type:'box'},
+  exhaust:{name:'Single exhaust, cast manifold',fam}}};
+}
+const OPT={
+ engine:[{id:'sbc350',name:'Chevy small-block 350 crate (carb)',fam:'sbc',bell:'gm-v8',layout:'V8',hp:290,tq:326,efi:false},
+  {id:'ls3',name:'LS3 6.2L crate (fuel-injected)',fam:'ls',bell:'gm-v8',layout:'LS',hp:430,tq:425,efi:true},
+  {id:'coyote',name:'Ford Coyote 5.0L crate (fuel-injected)',fam:'coyote',bell:'ford-mod',layout:'DOHC',hp:460,tq:420,efi:true}],
+ mounts:[{id:'mnt_sbc',name:'Swap mounts & crossmember: small-block Chevy',fam:'sbc'},{id:'mnt_ls',name:'Swap mounts & crossmember: LS',fam:'ls'},{id:'mnt_coyote',name:'Swap mounts & crossmember: Coyote',fam:'coyote'}],
+ trans:[{id:'th350',name:'TH350 3-speed automatic',bells:['gm-v8'],maxTq:450,electronic:false,kind:'auto'},
+  {id:'4l60e',name:'4L60E 4-speed overdrive automatic',bells:['gm-v8'],maxTq:360,electronic:true,kind:'auto'},
+  {id:'t56',name:'T56 Magnum 6-speed manual',bells:['gm-v8','ford-mod'],maxTq:700,electronic:false,kind:'six'},
+  {id:'4r70w',name:'Ford 4R70W 4-speed overdrive automatic',bells:['ford-mod'],maxTq:400,electronic:true,kind:'auto'}],
+ driveshaft:[{id:'ds_custom',name:'Custom-length open driveshaft + yokes',custom:true}],
+ rear:[{id:'9in',name:'Ford 9-inch rear, open driveshaft',maxTq:700,torqueTube:false},{id:'12bolt',name:'GM 12-bolt rear, open driveshaft',maxTq:550,torqueTube:false}],
+ ecu:[{id:'efi_ecu',name:'EFI harness + ECU (with trans control)',efi:true,trans:true}],
+ fuel:[{id:'efi_pump',name:'New tank with in-tank EFI pump (~58 psi)',psi:58,electric:true,fam:'any'},{id:'carb_elec',name:'Electric carb pump + regulator (~7 psi)',psi:7,electric:true,fam:'any'}],
+ cooling:[{id:'alu2',name:'Aluminum 2-row radiator + electric fans',hp:550,electricFan:true,alu:true},{id:'alu_mech',name:'Aluminum 2-row radiator, belt fan + shroud',hp:450,electricFan:false,alu:true}],
+ electrical:[{id:'12v',name:'12-volt conversion, 100A alternator',volts:12,amps:100,alt:true},{id:'12v_hi',name:'12-volt, 140A alternator + new harness',volts:12,amps:140,alt:true}],
+ gauges:[{id:'reducer',name:'Keep factory gauges + voltage reducer',volts:12},{id:'g_modern',name:'Modern 12-volt gauge cluster',volts:12}],
+ brakes:[{id:'disc_man',name:'Front disc conversion, manual',front:'disc',power:false,dual:true},{id:'disc_pwr',name:'Front disc conversion, power booster + dual master',front:'disc',power:true,dual:true}],
+ frontsusp:[{id:'ifs',name:'Bolt-in IFS crossmember (Mustang II style)',type:'ifs'},{id:'aarm',name:'Tubular A-arms + coilovers',type:'aarm2'}],
+ steering:[{id:'rack',name:'Manual rack and pinion',type:'rack'},{id:'prack',name:'Power rack and pinion',type:'rack'}],
+ exhaust:[{id:'hdr_sbc',name:'Headers + dual exhaust: small-block Chevy',fam:'sbc'},{id:'hdr_ls',name:'Headers + dual exhaust: LS',fam:'ls'},{id:'hdr_coyote',name:'Headers + dual exhaust: Coyote',fam:'coyote'}]
+};
+const FAMN={sbc:'small-block Chevy',ls:'LS',coyote:'Coyote','chevy-i6':'inline-6','ford-i6':'inline-6','mopar-i6':'inline-6'};
+const optById=(slot,id)=>OPT[slot].find(o=>o.id===id);
+
+/* compatibility rules: what each upgraded part needs from the rest of the vehicle */
+const RULES={
+ engine:e=>{const t=eff('trans'),out=[];
+  out.push({slot:'mounts',ok:eff('mounts').fam===e.fam,level:'red',msg:'Factory mounts and crossmember won\'t locate a '+FAMN[e.fam],fixes:['mnt_'+e.fam]});
+  const bellOk=t.bells.includes(e.bell),tqOk=t.maxTq>=e.tq;
+  out.push({slot:'trans',ok:bellOk&&tqOk,level:!bellOk||t.maxTq<e.tq*.8?'red':'yellow',msg:!bellOk?'Bellhousing pattern won\'t bolt to the '+FAMN[e.fam]:'Trans is rated well under '+e.tq+' lb-ft',fixes:OPT.trans.filter(o=>o.bells.includes(e.bell)&&o.maxTq>=e.tq*.8).map(o=>o.id)});
+  out.push({slot:'exhaust',ok:eff('exhaust').fam===e.fam,level:'red',msg:'Old manifold and pipe don\'t fit the new heads',fixes:['hdr_'+e.fam]});
+  const c=eff('cooling');out.push({slot:'cooling',ok:c.hp>=e.hp,level:e.hp>c.hp*1.4?'red':'yellow',msg:'Radiator sized for ~'+c.hp+' hp, engine makes ~'+e.hp,fixes:['alu2','alu_mech']});
+  const f=eff('fuel');
+  if(e.efi)out.push({slot:'fuel',ok:f.psi>=50,level:'red',msg:'Fuel injection needs ~58 psi; a carb pump makes a few psi',fixes:['efi_pump']});
+  else out.push({slot:'fuel',ok:f.electric||f.fam===e.fam,level:'yellow',msg:'Old mechanical pump bolts to the old block, not this one',fixes:['carb_elec']});
+  if(e.efi)out.push({slot:'ecu',ok:eff('ecu').efi,level:'red',msg:'Needs an ECU and harness to run',fixes:['efi_ecu']});
+  out.push({slot:'electrical',ok:eff('electrical').volts===12,level:'red',msg:'Modern starter and ignition need 12 volts',fixes:['12v','12v_hi']});
+  const r=eff('rear');out.push({slot:'rear',ok:r.maxTq>=e.tq,level:r.maxTq<e.tq*.7?'red':'yellow',msg:'Rear axle is light for ~'+e.tq+' lb-ft',fixes:['9in','12bolt']});
+  out.push({slot:'brakes',ok:eff('brakes').front==='disc'||e.hp<200,level:'yellow',msg:'Much more power on factory drums; front discs strongly advised',fixes:['disc_pwr','disc_man']});
+  return out},
+ trans:t=>{const out=[];
+  out.push({slot:'rear',ok:!eff('rear').torqueTube,level:'red',msg:'Torque-tube rear can\'t take an open driveshaft',fixes:['9in','12bolt']});
+  out.push({slot:'driveshaft',ok:eff('driveshaft').custom,level:'yellow',msg:'New trans changes driveshaft length and yoke',fixes:['ds_custom']});
+  if(t.electronic){out.push({slot:'ecu',ok:eff('ecu').trans,level:'red',msg:'Electronic trans needs a controller to shift',fixes:['efi_ecu']});
+   out.push({slot:'electrical',ok:eff('electrical').volts===12,level:'red',msg:'Trans controller needs 12 volts',fixes:['12v']});}
+  return out},
+ rear:()=>[{slot:'driveshaft',ok:eff('driveshaft').custom||!veh.slots.rear.torqueTube,level:'red',msg:'Open rear needs an open driveshaft',fixes:['ds_custom']}],
+ ecu:()=>[{slot:'electrical',ok:eff('electrical').volts===12,level:'red',msg:'ECU needs 12 volts',fixes:['12v','12v_hi']}],
+ fuel:f=>{const o=[{slot:'electrical',ok:eff('electrical').volts===12,level:'red',msg:'Electric pumps are 12-volt',fixes:['12v','12v_hi']}];
+  if(f.psi>=50&&!eff('engine').efi)o.push({slot:'engine',ok:false,level:'yellow',msg:'58 psi will flood a carburetor; only use with fuel injection',fixes:[]});return o},
+ cooling:c=>c.electricFan?[{slot:'electrical',ok:eff('electrical').amps>=100,level:eff('electrical').volts===6?'red':'yellow',msg:'Electric fans pull 20–30+ amps; need a big alternator',fixes:['12v','12v_hi']}]:[],
+ electrical:el=>[{slot:'gauges',ok:eff('gauges').volts===el.volts,level:'yellow',msg:'6-volt gauges read wrong or burn out on 12 volts',fixes:['reducer','g_modern']}],
+ brakes:b=>b.front==='disc'&&eff('frontsusp').type==='axle'?[{slot:'frontsusp',ok:false,level:'yellow',msg:'Disc kits for solid axles are spindle-specific; match the kit to your spindles',fixes:[]}]:[],
+ frontsusp:s=>s.type==='ifs'?[{slot:'steering',ok:eff('steering').type==='rack',level:'red',msg:'IFS kits steer with a rack; the old box won\'t connect',fixes:['rack','prack']},{slot:'brakes',ok:eff('brakes').front==='disc',level:'yellow',msg:'Most IFS kits are built around disc brakes',fixes:['disc_pwr','disc_man']}]:[],
+ steering:()=>[{slot:'frontsusp',ok:eff('frontsusp').type!=='axle',level:'red',msg:'Rack and pinion needs independent front suspension',fixes:['ifs']}]
+};
+
+const SYS={
+ engine:['Engine','Burns fuel and air to spin the crankshaft. Everything else either feeds it (fuel, air, spark, coolant) or carries its power to the wheels.'],
+ cooling:['Cooling','Coolant picks up heat in the block and heads. The water pump pushes it to the radiator, where air through the fins carries the heat away. Blue dots show the loop.'],
+ fuel:['Fuel','Fuel leaves the tank, the pump pushes it up the line, and the carburetor (or injectors) meters it into the air headed for the cylinders. Amber dots show the path.'],
+ electrical:['Electrical','The battery cranks the starter. Once running, the generator or alternator recharges it and feeds ignition, lights and gauges. Yellow dots show current.'],
+ drivetrain:['Drivetrain','Power path: engine → clutch → transmission → driveshaft → differential → axle shafts → rear wheels. Orange dots follow the power.'],
+ brakes:['Brakes & wheels','Your foot pushes fluid out of the master cylinder through steel lines. That pressure forces shoes into drums (or pads onto rotors) at each wheel. Red dots show the fluid.'],
+ suspension:['Suspension & steering','Springs carry the weight, shocks control the bounce, and the steering box turns the front wheels through the linkage.'],
+ exhaust:['Exhaust','Spent gas leaves the cylinders through the manifold, runs back through the pipe and muffler, and exits at the tailpipe.'],
+ frame:['Frame','The ladder frame is the backbone: two steel rails tied together by crossmembers. Every other system bolts to it.'],
+ body:['Body','Cab or body shell, front sheet metal and bed. On a restoration this is usually the longest stretch: rust repair, panel fit, then paint.']
+};
+const SYSORD=['engine','cooling','fuel','electrical','drivetrain','brakes','suspension','exhaust','frame','body'];
+const KI={
+ block:['Engine block','Holds the cylinders and crankshaft. Pistons slide in the bores and spin the crank.','Cylinder head, oil pan, bellhousing, mounts'],
+ head:['Cylinder head','Seals the top of the cylinders and holds the valves that let air-fuel in and exhaust out.','Block, manifolds, valve cover'],
+ vcover:['Valve cover','Keeps oil in around the rocker arms and valve springs. A classic oil-drip source when the gasket ages.','Cylinder head'],
+ pan:['Oil pan','The oil reservoir under the crank. The oil pump pulls from here.','Block'],
+ intake:['Intake manifold','Carries air (and fuel, on a carb engine) to each cylinder port.','Carburetor or throttle body, cylinder head'],
+ carb:['Carburetor','Mixes fuel into incoming air using engine vacuum and jets — no computer.','Fuel line, air cleaner, intake, throttle linkage'],
+ aircleaner:['Air cleaner','Filters incoming air before the carburetor.','Carburetor'],
+ tb:['Throttle body','On fuel-injected engines it only meters air. Injectors add fuel based on what the ECU calculates.','Intake, ECU'],
+ coils:['Coil packs','One coil per cylinder makes the spark. No distributor needed.','ECU, spark plugs'],
+ mount:['Engine & trans mounts','Rubber-isolated brackets that hold the engine and transmission to the frame. Swaps live or die on these.','Frame, block, transmission'],
+ radiator:['Radiator','Hot coolant runs through thin tubes; air across the fins pulls the heat out.','Hoses, fan'],
+ fan:['Belt-driven fan','Pulls air through the radiator, mostly needed at idle and low speed.','Water pump pulley'],
+ efan:['Electric fans','Switched fans that run only when needed. They free up power but pull a lot of current.','Radiator, wiring, alternator'],
+ waterpump:['Water pump','Belt-driven impeller that keeps coolant moving.','Block, lower hose, fan'],
+ uhose:['Upper radiator hose','Carries hot coolant from the thermostat to the radiator.','Thermostat housing, radiator'],
+ lhose:['Lower radiator hose','Returns cooled coolant from the radiator to the water pump.','Radiator, water pump'],
+ tank:['Fuel tank','Stores fuel. Old tanks rust inside and send flakes downstream, so they are usually replaced or sealed.','Fuel line, sending unit, filler neck'],
+ mpump:['Mechanical fuel pump','Driven by a lever off the camshaft. Low pressure, right for a carburetor.','Fuel line, engine block'],
+ epump:['Electric fuel pump','Runs off the battery. Fuel-injection pumps make far more pressure than carb pumps.','Tank, fuel line, wiring'],
+ fline:['Fuel line','Steel line along the frame from tank to pump to carb or fuel rail.','Tank, pump, carburetor'],
+ battery:['Battery','Stores energy for starting. 6-volt and 12-volt systems are not interchangeable without changes.','Starter, charging, ignition'],
+ charging:['Charging','The generator or alternator recharges the battery and runs everything once the engine is going.','Battery, regulator, belt'],
+ starter:['Starter','A strong electric motor that spins the flywheel to start the engine.','Battery cable, flywheel'],
+ dist:['Distributor','Spinning rotor and points that send spark to each cylinder at the right moment.','Coil, plug wires, camshaft'],
+ harness:['Wiring harness','The bundle tying battery, ignition, lights and gauges together. Old cloth harnesses are a fire risk.','Everything electrical'],
+ gauges:['Gauge cluster','Speed, fuel, temperature, oil and charge readouts. Sensitive to system voltage.','Senders, harness'],
+ ecu:['ECU','The computer that runs fuel injection and spark, and sometimes the transmission.','Harness, sensors, injectors, coils'],
+ bell:['Bellhousing','Covers the flywheel and clutch and joins engine to transmission. Its bolt pattern decides what fits.','Block, transmission'],
+ trans:['Transmission','Gear sets that trade speed for pulling power so the engine can launch and still cruise.','Bellhousing, driveshaft, crossmember'],
+ dshaft:['Driveshaft','Carries power from the transmission back to the rear axle.','Transmission, differential'],
+ rear:['Rear axle','The differential splits power to both wheels and lets them turn at different speeds in corners.','Driveshaft, springs, brakes'],
+ frame:['Frame','Ladder frame that everything bolts to.','Everything'],
+ cab:['Cab','The cab shell. Check floors, cab corners and door bottoms for rust first.','Frame (cab mounts), front sheet metal'],
+ hood:['Hood','Hinged panel over the engine bay.','Cowl, hinges, latch'],
+ fender:['Fenders','Bolt-on panels over the wheels.','Inner fender, cab, radiator support'],
+ grille:['Grille','Front grille and radiator support area.','Radiator support, fenders'],
+ bed:['Bed','The cargo box. Wood floors on many older trucks.','Frame (bed bolts)'],
+ bumper:['Bumper','Bolted to brackets off the frame.','Frame'],
+ shell:['Body shell','The main body. Rust repair and panel fit come before any paint.','Frame or unibody'],
+ glass:['Glass','Windshield and windows; new rubber seals are a must on any resto.','Body'],
+ seat:['Seat','Bench seat frame and springs.','Floor'],
+ axle:['Front axle','Solid beam carrying both front wheels. Rugged and simple, rides stiff.','Leaf springs, spindles, steering linkage'],
+ leaf:['Leaf springs','Stacked steel leaves that flex to carry weight and locate the axle.','Axle, frame hangers, shackles'],
+ shock:['Shock absorbers','Damp spring motion so the vehicle doesn\'t keep bouncing.','Axle or arms, frame'],
+ aarm:['Control arms','Upper and lower arms let each front wheel move on its own.','Crossmember, spindle, spring'],
+ coil:['Coil springs','Carry the weight on an independent front end.','Lower control arm, frame pocket'],
+ kingpin:['Spindle','The hub rides on it, and it pivots when you steer.','Axle or arms, hub, steering arm'],
+ steerbox:['Steering box','Turns steering-wheel rotation into a push-pull on the linkage.','Column, frame, drag link'],
+ rack:['Rack and pinion','A direct gear rack that steers the wheels with fewer joints and a tighter feel.','Column, tie rods, crossmember'],
+ master:['Master cylinder','The pedal pushes pistons here, building hydraulic pressure for all four wheels.','Pedal, brake lines'],
+ booster:['Brake booster','Uses engine vacuum to multiply your foot pressure.','Firewall, master cylinder'],
+ bline:['Brake lines','Steel lines carrying fluid pressure to each wheel.','Master cylinder, wheel cylinders or calipers'],
+ pvalve:['Proportioning valve','Balances pressure front to rear so the rear doesn\'t lock first.','Master cylinder, lines'],
+ tire:['Wheel & tire','Steel wheel and tire.','Hub studs'],
+ lug:['Lug nut','Holds the wheel to the hub studs.','Wheel studs'],
+ hubcap:['Hubcap','Snap-on cover over the hub.','Wheel'],
+ drum:['Brake drum & hub','Spins with the wheel; the shoes push out against its inside to slow it.','Spindle bearings, shoes'],
+ shoe:['Brake shoe','Curved shoe with a friction lining. The wheel cylinder pushes it into the drum.','Wheel cylinder, springs, backing plate'],
+ rspring:['Return springs','Pull the shoes back off the drum when you let off the pedal.','Shoes, anchor pin'],
+ wcyl:['Wheel cylinder','Two small pistons push the shoes out when fluid pressure arrives.','Brake line, shoes, backing plate'],
+ backing:['Backing plate','Mounting plate for the whole drum brake.','Spindle'],
+ bolt:['Bolt','Fastener.','—'],
+ dustcap:['Dust cap','Keeps grease in and dirt out of the wheel bearing.','Hub'],
+ cotter:['Cotter pin','Locks the spindle nut so it can\'t back off. Always use a new one.','Spindle nut'],
+ spnut:['Spindle nut & washer','Sets wheel-bearing preload. Too tight cooks the bearing; too loose and the wheel wobbles.','Spindle, bearing'],
+ bearing:['Outer wheel bearing','Tapered rollers the hub spins on. Clean, inspect and repack with grease.','Hub, spindle'],
+ rotor:['Brake rotor','Disc that spins with the wheel; the pads clamp it to stop.','Hub, caliper'],
+ caliper:['Caliper','Hydraulic clamp that squeezes the pads onto the rotor.','Bracket, brake hose, pads'],
+ bracket:['Caliper bracket','Locates the caliper on the spindle.','Spindle, caliper'],
+ pad:['Brake pad','Friction pad inside the caliper.','Caliper, rotor'],
+ manifold:['Exhaust manifold','Cast collector gathering exhaust from each port.','Cylinder head, exhaust pipe'],
+ headers:['Headers','Steel tubes that let exhaust flow out faster than a cast manifold.','Cylinder heads, pipes'],
+ epipe:['Exhaust pipe','Carries exhaust from the manifold to the muffler.','Manifold, muffler'],
+ muffler:['Muffler','Chambers and baffles that knock down the noise.','Pipes'],
+ tail:['Tailpipe','Routes exhaust out past the rear axle.','Muffler']
+};
+const ENGCOL={'chevy-i6':'#5d7c8e','ford-i6':'#3f5f8a','mopar-i6':'#4a6f8a',sbc:'#c2532b',ls:'#8b9198',coyote:'#2b2d31'};
+const C={steel:'#9aa0a6',cast:'#4b4f55',black:'#1c1d20',rubber:'#141416',chrome:'#e6e8ea',copper:'#b8733f',alu:'#c9ccd0',brass:'#b89448',glass:'#23323d',hose:'#212326',line:'#8d939a'};
+const FLAG={red:'#d4342c',yellow:'#e5a50a',new:'#2f9e5a'};
+
+/* ================= STATE ================= */
+let veh=null, sel={}, picked=new Set(), mode='oem';
+let level='vehicle', cur={sys:null,part:null,step:0};
+let xray=false, schem=false, explode=0, flags={}, reqsAll=[];
+const eff=slot=>{const id=sel[slot];if(id&&id!=='oem'){return {...optById(slot,id),oem:false}}return {...veh.slots[slot],oem:true}};
+
+/* ================= 3D SETUP ================= */
+const $=s=>document.querySelector(s);
+const view=$('#view'),panel=$('#panel'),hot=$('#hot'),crumb=$('#crumb'),stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;
+view.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+const camera=new THREE.PerspectiveCamera(35,1,0.05,80);camera.position.set(5.6,2.5,5.6);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.target.set(0,.75,0);controls.maxPolarAngle=Math.PI*.49;controls.minDistance=.4;controls.maxDistance=16;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8070,.75));
+const sun=new THREE.DirectionalLight(0xffffff,1.7);sun.position.set(4,8,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:24});sun.shadow.bias=-.0004;scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:.22}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(14,28,0x8a8a8a,0x8a8a8a);grid.material.transparent=true;grid.material.opacity=.14;scene.add(grid);
+let root=new THREE.Group();scene.add(root);
+const flowGroup=new THREE.Group();scene.add(flowGroup);
+const resizeObs=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()});
+resizeObs.observe(view);
+
+/* geometry helpers */
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const mat=(c,m=.2,r=.6)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+const M=(g,c,m,r,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,mat(c,m,r));o.position.set(x,y,z);return o};
+const BX=(w,h,d,r=0)=>r?new RoundedBoxGeometry(w,h,d,3,r):new THREE.BoxGeometry(w,h,d);
+const CY=(a,b,h,s=24)=>new THREE.CylinderGeometry(a,b,h,s);
+const G=(...k)=>{const g=new THREE.Group();k.forEach(o=>g.add(o));return g};
+const rx=(o,a=Math.PI/2)=>{o.rotation.x=a;return o};
+const rz=(o,a=Math.PI/2)=>{o.rotation.z=a;return o};
+function rod(p1,p2,r,c,m=.5,ro=.5,seg=12){const d=p2.clone().sub(p1);const o=M(CY(r,r,d.length(),seg),c,m,ro);o.position.copy(p1).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o}
+function tube(pts,r,c,m=.3,ro=.6){const cv=new THREE.CatmullRomCurve3(pts);return M(new THREE.TubeGeometry(cv,Math.max(24,pts.length*14),r,8),c,m,ro)}
+
+let parts=[],byId={},A={},flows=[],fanObj=null;
+function reg(id,kind,sys,slot,obj,o={}){
+ obj.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.userData.part=id;
+  m.userData.base={c:m.material.color.clone(),m:m.material.metalness,r:m.material.roughness};
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,28),new THREE.LineBasicMaterial({color:0xeaf3ff,transparent:true,opacity:.9}));e.visible=false;m.add(e);m.userData.edge=e;}});
+ root.add(obj);
+ const r={id,kind,sys,slot,obj,home:obj.position.clone(),cur:V(0,0,0),tgt:V(0,0,0),ex:o.ex||null,asm:o.asm||null,spin:!!o.spin,rad:o.rad||null,label:o.label||null};
+ parts.push(r);byId[id]=r;return r;
+}
+
+/* ================= BUILD ================= */
+function build(){
+ root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});
+ scene.remove(root);root=new THREE.Group();scene.add(root);
+ flowGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});flowGroup.clear();
+ parts=[];byId={};A={wheel:{},wc:{},hs:{}};flows=[];fanObj=null;
+ const T=veh.type, truck=T==='truck';
+ const D=truck?{fx:1.45,rx:-1.5,tr:.8,wr:.39,fy:.52,ex:1.55}:{fx:1.38,rx:-1.38,tr:.78,wr:.36,fy:.44,ex:1.3};
+ const {fx,tr,wr,fy,ex}=D, rX=D.rx, ey=fy+(truck?.32:.3), k=wr/.39;
+ const E=eff('engine'),L=E.layout,col=ENGCOL[E.fam]||'#5d7c8e';
+ A.D=D;A.ey=ey;
+
+ /* frame */
+ reg('frame','frame','frame',null,G(M(BX(4.6,.14,.07),C.black,.3,.6,-.05,fy,.42),M(BX(4.6,.14,.07),C.black,.3,.6,-.05,fy,-.42),
+  ...[2.05,.9,-.35,-2.2].map(x=>M(BX(.08,.1,.84),C.black,.3,.6,x,fy,0))));
+ A.hs.frame=V(-1.9,fy+.1,.42);
+
+ /* engine */
+ const EP=(kind,obj)=>reg('eng_'+kind,kind,'engine','engine',obj);
+ if(L==='I6'){
+  EP('block',G(M(BX(.78,.34,.3,.02),col,.3,.55,ex,ey,0)));
+  EP('head',G(M(BX(.76,.11,.27,.015),col,.3,.55,ex,ey+.225,0)));
+  EP('vcover',G(M(BX(.72,.09,.2,.035),col,.45,.4,ex,ey+.325,0)));
+  EP('intake',G(M(BX(.5,.07,.07),C.cast,.5,.6,ex,ey+.2,-.19)));
+  EP('carb',G(M(CY(.045,.05,.1),C.alu,.6,.4,ex,ey+.27,-.24)));
+  EP('aircleaner',G(M(CY(.11,.11,.1),'#2b2d30',.5,.45,ex,ey+.36,-.24)));
+  A.meter=V(ex,ey+.27,-.24);
+ } else {
+  const bank=s=>rx(M(BX(.6,.16,.15,.02),col,.3,.55,ex,ey+.16,s*.13),s*.55);
+  EP('block',G(M(BX(.62,.3,.34,.02),col,.3,.55,ex,ey-.02,0),bank(1),bank(-1)));
+  const vc=s=>rx(M(BX(.56,L==='DOHC'?.1:.07,L==='DOHC'?.16:.12,.03),L==='V8'?C.chrome:(L==='LS'?'#3a3d42':'#202226'),L==='V8'?.9:.4,L==='V8'?.2:.5,ex,ey+.29,s*.22),s*.55);
+  EP('vcover',G(vc(1),vc(-1)));
+  if(L==='V8'){EP('intake',G(M(BX(.48,.08,.22,.02),C.alu,.6,.4,ex,ey+.27,0)));EP('carb',G(M(CY(.06,.06,.08),C.alu,.6,.4,ex,ey+.34,0)));EP('aircleaner',G(M(CY(.17,.17,.06),C.chrome,.9,.2,ex,ey+.4,0)));A.meter=V(ex,ey+.34,0);}
+  else{EP('intake',G(M(BX(.52,.13,.27,.04),'#1f2124',.2,.6,ex,ey+.31,0)));EP('tb',G(rz(M(CY(.05,.05,.08),C.alu,.6,.4,ex+.31,ey+.31,0))));
+   const cl=[];for(const s of[1,-1])for(let i=0;i<4;i++)cl.push(M(BX(.05,.06,.05),'#151618',.2,.6,ex-.2+i*.13,ey+.35,s*.26));EP('coils',G(...cl));A.meter=V(ex,ey+.31,.12);}
+ }
+ EP('pan',G(M(BX(.6,.13,.26,.02),col,.3,.6,ex-.04,ey-.235,0)));
+ reg('mounts','mount','engine','mounts',G(M(BX(.08,.07,.07),C.black,.1,.8,ex+.2,ey-.2,.19),M(BX(.08,.07,.07),C.black,.1,.8,ex+.2,ey-.2,-.19),M(BX(.07,.06,.14),C.black,.1,.8,ex-1.0,ey-.2,0)));
+ A.hs.engine=V(ex,ey+.55,0);
+
+ /* cooling */
+ const C2=eff('cooling'),radX=ex+.6;
+ reg('radiator','radiator','cooling','cooling',G(M(BX(.06,.48,.7),C2.alu?C.alu:C.copper,.6,.45,radX,ey+.05,0),M(BX(.08,.06,.74),C2.alu?C.alu:C.brass,.6,.4,radX,ey+.31,0),M(BX(.08,.06,.74),C2.alu?C.alu:C.brass,.6,.4,radX,ey-.21,0)));
+ reg('waterpump','waterpump','cooling','cooling',G(rz(M(CY(.06,.06,.08),C.cast,.5,.5,ex+.42,ey-.02,0))));
+ if(C2.electricFan){reg('efan','efan','cooling','cooling',G(rz(M(CY(.15,.15,.05),C.black,.3,.5,radX-.07,ey+.05,.17)),rz(M(CY(.15,.15,.05),C.black,.3,.5,radX-.07,ey+.05,-.17))));}
+ else{const f=new THREE.Group();f.add(rz(M(CY(.04,.04,.04),C.black,.3,.5)));for(let i=0;i<4;i++){const p=new THREE.Group();const b=M(BX(.015,.17,.06),'#2a2c30',.4,.5,0,.1,0);b.rotation.y=.4;p.add(b);p.rotation.x=i*Math.PI/2;f.add(p)}f.position.set(ex+.5,ey+.02,0);reg('fan','fan','cooling','cooling',f);fanObj=f;}
+ reg('uhose','uhose','cooling','cooling',tube([V(radX-.03,ey+.22,.2),V(ex+.52,ey+.26,.14),V(ex+.38,ey+.24,.04)],.024,C.hose,.1,.7));
+ reg('lhose','lhose','cooling','cooling',tube([V(radX-.03,ey-.15,-.24),V(ex+.55,ey-.12,-.12),V(ex+.44,ey-.04,-.02)],.024,C.hose,.1,.7));
+ A.hs.cooling=V(radX,ey+.4,.3);
+ flows.push({sys:'cooling',c:'#2f8cff',pts:[V(radX-.03,ey+.22,.2),V(ex+.38,ey+.24,.04),V(ex-.1,ey+.12,0),V(ex+.42,ey-.02,0),V(ex+.55,ey-.12,-.12),V(radX-.03,ey-.15,-.24),V(radX,ey+.05,0),V(radX-.03,ey+.2,.18)]});
+
+ /* fuel */
+ const F=eff('fuel');let tankP;
+ if(veh.tankIn==='cab'&&F.psi<50){tankP=V(-.2,1.18,0);reg('tank','tank','fuel','fuel',G(M(BX(.2,.36,1.0,.04),'#55595f',.4,.5,tankP.x,tankP.y,0),M(CY(.03,.03,.12),C.chrome,.8,.3,-.2,1.4,-.45)));tankP=V(-.2,1.0,.3);}
+ else if(truck){reg('tank','tank','fuel','fuel',G(M(BX(.62,.24,.7,.05),'#55595f',.4,.5,-.85,fy-.05,0)));tankP=V(-.6,fy-.12,.3);}
+ else{reg('tank','tank','fuel','fuel',G(M(BX(.5,.2,1.0,.05),'#55595f',.4,.5,-1.95,fy+.05,0)));tankP=V(-1.75,fy-.02,.3);}
+ let pumpP;
+ if(!F.electric){pumpP=V(ex+.08,ey-.1,.19);reg('pump','mpump','fuel','fuel',G(M(BX(.08,.09,.07,.015),C.cast,.5,.5,pumpP.x,pumpP.y,pumpP.z)));}
+ else{pumpP=tankP.clone().add(V(.18,.05,0));reg('pump','epump','fuel','fuel',G(rz(M(CY(.035,.035,.18),C.alu,.6,.4,pumpP.x,pumpP.y,pumpP.z))));}
+ const fl=[tankP,V(tankP.x+.15,fy-.08,.33),V(ex-.6,fy-.08,.33),pumpP,V(ex+.1,ey+.3,.12),A.meter];
+ if(F.electric)fl.splice(3,1);
+ reg('fline','fline','fuel','fuel',tube(fl,.009,C.line,.7,.35));
+ flows.push({sys:'fuel',c:'#f0a020',pts:fl});
+ A.hs.fuel=tankP.clone().add(V(0,.3,0));
+
+ /* electrical */
+ const EL=eff('electrical');
+ const batP=truck?V(.5,fy+.02,-.28):V(ex+.45,ey+.05,-.52);
+ reg('battery','battery','electrical','electrical',G(M(BX(.26,.2,.17,.02),'#202226',.2,.6,batP.x,batP.y,batP.z),M(CY(.015,.015,.03),C.brass,.8,.3,batP.x+.08,batP.y+.11,batP.z),M(CY(.015,.015,.03),C.brass,.8,.3,batP.x-.08,batP.y+.11,batP.z)));
+ const chP=V(ex+.3,ey+.06,.24);
+ reg('charging','charging','electrical','electrical',G(rz(M(CY(EL.alt?.075:.065,EL.alt?.075:.065,EL.alt?.13:.24),EL.alt?C.alu:'#2a2c30',.6,.4,chP.x,chP.y,chP.z))),{label:EL.alt?'Alternator':'Generator'});
+ const stP=V(ex-.36,ey-.12,.2);
+ reg('starter','starter','electrical','electrical',G(rz(M(CY(.055,.055,.2),'#2a2c30',.5,.5,stP.x,stP.y,stP.z))));
+ let distP=null;if(L==='I6')distP=V(ex+.05,ey+.2,.19);else if(L==='V8')distP=V(ex-.33,ey+.32,0);
+ if(distP)reg('dist','dist','electrical','electrical',G(M(CY(.04,.035,.13),'#2a2c30',.4,.5,distP.x,distP.y,distP.z)));
+ const ignP=distP||A.meter;
+ reg('harness','harness','electrical','electrical',tube([batP.clone().add(V(0,.12,0)),V(ex-.55,ey+.3,-.3),V(ex-.55,ey+.32,.3),ignP.clone().add(V(0,.08,0))],.012,'#3b2f26',.1,.8));
+ const gx=truck?.74:.25;reg('gauges','gauges','electrical','gauges',G(M(BX(.04,.12,.3,.01),'#202226',.2,.5,gx,truck?1.33:1.05,.32)));
+ if(eff('ecu').efi)reg('ecu','ecu','electrical','ecu',G(M(BX(.06,.18,.14,.01),C.alu,.6,.4,ex-.62,ey+.22,-.32)));
+ A.hs.electrical=batP.clone().add(V(0,.25,0));
+ flows.push({sys:'electrical',c:'#ffd23f',pts:[batP.clone().add(V(0,.12,0)),V(batP.x+.3,fy-.05,.1),stP]});
+ flows.push({sys:'electrical',c:'#ffd23f',pts:[chP,V(ex-.2,ey+.1,0),batP.clone().add(V(0,.12,0))]});
+ flows.push({sys:'electrical',c:'#ffd23f',pts:[batP.clone().add(V(0,.12,0)),V(ex-.55,ey+.3,-.3),V(ex-.55,ey+.32,.3),ignP.clone().add(V(0,.08,0))]});
+
+ /* drivetrain */
+ const TR=eff('trans');
+ reg('bell','bell','drivetrain','trans',G(rz(M(CY(.24,.2,.14),C.cast,.5,.5,ex-.46,ey-.04,0))));
+ const tl=TR.kind==='manual'?.46:.6,tx=ex-.53-tl/2;
+ reg('trans','trans','drivetrain','trans',G(TR.kind==='six'?M(BX(tl,.22,.22,.04),C.alu,.6,.4,tx,ey-.06,0):rz(M(CY(TR.kind==='auto'?.12:.1,TR.kind==='auto'?.16:.12,tl),TR.kind==='auto'?C.alu:C.cast,.5,.5,tx,ey-.06,0))));
+ const te=V(ex-.53-tl,ey-.08,0),pk=V(rX+.16,wr+.02,0);
+ const DS=eff('driveshaft'),RR=eff('rear'),tt=RR.torqueTube&&!DS.custom;
+ reg('dshaft','dshaft','drivetrain','driveshaft',G(rod(te,pk,tt?.065:.035,tt?C.cast:C.steel,.5,.5),...(tt?[]:[M(BX(.06,.06,.06),C.cast,.5,.5,te.x-.03,te.y,0),M(BX(.06,.06,.06),C.cast,.5,.5,pk.x+.03,pk.y,0)])));
+ reg('rear','rear','drivetrain','rear',G(rod(V(rX,wr,-tr+.12),V(rX,wr,tr-.12),.055,C.cast,.5,.5),M(new THREE.SphereGeometry(.15,24,16),C.cast,.5,.5,rX+.04,wr,0)));
+ A.hs.drivetrain=V(tx-.5,fy+.05,.5);
+ flows.push({sys:'drivetrain',c:'#ff6a1a',pts:[V(ex,ey,0),V(ex-.46,ey-.04,0),te,pk]});
+ for(const s of[1,-1])flows.push({sys:'drivetrain',c:'#ff6a1a',pts:[pk,V(rX,wr,s*(tr-.1))]});
+
+ /* suspension & steering */
+ const FS=eff('frontsusp');
+ const SP=(id,kind,slot,obj)=>reg(id,kind,'suspension',slot,obj);
+ if(FS.type==='axle'){
+  SP('axle','axle','frontsusp',G(M(BX(.08,.1,(tr-.14)*2),C.black,.3,.6,fx,wr,0)));
+  for(const s of[1,-1]){const lv=[];for(let i=0;i<3;i++)lv.push(M(BX(1.0-i*.18,.014,.06),C.black,.4,.5,fx,wr+.07+i*.016,s*.42));SP('fleaf'+(s>0?'L':'R'),'leaf','frontsusp',G(...lv));}
+ } else {
+  SP('xmember','aarm','frontsusp',G(M(BX(.16,.12,.84),C.black,.3,.6,fx,fy-.06,0)));
+  for(const s of[1,-1]){const sd=s>0?'L':'R';
+   SP('arms'+sd,'aarm','frontsusp',G(M(BX(.26,.03,.34),FS.type==='aarm2'?'#b02a2a':C.black,.4,.5,fx,wr-.09,s*.6),M(BX(.2,.03,.24),FS.type==='aarm2'?'#b02a2a':C.black,.4,.5,fx,wr+.16,s*.56)));
+   const hp=[];for(let i=0;i<=72;i++){const a=i/72*6*2*Math.PI;hp.push(V(fx+Math.cos(a)*.055,wr-.07+i/72*(fy-wr+.03),s*.55+Math.sin(a)*.055))}
+   SP('coil'+sd,'coil','frontsusp',tube(hp,.009,'#33373c',.5,.4));}
+ }
+ for(const s of[1,-1]){const sd=s>0?'L':'R';SP('spindle'+sd,'kingpin','frontsusp',G(M(CY(.025,.025,.2),C.steel,.6,.4,fx,wr,s*(tr-.17))));
+  SP('fshock'+sd,'shock','frontsusp',G(rod(V(fx-.14,wr,s*.5),V(fx-.06,fy+.06,s*.38),.02,'#2b2d31')));
+  const lv=[];for(let i=0;i<4;i++)lv.push(M(BX(1.25-i*.2,.014,.06),C.black,.4,.5,rX,wr+.08+i*.016,s*.48));SP('rleaf'+sd,'leaf',null,G(...lv));
+  SP('rshock'+sd,'shock',null,G(rod(V(rX+.12,wr,s*.52),V(rX+.24,fy+.06,s*.38),.02,'#2b2d31')));}
+ const ST=eff('steering');
+ if(ST.type==='rack'){SP('rack','rack','steering',G(rod(V(fx-.15,wr+.06,-.5),V(fx-.15,wr+.06,.5),.028,C.alu,.6,.4),rod(V(fx-.15,wr+.06,.5),V(fx-.08,wr+.04,tr-.2),.012,C.steel),rod(V(fx-.15,wr+.06,-.5),V(fx-.08,wr+.04,-tr+.2),.012,C.steel)));}
+ else{SP('steerbox','steerbox','steering',G(M(BX(.13,.13,.11,.02),C.cast,.5,.5,fx+.32,fy+.04,.47),rod(V(fx+.32,fy-.06,.5),V(fx+.03,wr+.04,tr-.19),.014,C.steel)));}
+ A.hs.suspension=V(fx,wr+.35,.45);
+
+ /* brakes & wheels */
+ const BR=eff('brakes');
+ const mP=BR.power?V(ex-.47,ey+.15,.36):(truck?V(.6,fy-.03,.3):V(ex-.6,ey+.15,.38));
+ reg('master','master','brakes','brakes',G(rz(M(CY(.04,.045,.16),C.cast,.5,.5,mP.x,mP.y,mP.z))));
+ if(BR.power)reg('booster','booster','brakes','brakes',G(rz(M(CY(.13,.13,.08),'#2a2c30',.5,.4,ex-.6,ey+.15,.36))));
+ if(BR.dual)reg('pvalve','pvalve','brakes','brakes',G(M(BX(.06,.04,.04),C.brass,.7,.4,mP.x-.05,mP.y-.08,mP.z-.12)));
+ const corner=(tag,x,z,front)=>{
+  const sg=Math.sign(z),disc=front&&BR.front==='disc',as=tag==='fl'?'fl':null;
+  const at=(o)=>z+sg*o*k;
+  const W=(kind,obj,o,opt={})=>reg(tag+'_'+(opt.n||kind),kind,'brakes','brakes',obj,{asm:as,ex:V(0,0,sg*(.12+(o+.12)*2.4)),...opt});
+  const lugN=truck?6:5;
+  if(!disc){
+   W('backing',G(rx(M(CY(.2*k,.2*k,.012),C.black,.3,.6,x,wr,at(-.1)))),-.1);
+   for(let i=0;i<4;i++){const a=(i+.5)/4*Math.PI*2;W('bolt',rx(M(CY(.013,.013,.025,6),C.steel,.7,.4,x+Math.cos(a)*.07*k,wr+Math.sin(a)*.07*k,at(-.115))),-.11,{n:'bpb'+i,label:'Backing plate bolt'});}
+   W('wcyl',G(M(BX(.08*k,.03*k,.03*k),C.cast,.5,.5,x,wr+.15*k,at(-.07))),-.07);
+   for(let i=0;i<2;i++)W('bolt',rx(M(CY(.011,.011,.025,6),C.steel,.7,.4,x+(i?.025:-.025)*k,wr+.15*k,at(-.11))),-.105,{n:'wcb'+i,label:'Wheel cylinder bolt'});
+   const sh=(n,a)=>{const m=M(new THREE.TorusGeometry(.155*k,.018*k,6,20,Math.PI*.8),'#6b5a48',.2,.8,x,wr,at(-.055));m.rotation.z=a;return W('shoe',m,-.055,{n})};
+   sh('shoeA',Math.PI*.1);sh('shoeB',Math.PI*1.1);
+   W('rspring',G(M(new THREE.TorusGeometry(.028*k,.004*k,6,12),'#c9b23a',.6,.4,x-.045*k,wr+.12*k,at(-.045)),M(new THREE.TorusGeometry(.028*k,.004*k,6,12),'#c9b23a',.6,.4,x+.045*k,wr+.12*k,at(-.045))),-.045,{n:'springs'});
+   W('drum',G(rx(M(CY(.19*k,.19*k,.1*k,28),C.cast,.5,.55,x,wr,at(-.035)))),-.035);
+   A.wc[tag]=V(x,wr+.15*k,at(-.07));
+  } else {
+   W('rotor',G(rx(M(CY(.15*k,.15*k,.025*k,28),'#7a7f86',.8,.35,x,wr,at(-.035))),rx(M(CY(.08*k,.08*k,.05*k,20),'#6a6f76',.8,.35,x,wr,at(-.005)))),-.035);
+   W('bracket',G(M(BX(.03*k,.17*k,.02*k),C.cast,.5,.5,x-.1*k,wr+.05*k,at(-.07))),-.07);
+   for(let i=0;i<2;i++)W('bolt',rx(M(CY(.012,.012,.03,6),C.steel,.7,.4,x-.1*k,wr+(i?.12:-.02)*k,at(-.09))),-.09,{n:'bb'+i,label:'Caliper bracket bolt'});
+   for(let i=0;i<2;i++)W('pad',M(BX(.045*k,.1*k,.012*k),'#5a4f45',.2,.8,x-.13*k,wr+.05*k,at(-.035+(i?.022:-.022))),-.035,{n:'pad'+i});
+   W('caliper',G(M(BX(.075*k,.14*k,.075*k,.01),'#b23a2a',.4,.5,x-.135*k,wr+.05*k,at(-.035))),-.03);
+   for(let i=0;i<2;i++)W('bolt',rx(M(CY(.011,.011,.03,6),C.steel,.7,.4,x-.15*k,wr+(i?.11:-.01)*k,at(-.08))),-.08,{n:'cb'+i,label:'Caliper bolt'});
+   A.wc[tag]=V(x-.135*k,wr+.05*k,at(-.035));
+  }
+  if(front){
+   W('bearing',G(rx(M(CY(.035*k,.04*k,.025*k,16),C.steel,.8,.3,x,wr,at(.035)))),.035);
+   W('spnut',G(rx(M(CY(.03*k,.03*k,.018*k,6),C.steel,.8,.3,x,wr,at(.055)))),.055);
+   W('cotter',G(M(BX(.004,.06*k,.004),C.steel,.8,.3,x,wr,at(.062))),.062);
+   W('dustcap',G(rx(M(CY(.04*k,.044*k,.04*k,20),C.chrome,.9,.2,x,wr,at(.08)))),.08);
+  }
+  W('tire',G(M(new THREE.TorusGeometry(.3*k,.095*k,14,36),C.rubber,0,.9,x,wr,at(.02)),rx(M(CY(.235*k,.235*k,.17*k,32),truck?'#2f3a33':'#8c9196',.4,.5,x,wr,at(.02)))),.02,{n:'wheel'});
+  for(let i=0;i<lugN;i++){const a=i/lugN*Math.PI*2,dx=Math.cos(a)*.1*k,dy=Math.sin(a)*.1*k;W('lug',rx(M(CY(.016*k,.016*k,.03*k,6),C.chrome,.8,.25,x+dx,wr+dy,at(.11))),.11,{n:'lug'+i,spin:true,rad:V(dx,dy,0)});}
+  W('hubcap',G(rx(M(CY(.14*k,.15*k,.03*k,32),C.chrome,.95,.15,x,wr,at(.13)))),.13);
+  A.wheel[tag]=V(x,wr,z);A.sg=A.sg||{};A.sg[tag]=sg;
+ };
+ corner('fl',fx,tr,true);corner('fr',fx,-tr,true);corner('rl',rX,tr,false);corner('rr',rX,-tr,false);
+ const lines=[];for(const t of['fl','fr','rl','rr']){const w=A.wc[t];const p=t[0]==='f'?[mP,V(fx+.1,fy-.05,Math.sign(w.z)*.35),w]:[mP,V(mP.x-.3,fy-.08,.3),V(rX+.25,wr+.1,0),V(rX,wr+.08,Math.sign(w.z)*.4),w];lines.push(tube(p,.006,C.line,.7,.35));flows.push({sys:'brakes',c:'#e0332b',pts:p});}
+ reg('blines','bline','brakes','brakes',G(...lines));
+ A.hs.brakes=V(fx,wr+.15,tr+.3);
+
+ /* exhaust */
+ const X=eff('exhaust'),duals=X.fam!==E.fam?false:!['chevy-i6','ford-i6','mopar-i6'].includes(X.fam);
+ const XP=(id,kind,obj)=>reg(id,kind,'exhaust','exhaust',obj);
+ const tailX=truck?-2.35:-2.4;
+ if(!duals){
+  XP('manifold','manifold',G(M(BX(.6,.07,.07),C.cast,.5,.6,ex,ey+.05,-.21)));
+  const p=[V(ex-.1,ey,-.25),V(ex-.35,fy-.17,-.28),V(-.2,fy-.18,-.28)];
+  XP('epipe','epipe',tube(p,.03,'#6e6259',.5,.6));
+  XP('muffler','muffler',G(rz(M(CY(.09,.09,.6),'#6e6259',.5,.6,-.52,fy-.18,-.28))));
+  const t=[V(-.82,fy-.18,-.28),V(rX+.4,fy-.18,-.3),V(rX,wr+.22,-.32),V(tailX,fy-.12,-.4)];
+  XP('tail','tail',tube(t,.028,'#6e6259',.5,.6));
+  flows.push({sys:'exhaust',c:'#8d8f93',pts:[V(ex+.2,ey+.05,-.21),...p,V(-.52,fy-.18,-.28),...t]});
+ } else {
+  const hd=[];for(const s of[1,-1])for(let i=0;i<4;i++)hd.push(tube([V(ex+.2-i*.13,ey+.04,s*.26),V(ex+.15-i*.12,ey-.1,s*.32),V(ex-.32,fy-.12,s*.3)],.016,C.alu,.7,.4));
+  XP('headers','headers',G(...hd));
+  for(const s of[1,-1]){const sd=s>0?'L':'R';const p=[V(ex-.32,fy-.12,s*.3),V(-.2,fy-.18,s*.3)];XP('epipe'+sd,'epipe',tube(p,.03,'#6e6259',.5,.6));
+   XP('muffler'+sd,'muffler',G(rz(M(CY(.085,.085,.55),'#6e6259',.5,.6,-.5,fy-.18,s*.3))));
+   const t=[V(-.78,fy-.18,s*.3),V(rX+.4,fy-.18,s*.32),V(rX,wr+.22,s*.33),V(tailX,fy-.12,s*.45)];XP('tail'+sd,'tail',tube(t,.028,'#6e6259',.5,.6));
+   flows.push({sys:'exhaust',c:'#8d8f93',pts:[V(ex+.1,ey,s*.28),...p,...t]});}
+ }
+ A.hs.exhaust=V(-.52,fy+.05,-.55);
+
+ /* body */
+ const BP=(id,kind,obj)=>reg(id,kind,'body',null,obj);
+ if(truck){const pc='#6f8c74';
+  BP('cab','cab',G(M(BX(1.15,1.0,1.5,.12),pc,.35,.45,.25,1.32,0),M(BX(1.17,.34,1.36,.05),C.glass,.2,.15,.25,1.58,0)));
+  BP('seat','seat',G(M(BX(.4,.22,1.3,.05),'#4a3b30',.1,.8,.0,1.0,0)));
+  BP('hood','hood',G(M(BX(1.35,.32,.95,.1),pc,.35,.45,1.5,ey+.28,0)));
+  BP('fenders','fender',G(...[1,-1].map(s=>M(BX(1.25,.34,.36,.12),pc,.35,.45,fx+.05,wr+.56,s*.7)),...[1,-1].map(s=>M(BX(.9,.3,.25,.1),pc,.35,.45,rX,wr+.53,s*.79)),...[1,-1].map(s=>M(BX(1.0,.04,.22),C.black,.2,.7,.3,fy+.08,s*.72))));
+  BP('grille','grille',G(M(BX(.06,.5,.95,.02),C.chrome,.9,.2,ex+.72,ey+.08,0),...[1,-1].map(s=>rz(M(CY(.09,.09,.06,24),C.chrome,.9,.15,fx+.62,wr+.72,s*.7)))));
+  BP('bed','bed',G(M(BX(1.95,.05,1.25),'#6b5038',.1,.8,-1.35,fy+.26,0),...[1,-1].map(s=>M(BX(1.95,.45,.05),pc,.35,.45,-1.35,fy+.5,s*.62)),M(BX(.05,.45,1.25),pc,.35,.45,-.37,fy+.5,0),M(BX(.05,.45,1.25),pc,.35,.45,-2.32,fy+.5,0)));
+  BP('bumpers','bumper',G(M(BX(.12,.12,1.75,.03),C.chrome,.9,.2,ex+.85,fy+.06,0),M(BX(.12,.12,1.6,.03),C.chrome,.9,.2,-2.42,fy+.06,0)));
+  A.hs.body=V(.25,1.95,0);
+ } else {const pc='#2e4f7a';
+  BP('shell','shell',G(M(BX(4.75,.66,1.85,.18),pc,.4,.4,0,fy+.42,0)));
+  BP('glass','glass',G(M(BX(1.7,.42,1.45,.14),C.glass,.2,.15,-.2,fy+.95,0)));
+  BP('seat','seat',G(M(BX(.45,.25,1.3,.05),'#3a2c24',.1,.8,-.2,fy+.55,0)));
+  BP('bumpers','bumper',G(M(BX(.12,.12,1.8,.04),C.chrome,.9,.2,2.4,fy+.18,0),M(BX(.12,.12,1.8,.04),C.chrome,.9,.2,-2.4,fy+.18,0),...[1,-1].map(s=>rz(M(CY(.08,.08,.05,24),C.chrome,.9,.15,2.36,fy+.5,s*.62)))));
+  A.hs.body=V(-.2,fy+1.35,0);
+ }
+
+ /* explode vectors: auto from system centroid unless set */
+ root.updateMatrixWorld(true);
+ const box=new THREE.Box3(),cen={},cnt={};
+ for(const r of parts){box.setFromObject(r.obj);r.center=box.getCenter(V());r.box=box.clone();cen[r.sys]=(cen[r.sys]||V(0,0,0)).add(r.center);cnt[r.sys]=(cnt[r.sys]||0)+1}
+ for(const r of parts)if(!r.ex){const c=cen[r.sys].clone().divideScalar(cnt[r.sys]);r.ex=r.center.clone().sub(c).multiplyScalar(cnt[r.sys]>1?.9:0)}
+
+ /* flows */
+ const dotG=new THREE.SphereGeometry(.018,10,8);
+ for(const f of flows){f.curve=new THREE.CatmullRomCurve3(f.pts);const g=new THREE.Group();
+  const line=new THREE.Mesh(new THREE.TubeGeometry(f.curve,64,.005,6),new THREE.MeshBasicMaterial({color:f.c,transparent:true,opacity:.35,depthTest:false}));line.renderOrder=5;g.add(line);
+  f.dots=[];for(let i=0;i<10;i++){const d=new THREE.Mesh(dotG,new THREE.MeshBasicMaterial({color:f.c,depthTest:false}));d.renderOrder=6;g.add(d);f.dots.push(d)}
+  f.g=g;g.visible=false;flowGroup.add(g)}
+}
+
+/* ================= TEARDOWN STEPS ================= */
+function steps(){
+ const disc=eff('brakes').front==='disc',lugs=parts.filter(r=>r.kind==='lug'&&r.asm).map(r=>r.id);
+ const lugT=veh.make==='Dodge'?' Older Mopars often have left-hand threads on the driver side (marked "L"), so turn those clockwise to loosen.':'';
+ const s=[{t:'Get it in the air safely',d:'Break the lug nuts loose with the tire on the ground, then lift and set the axle on jack stands. Never work under a vehicle held only by a jack.',ids:[]},
+  {t:'Pop off the hubcap',d:'Pry evenly around the edge with a flat bar so you don\'t dent it.',ids:['fl_hubcap']},
+  {t:'Remove the lug nuts',d:'Work in a star pattern and bag the nuts.'+lugT,ids:lugs},
+  {t:'Pull the wheel and tire',d:'Lift it straight off the studs. Check the studs for stripped threads while you\'re here.',ids:['fl_wheel']}];
+ const hub={t:'Dust cap, cotter pin, spindle nut',d:'Tap off the dust cap, straighten and pull the cotter pin, then back off the spindle nut and washer. The outer bearing slides out next, so catch it.',ids:['fl_dustcap','fl_cotter','fl_spnut','fl_bearing']};
+ if(!disc)s.push(hub,
+  {t:'Slide off the drum',d:'Drum and hub come off together. If a rust lip catches it, back off the shoe adjuster through the slot in the backing plate.',ids:['fl_drum']},
+  {t:'Unhook the return springs',d:'Use a brake spring tool. Take a photo first: spring placement is the most common reassembly mix-up.',ids:['fl_springs']},
+  {t:'Remove the shoes',d:'Release the hold-downs and lift both shoes off with the adjuster.',ids:['fl_shoeA','fl_shoeB']},
+  {t:'Unbolt the wheel cylinder',d:'Use a line wrench on the brake line so you don\'t round the fitting, cap it, then remove the two bolts behind the backing plate.',ids:['fl_wcyl','fl_wcb0','fl_wcb1']},
+  {t:'Backing plate (disc swaps only)',d:'Only needed for a disc conversion: these bolts hold the backing plate to the spindle.',ids:['fl_backing','fl_bpb0','fl_bpb1','fl_bpb2','fl_bpb3']});
+ else s.push(
+  {t:'Remove the caliper bolts',d:'Two bolts on the back side hold the caliper to its bracket.',ids:['fl_cb0','fl_cb1']},
+  {t:'Hang the caliper',d:'Lift the caliper off the rotor and hang it with wire. Never let it dangle by the brake hose.',ids:['fl_caliper']},
+  {t:'Pull the pads',d:'Note which pad has the wear indicator so they go back on the same side.',ids:['fl_pad0','fl_pad1']},
+  {t:'Unbolt the caliper bracket',d:'Two larger bolts hold the bracket to the spindle. These usually take thread locker on reassembly.',ids:['fl_bb0','fl_bb1','fl_bracket']},
+  hub,
+  {t:'Slide off the rotor',d:'On this style the rotor and hub come off as one piece.',ids:['fl_rotor']});
+ return s;
+}
+let STEPS=[],stepOf={};
+
+/* ================= LOGIC ================= */
+const RANK={ok:0,new:1,yellow:2,red:3};
+function evaluate(){
+ flags={};reqsAll=[];
+ for(const[s]of SLOTS)flags[s]=eff(s).oem?'ok':'new';
+ for(const[s]of SLOTS){const e=eff(s);if(e.oem||!RULES[s])continue;for(const r of RULES[s](e)){reqsAll.push({...r,from:s});if(!r.ok&&RANK[r.level]>RANK[flags[r.slot]])flags[r.slot]=r.level}}
+}
+function setTargets(){
+ for(const r of parts)r.tgt.set(0,0,0);
+ if(level==='system')for(const r of parts)if(r.sys===cur.sys)r.tgt.copy(r.ex).multiplyScalar(explode);
+ if(level==='assembly'){const sg=A.sg.fl;for(const r of parts){const s=stepOf[r.id];if(r.asm&&s&&s<=cur.step){r.tgt.set(0,0,sg*(.3+s*.13));if(r.rad)r.tgt.addScaledVector(r.rad,1.4)}}}
+}
+function applyLook(){
+ const stepIds=new Set(level==='assembly'?(STEPS[cur.step]||{ids:[]}).ids:[]);
+ stage.classList.toggle('bp',schem);
+ grid.visible=!schem;ground.visible=!schem;
+ for(const r of parts){
+  const focus=level==='vehicle'?true:level==='system'?r.sys===cur.sys:(r.asm==='fl');
+  const ghostBody=r.sys==='body'&&(xray||(level!=='vehicle'&&cur.sys!=='body'));
+  const ghost=!focus||ghostBody;
+  const isSel=cur.part===r.id||stepIds.has(r.id);
+  let tint=null;if(mode==='up'&&r.slot){const f=flags[r.slot];if(f!=='ok')tint=FLAG[f]}
+  r.obj.traverse(m=>{if(!m.isMesh)return;const b=m.userData.base,mt=m.material;
+   if(schem){mt.color.set(tint||'#3d74a8');mt.metalness=0;mt.roughness=1;mt.emissive.set(isSel?'#7cc4ff':(tint||'#0d2a47'));mt.emissiveIntensity=isSel?.8:(tint?.35:.55)}
+   else{mt.color.copy(b.c);mt.metalness=b.m;mt.roughness=b.r;if(tint)mt.color.lerp(new THREE.Color(tint),.6);mt.emissive.set(isSel?'#ff7a1a':(tint||'#000000'));mt.emissiveIntensity=isSel?.6:(tint?.3:0)}
+   const op=ghost?(r.sys==='body'?.09:.05):(schem?.6:1);
+   const tr=op<1;if(mt.transparent!==tr){mt.transparent=tr;mt.needsUpdate=true}
+   mt.opacity=op;mt.depthWrite=!tr;m.castShadow=!ghost;m.userData.pick=!ghost;
+   const e=m.userData.edge;if(e){e.visible=schem;e.material.opacity=ghost?.1:.85}});
+ }
+ for(const f of flows)f.g.visible=level==='system'&&f.sys===cur.sys&&mode==='oem';
+ $('#exw').hidden=level!=='system';
+}
+
+/* camera */
+let fly=null;
+const aspectK=()=>1/Math.min(1,camera.aspect*1.05);
+function flyTo(pos,tgt){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt,t:0}}
+function viewVehicle(){const d=7.2*aspectK();flyTo(V(.75,.36,.78).normalize().multiplyScalar(d).add(V(0,.7,0)),V(0,.75,0))}
+const VD={engine:V(.7,.8,1),cooling:V(1,.6,.7),fuel:V(-.3,.8,1),electrical:V(.4,.8,1),drivetrain:V(.15,.35,1),brakes:V(.5,.45,1),suspension:V(.55,.35,1),exhaust:V(.15,.35,-1),frame:V(.4,.7,1),body:V(.8,.5,1)};
+function viewSys(sys){const b=new THREE.Box3();for(const r of parts)if(r.sys===sys)b.union(r.box);const c=b.getCenter(V()),s=b.getSize(V()).length();const d=Math.max(2.4,s*1.4)*aspectK();const p=c.clone().add(VD[sys].clone().normalize().multiplyScalar(d));p.y=Math.max(p.y,.3);flyTo(p,c)}
+function viewAsm(){const c=A.wheel.fl,sg=A.sg.fl;const t=c.clone().add(V(0,.05,sg*(.2+cur.step*.06)));flyTo(t.clone().add(V(2.9,.9,sg*.7).multiplyScalar(aspectK())),t)}
+controls.addEventListener('start',()=>{fly=null});
+
+/* ================= NAV ================= */
+function go(lv,o={}){
+ level=lv;Object.assign(cur,o);
+ if(lv==='vehicle'){cur.sys=null;cur.part=null;viewVehicle()}
+ if(lv==='system'){explode=0;$('#ex').value=0;if(!o.keepCam)viewSys(cur.sys)}
+ if(lv==='assembly'){cur.sys='brakes';STEPS=steps();stepOf={};STEPS.forEach((s,i)=>s.ids.forEach(id=>stepOf[id]=i));if(o.step==null)cur.step=0;viewAsm()}
+ refresh();
+}
+function refresh(){setTargets();applyLook();renderCrumb();renderPanel()}
+function update(){evaluate();build();if(level==='assembly'){STEPS=steps();stepOf={};STEPS.forEach((s,i)=>s.ids.forEach(id=>stepOf[id]=i));cur.step=Math.min(cur.step,STEPS.length-1)}refresh();snapParts()}
+function snapParts(){for(const r of parts){r.cur.copy(r.tgt);r.obj.position.copy(r.home).add(r.cur)}}
+
+/* ================= PANEL ================= */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vname=()=>`${veh.year} ${veh.make} ${veh.model}`;
+const pname=r=>r.label||KI[r.kind][0];
+function renderCrumb(){
+ let h=`<button data-act="home">${esc(veh.type==='truck'?'Truck':'Car')}</button>`;
+ if(level!=='vehicle')h+=`<span>›</span><button data-act="sys" data-v="${cur.sys}">${SYS[cur.sys][0]}</button>`;
+ if(level==='assembly')h+=`<span>›</span><span style="color:inherit">Front brake</span>`;
+ crumb.innerHTML=h;
+}
+function badge(){return veh.detail?'<span class="tag ok">Base OEM layout · draft specs</span>':'<span class="tag">Era template, not model-specific yet</span>'}
+function renderPanel(){
+ const st=panel.scrollTop;
+ panel.innerHTML=mode==='up'?planner():level==='vehicle'?overview():level==='system'?sysPanel():asmPanel();
+ panel.scrollTop=mode==='up'?st:0;
+}
+function overview(){
+ return `<h2>${esc(vname())}</h2>${badge()}
+ <p style="margin-top:12px">Tap a numbered pin on the vehicle or pick a system. Drag to orbit, pinch or scroll to zoom.</p>
+ <div class="chips">${SYSORD.map((s,i)=>`<button data-act="sys" data-v="${s}"><b>${i+1}</b>${SYS[s][0]}</button>`).join('')}</div>
+ <h3>Factory base configuration</h3>
+ <table class="spec">${SLOTS.map(([s,l])=>`<tr><td>${l}</td><td>${esc(veh.slots[s].name)}${s==='engine'&&veh.slots.engine.hp?` · ~${veh.slots.engine.hp} hp`:''}</td></tr>`).join('')}</table>
+ <p class="note" style="margin-top:10px">Draft data. Every spec needs checking against factory literature before anyone buys parts.</p>`;
+}
+function sysPanel(){
+ const s=cur.sys,list=parts.filter(r=>r.sys===s),seen=new Map();
+ for(const r of list){const n=pname(r);if(!seen.has(n))seen.set(n,{r,c:0});seen.get(n).c++}
+ const P=cur.part&&byId[cur.part];
+ let insp='';
+ if(P){const ki=KI[P.kind];const slot=P.slot?eff(P.slot):null;
+  insp=`<div class="insp"><h3>${esc(pname(P))}</h3><p>${ki[1]}</p><p><b>Connects to:</b> ${ki[2]}</p>${slot?`<p><b>On this vehicle:</b> ${esc(slot.name)}</p>`:''}${P.asm?`<button class="btn pri" data-act="asm" style="margin-top:6px">Take this brake apart, bolt by bolt →</button>`:''}</div>`}
+ return `<button class="btn" data-act="home">← Whole vehicle</button>
+ <h2 style="margin-top:14px">${SYS[s][0]}</h2><p>${SYS[s][1]}</p>
+ ${s==='brakes'?`<button class="btn pri" data-act="asm" style="margin-top:8px">Take apart the driver-side front brake →</button>`:''}
+ <p class="note" style="margin-top:8px">Use “Pull apart” under the 3D view to explode this system. Tap any part.</p>
+ ${insp}
+ <h3>Parts in this system</h3>
+ <div class="chips">${[...seen.values()].map(({r,c})=>`<button data-act="part" data-v="${r.id}">${esc(pname(r))}${c>1?` ×${c}`:''}</button>`).join('')}</div>`;
+}
+function asmPanel(){
+ const s=STEPS[cur.step],disc=eff('brakes').front==='disc';
+ const names=new Map();for(const id of s.ids){const r=byId[id];if(!r)continue;const n=pname(r);names.set(n,(names.get(n)||0)+1)}
+ return `<button class="btn" data-act="sys" data-v="brakes">← Brakes &amp; wheels</button>
+ <h2 style="margin-top:14px">Front brake, driver side</h2>
+ <div class="seg" style="margin:8px 0" role="group" aria-label="Brake type"><button data-act="brk" data-v="oem" aria-pressed="${!disc}">Factory drum</button><button data-act="brk" data-v="disc_man" aria-pressed="${disc}">Disc conversion</button></div>
+ <div class="stepbox"><div class="k">Step ${cur.step+1} of ${STEPS.length}</div><h3 style="margin:4px 0 6px">${s.t}</h3><p>${s.d}</p>
+ ${names.size?`<ul>${[...names].map(([n,c])=>`<li>${esc(n)}${c>1?` ×${c}`:''}</li>`).join('')}</ul>`:''}
+ <p class="note">Torque specs come from the factory shop manual for your year; not loaded in this draft.</p>
+ <div class="nav"><button class="btn" data-act="step" data-v="-1" ${cur.step===0?'disabled':''}>← Back</button><button class="btn pri" data-act="step" data-v="1" ${cur.step===STEPS.length-1?'disabled':''}>Next step →</button></div></div>
+ <h3>All steps</h3><ol class="steps">${STEPS.map((x,i)=>`<li class="${i===cur.step?'on':i<cur.step?'done':''}"><button data-act="goto" data-v="${i}">${x.t}</button></li>`).join('')}</ol>
+ <p class="note">General procedure. Confirm against the shop manual for your exact year and axle.</p>`;
+}
+function planner(){
+ const E0=veh.slots.engine,E=eff('engine');
+ const bars=E0.hp?`<div class="bars"><span>Horsepower</span><div class="bar"><i style="width:${E0.hp/5}%;background:var(--mute)"></i></div><span class="n">${E0.hp} stock</span>
+  <span></span><div class="bar"><i style="width:${Math.min(100,E.hp/5)}%;background:var(--acc)"></i></div><span class="n">${E.hp} build</span>
+  <span>Torque</span><div class="bar"><i style="width:${E0.tq/5}%;background:var(--mute)"></i></div><span class="n">${E0.tq} stock</span>
+  <span></span><div class="bar"><i style="width:${Math.min(100,E.tq/5)}%;background:var(--acc)"></i></div><span class="n">${E.tq} build</span></div><p class="note">Approximate crate and factory ratings (gross vs. net not normalized).</p>`
+  :`<p class="note">Factory output for this model isn't loaded yet.${E.oem?'':` Build engine: ~${E.hp} hp / ${E.tq} lb-ft.`}</p>`;
+ const tops=[...picked].filter(s=>!eff(s).oem);
+ const seen=new Set();
+ const node=(slot)=>{seen.add(slot);const e=eff(slot);const rs=RULES[slot]?RULES[slot](e):[];
+  return `<li><div class="row root"><span class="dot ${flags[slot]==='ok'?'ok':flags[slot]}"></span><span>${esc(e.name)}</span></div>${rs.length?`<ul>${rs.map(r=>{const t=eff(r.slot);
+   return `<li><div class="row"><span class="dot ${r.ok?'ok':r.level}"></span><span><b>${SL[r.slot]}:</b> ${r.ok?esc(t.name):esc(r.msg)}</span></div>${!r.ok&&r.fixes.length?`<div class="fix">${r.fixes.map(id=>`<button data-act="fix" data-s="${r.slot}" data-v="${id}">+ ${esc(optById(r.slot,id).name)}</button>`).join('')}</div>`:''}${r.ok&&!t.oem&&!seen.has(r.slot)?`<ul>${node(r.slot)}</ul>`:''}</li>`}).join('')}</ul>`:''}</li>`};
+ const tree=tops.length?`<ul class="wf">${tops.map(s=>seen.has(s)?'':node(s)).join('')}</ul>`:'<p class="note">Pick an upgrade below (try a new engine) to see every swap it drags in.</p>';
+ const reds=Object.values(flags).filter(f=>f==='red').length,yel=Object.values(flags).filter(f=>f==='yellow').length;
+ const fsOpts=OPT.frontsusp.filter(o=>veh.slots.frontsusp.type==='axle'?o.type==='ifs':o.type!=='ifs');
+ return `<h2>Build planner</h2><p>${esc(vname())}. Start from the factory base, then swap parts. Flags update across the whole vehicle as you go.</p>
+ <div class="legend" style="margin-top:8px"><span><i class="dot ok"></i>Compatible</span><span><i class="dot new"></i>New part, fits</span><span><i class="dot yellow"></i>Works with changes</span><span><i class="dot red"></i>Won't work as is</span></div>
+ <p style="margin-top:10px"><b>${reds} red · ${yel} yellow</b>${tops.length?` · <button class="btn" data-act="reset" style="min-height:32px;padding:2px 10px">Reset to factory</button>`:''}</p>
+ <h3>Swap waterfall</h3>${tree}
+ <h3>Power</h3>${bars}
+ <h3>Parts</h3>${SLOTS.map(([s,l])=>{const e=eff(s),opts=s==='frontsusp'?fsOpts:OPT[s];const bad=reqsAll.find(r=>r.slot===s&&!r.ok);
+  return `<div class="slot" id="slot-${s}"><span class="dot ${flags[s]==='ok'?'ok':flags[s]}"></span><label for="sel-${s}">${l}</label>
+  <select id="sel-${s}" data-slot="${s}"><option value="oem">Factory: ${esc(veh.slots[s].name)}</option>${opts.map(o=>`<option value="${o.id}" ${sel[s]===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select>
+  ${bad?`<span class="why">${esc(bad.msg)}</span>`:''}</div>`}).join('')}
+ <p class="note" style="margin-top:12px">Compatibility rules are general shop knowledge for a first draft, not a guarantee of fitment. Verify with the parts maker before buying.</p>`;
+}
+
+panel.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
+ if(a==='home')go('vehicle');
+ else if(a==='sys')go('system',{sys:v,part:null});
+ else if(a==='part'){const r=byId[v];cur.part=v;if(level!=='system'||cur.sys!==r.sys){go('system',{sys:r.sys,part:v})}else refresh();}
+ else if(a==='asm')go('assembly',{step:0});
+ else if(a==='step'){cur.step=Math.max(0,Math.min(STEPS.length-1,cur.step+ +v));refresh();viewAsm()}
+ else if(a==='goto'){cur.step=+v;refresh();viewAsm()}
+ else if(a==='brk'){if(v==='oem'){delete sel.brakes;picked.delete('brakes')}else{sel.brakes=v;picked.add('brakes')}cur.step=0;update()}
+ else if(a==='fix'){sel[b.dataset.s]=v;update()}
+ else if(a==='reset'){sel={};picked.clear();update()}
+});
+panel.addEventListener('change',e=>{const s=e.target.dataset.slot;if(!s)return;const v=e.target.value;if(v==='oem'){delete sel[s];picked.delete(s)}else{sel[s]=v;picked.add(s)}update()});
+crumb.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.act==='home')go('vehicle');else go('system',{sys:b.dataset.v,part:null})});
+
+/* tools */
+$('#ex').addEventListener('input',e=>{explode=+e.target.value;setTargets()});
+$('#xr').addEventListener('click',e=>{xray=!xray;e.currentTarget.setAttribute('aria-pressed',xray);applyLook()});
+$('#sc').addEventListener('click',e=>{schem=!schem;e.currentTarget.setAttribute('aria-pressed',schem);applyLook()});
+$('#rs').addEventListener('click',()=>{if(level==='vehicle')viewVehicle();else if(level==='system')viewSys(cur.sys);else viewAsm()});
+const setMode=m=>{mode=m;$('#mOem').setAttribute('aria-pressed',m==='oem');$('#mUp').setAttribute('aria-pressed',m==='up');panel.scrollTop=0;refresh()};
+$('#mOem').addEventListener('click',()=>setMode('oem'));$('#mUp').addEventListener('click',()=>setMode('up'));
+
+/* picking */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+renderer.domElement.addEventListener('pointerup',e=>{
+ if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;down=null;
+ const rc=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);
+ ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(root.children,true).find(h=>h.object.isMesh&&h.object.userData.pick);
+ if(!hit)return;const r=byId[hit.object.userData.part];if(!r)return;
+ if(mode==='up'&&r.slot){const el=document.getElementById('slot-'+r.slot);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return}
+ if(level==='vehicle')go('system',{sys:r.sys,part:r.id});
+ else if(level==='system'){cur.part=r.id;refresh()}
+ else if(level==='assembly'){const s=stepOf[r.id];if(s!=null){cur.step=s;refresh()}}
+});
+hot.addEventListener('click',e=>{const b=e.target.closest('.hs');if(b)go('system',{sys:b.dataset.v,part:null})});
+
+/* picker */
+const mk=$('#mk'),md=$('#md'),yr=$('#yr');
+mk.innerHTML=Object.keys(CAT).map(m=>`<option>${m}</option>`).join('');
+function fillModels(){md.innerHTML=CAT[mk.value].map((g,i)=>`<option value="${i}">${esc(g[0])} (${g[1]}–${String(g[2]).slice(2)})</option>`).join('');fillYears()}
+function fillYears(){const g=CAT[mk.value][+md.value],ys=[];for(let y=g[1];y<=g[2];y++)if(!(g[4]||[]).includes(y))ys.push(y);yr.innerHTML=ys.map(y=>`<option>${y}</option>`).join('')}
+function load(){const g=CAT[mk.value][+md.value],y=+yr.value,make=mk.value;
+ let p=null;if(make==='Chevrolet'&&g[0].includes('Advance')&&y<=1953)p=P3100;else if(make==='Chevrolet'&&g[0]==='Camaro'&&y<=1969)p=PCAM;
+ const base=p||template(make,y,g[3],g[0]);
+ veh={...base,make,model:g[0].replace(' · ',' '),year:y,type:g[3]};sel={};picked.clear();evaluate();build();snapParts();go('vehicle');buildHot()}
+mk.addEventListener('change',()=>{fillModels();load()});md.addEventListener('change',()=>{fillYears();load()});yr.addEventListener('change',load);
+
+/* hotspots */
+let hsEls=[];
+function buildHot(){hot.innerHTML=SYSORD.map((s,i)=>`<button class="hs" data-v="${s}" aria-label="${SYS[s][0]}"><i>${i+1}</i><span>${SYS[s][0]}</span></button>`).join('');hsEls=[...hot.children]}
+const pv=V(0,0,0);
+function placeHot(){const show=level==='vehicle';hot.style.display=show?'':'none';if(!show)return;const w=view.clientWidth,h=view.clientHeight;
+ hsEls.forEach(el=>{const p=A.hs[el.dataset.v];if(!p)return;pv.copy(p).project(camera);const vis=pv.z<1;el.style.display=vis?'':'none';el.style.left=((pv.x+1)/2*w)+'px';el.style.top=((1-pv.y)/2*h)+'px'})}
+
+/* loop */
+const clock=new THREE.Clock();
+function loop(){
+ const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ if(fly){fly.t=Math.min(1,fly.t+dt/.9);const e=1-Math.pow(1-fly.t,3);camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);if(fly.t>=1)fly=null}
+ controls.update();
+ const kk=1-Math.exp(-dt*6);
+ for(const r of parts){const d=r.cur.distanceTo(r.tgt);if(d>.0005){r.cur.lerp(r.tgt,kk);r.obj.position.copy(r.home).add(r.cur);if(r.spin)r.obj.rotation.y+=dt*12}}
+ for(const f of flows)if(f.g.visible)f.dots.forEach((d,i)=>{d.position.copy(f.curve.getPointAt((t*.25+i/10)%1))});
+ if(fanObj&&level==='system'&&(cur.sys==='cooling'||cur.sys==='engine'))fanObj.rotation.x+=dt*14;
+ placeHot();
+ renderer.render(scene,camera);
+ requestAnimationFrame(loop);
+}
+fillModels();load();loop();
+}
+</script>
+</body>
+</html>
