@@ -565,6 +565,32 @@ const rz=(o,a=Math.PI/2)=>{o.rotation.z=a;return o};
 function rod(p1,p2,r,c,m=.5,ro=.5,seg=12){const d=p2.clone().sub(p1);const o=M(CY(r,r,d.length(),seg),c,m,ro);o.position.copy(p1).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o}
 function tube(pts,r,c,m=.3,ro=.6){const cv=new THREE.CatmullRomCurve3(pts);return M(new THREE.TubeGeometry(cv,Math.max(24,pts.length*14),r,8),c,m,ro)}
 
+/* realism helpers: procedural textures (no downloads) + lathe/extrude parts */
+const TX={};let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+function ctex(key,w,h,draw){if(TX[key])return TX[key];const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return TX[key]=t}
+function speckle(g,w,h,base,amp,n,sz){g.fillStyle=`rgb(${base},${base},${base})`;g.fillRect(0,0,w,h);for(let i=0;i<n;i++){const v=Math.max(0,Math.min(255,base+(rnd()-.5)*2*amp))|0;g.fillStyle=`rgba(${v},${v},${v},.55)`;g.fillRect(rnd()*w,rnd()*h,sz*(1+rnd()*2),sz*(1+rnd()*2))}}
+const TEX={
+ cast:()=>ctex('cast',256,256,(g,w,h)=>speckle(g,w,h,150,100,12000,1)),
+ grit:()=>ctex('grit',128,128,(g,w,h)=>speckle(g,w,h,190,60,5000,1)),
+ machined:()=>ctex('mach',64,512,(g,w,h)=>{for(let y=0;y<h;y++){const v=120+rnd()*90|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(0,y,w,1)}}),
+ tread:()=>ctex('tread',1024,256,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);
+  for(let y=0;y<h;y+=8){g.fillStyle='#868686';g.fillRect(0,y,w,3)}
+  const y0=h*.3,y1=h*.7,tw=y1-y0;g.fillStyle='#d0d0d0';g.fillRect(0,y0,w,tw);g.fillStyle='#1a1a1a';
+  for(const f of[.27,.5,.73])g.fillRect(0,y0+tw*f-4,w,8);
+  for(let i=0;i<72;i++){const x=i/72*w;g.fillRect(x,y0,5,tw*.2);g.fillRect(x+7,y1-tw*.2,5,tw*.2);g.fillRect(x+3,y0+tw*.33,3,tw*.1);g.fillRect(x+9,y0+tw*.57,3,tw*.1)}})
+};
+const TM=(o,p)=>{o.traverse(m=>{if(m.isMesh){Object.assign(m.material,p);m.material.needsUpdate=true}});return o};
+const castT=o=>TM(o,{roughnessMap:TEX.cast(),bumpMap:TEX.cast(),bumpScale:.5});
+const lathe=(pts,seg=48)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg);
+/* lathe mesh at p, axis along the axle, +y of the profile pointing outboard */
+const LZ=(pts,s,c,m,r,p,sg,seg)=>{const o=M(lathe(pts.map(([a,b])=>[a*s,b*s]),seg),c,m,r,p.x,p.y,p.z);o.rotation.x=sg*Math.PI/2;o.material.side=THREE.DoubleSide;return o};
+/* flat ring sector in the wheel plane, thickness along the axle */
+function sector(r0,r1,a0,a1,d,bev=0){const s=new THREE.Shape();s.absarc(0,0,r1,a0,a1,false);s.absarc(0,0,r0,a1,a0,true);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:32});g.translate(0,0,-d/2);return g}
+/* coil spring between two points */
+function spring(p1,p2,R,turns,wire,c){const d=p2.clone().sub(p1),L=d.length(),q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize()),pts=[],n=turns*14;
+ for(let i=0;i<=n;i++){const t=i/n,a=t*turns*Math.PI*2;pts.push(V(Math.cos(a)*R,t*L,Math.sin(a)*R).applyQuaternion(q).add(p1))}
+ return M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),n*2,wire,6),c,.7,.35)}
+
 let parts=[],byId={},A={},flows=[],fanObj=null;
 function reg(id,kind,sys,slot,obj,o={}){
  obj.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.userData.part=id;
@@ -702,37 +728,79 @@ function build(){
  if(BR.dual)reg('pvalve','pvalve','brakes','brakes',G(M(BX(.06,.04,.04),C.brass,.7,.4,mP.x-.05,mP.y-.08,mP.z-.12)));
  const corner=(tag,x,z,front)=>{
   const sg=Math.sign(z),disc=front&&BR.front==='disc',as=tag==='fl'?'fl':null;
-  const at=(o)=>z+sg*o*k;
+  const at=(o)=>z+sg*o*k, P=o=>V(x,wr,at(o)), pol=(a,r)=>[x+Math.cos(a)*r*k,wr+Math.sin(a)*r*k];
   const W=(kind,obj,o,opt={})=>reg(tag+'_'+(opt.n||kind),kind,'brakes','brakes',obj,{asm:as,ex:V(0,0,sg*(.12+(o+.12)*2.4)),...opt});
-  const lugN=truck?6:5;
+  const lugN=truck?6:5, D2R=Math.PI/180;
+  const hex=(r,h,p)=>{const o=LZ([[0,-h/2],[r,-h/2],[r,h*.25],[r*.62,h/2],[0,h/2]],1,C.steel,.8,.35,p,sg,6);return o};
   if(!disc){
-   W('backing',G(rx(M(CY(.2*k,.2*k,.012),C.black,.3,.6,x,wr,at(-.1)))),-.1);
-   for(let i=0;i<4;i++){const a=(i+.5)/4*Math.PI*2;W('bolt',rx(M(CY(.013,.013,.025,6),C.steel,.7,.4,x+Math.cos(a)*.07*k,wr+Math.sin(a)*.07*k,at(-.115))),-.11,{n:'bpb'+i,label:'Backing plate bolt'});}
-   W('wcyl',G(M(BX(.08*k,.03*k,.03*k),C.cast,.5,.5,x,wr+.15*k,at(-.07))),-.07);
-   for(let i=0;i<2;i++)W('bolt',rx(M(CY(.011,.011,.025,6),C.steel,.7,.4,x+(i?.025:-.025)*k,wr+.15*k,at(-.11))),-.105,{n:'wcb'+i,label:'Wheel cylinder bolt'});
-   const sh=(n,a)=>{const m=M(new THREE.TorusGeometry(.155*k,.018*k,6,20,Math.PI*.8),'#6b5a48',.2,.8,x,wr,at(-.055));m.rotation.z=a;return W('shoe',m,-.055,{n})};
-   sh('shoeA',Math.PI*.1);sh('shoeB',Math.PI*1.1);
-   W('rspring',G(M(new THREE.TorusGeometry(.028*k,.004*k,6,12),'#c9b23a',.6,.4,x-.045*k,wr+.12*k,at(-.045)),M(new THREE.TorusGeometry(.028*k,.004*k,6,12),'#c9b23a',.6,.4,x+.045*k,wr+.12*k,at(-.045))),-.045,{n:'springs'});
-   W('drum',G(rx(M(CY(.19*k,.19*k,.1*k,28),C.cast,.5,.55,x,wr,at(-.035)))),-.035);
-   A.wc[tag]=V(x,wr+.15*k,at(-.07));
+   /* backing plate: pressed steel dish with a lip that tucks inside the drum, anchor pin riveted at the top */
+   const bp=castT(LZ([[.03,-.004],[.05,0],[.15,0],[.165,.006],[.185,.01],[.197,.02],[.197,.026]],k,'#2a2c2f',.4,.6,P(-.1),sg,56));
+   const [ax,ay]=pol(90*D2R,.158);
+   W('backing',G(bp,rx(M(CY(.013*k,.013*k,.06*k,16),C.steel,.8,.35,ax,ay,at(-.07))),rx(M(CY(.022*k,.022*k,.006*k,16),C.steel,.8,.35,ax,ay,at(-.045)))),-.1);
+   for(let i=0;i<4;i++){const a=(i+.5)/4*Math.PI*2;W('bolt',hex(.014,.022,V(x+Math.cos(a)*.07*k,wr+Math.sin(a)*.07*k,at(-.115))),-.11,{n:'bpb'+i,label:'Backing plate bolt'});}
+   /* wheel cylinder: cast body, rubber boots each end, push rods to the shoes, bleeder on top */
+   const wy=wr+.12*k,wz=at(-.055);
+   W('wcyl',castT(G(rz(M(CY(.016*k,.016*k,.07*k,20),'#62666b',.45,.7,x,wy,wz)),M(BX(.03*k,.03*k,.03*k,.005),'#62666b',.45,.7,x,wy,at(-.075)),
+     ...[1,-1].map(s=>rz(M(CY(.014*k,.018*k,.014*k,16),C.rubber,0,.85,x+s*.042*k,wy,wz))),
+     ...[1,-1].map(s=>rz(M(CY(.004*k,.004*k,.03*k,8),C.steel,.8,.35,x+s*.062*k,wy,wz))),
+     M(CY(.005*k,.006*k,.025*k,6),C.steel,.8,.35,x+.012*k,wy+.022*k,wz))),-.07);
+   for(let i=0;i<2;i++)W('bolt',hex(.012,.02,V(x+(i?.02:-.02)*k,wy,at(-.112))),-.105,{n:'wcb'+i,label:'Wheel cylinder bolt'});
+   /* shoes: friction lining on a steel table and web, hold-down pin and cup on each */
+   const shoe=(n,a0,a1,l0,l1)=>{const z0=at(-.055),mid=(a0+a1)/2*D2R,[hx,hy]=pol(mid,.125);
+    const lin=M(sector(.149*k,.164*k,l0*D2R,l1*D2R,.038*k,.002*k),'#5d5246',.05,.9,x,wr,z0);TM(lin,{roughnessMap:TEX.grit(),bumpMap:TEX.grit(),bumpScale:2});
+    const g=G(lin,M(sector(.142*k,.149*k,a0*D2R,a1*D2R,.044*k),'#3a3d40',.6,.5,x,wr,z0),M(sector(.105*k,.142*k,a0*D2R,a1*D2R,.006*k),'#3a3d40',.6,.5,x,wr,z0),
+     rx(M(CY(.012*k,.012*k,.006*k,16),C.steel,.8,.35,hx,hy,at(-.048))),rx(M(CY(.003*k,.003*k,.04*k,8),C.steel,.8,.35,hx,hy,at(-.07))));
+    if(n==='shoeB'){const by=wr-.12*k;g.add(rz(M(CY(.007*k,.007*k,.1*k,10),C.steel,.8,.35,x,by,z0)),rz(M(CY(.018*k,.018*k,.01*k,12),'#b8b2a4',.8,.4,x+.012*k,by,z0)));}
+    return W('shoe',g,-.055,{n})};
+   shoe('shoeA',-72,76,-45,62);shoe('shoeB',104,252,118,238);
+   /* return springs from each shoe top to the anchor pin, adjuster spring across the bottom */
+   const sz=at(-.042),an=V(ax,ay-.004*k,sz);
+   W('rspring',G(spring(an,V(...pol(66*D2R,.128),sz),.008*k,9,.0022*k,'#c9b23a'),spring(an,V(...pol(114*D2R,.128),sz),.008*k,9,.0022*k,'#c9b23a'),
+     spring(V(...pol(-62*D2R,.12),sz),V(...pol(242*D2R,.12),sz),.007*k,14,.002*k,'#c9b23a')),-.045,{n:'springs'});
+   /* drum and hub: machined friction surface inside, cooling ribs and a flange lip outside */
+   const dr=LZ([[.178,.046],[.178,-.05],[.199,-.05],[.199,-.04],[.19,-.036],[.19,-.022],[.196,-.019],[.196,-.013],[.19,-.01],[.19,.004],[.196,.007],[.196,.013],[.19,.016],[.19,.04],[.184,.05],[.085,.052],[.078,.062],[.05,.066],[.045,.058]],k,'#62666b',.45,.7,P(-.035),sg,64);
+   W('drum',G(castT(dr)),-.035);
+   A.wc[tag]=V(x,wy,wz);
   } else {
-   W('rotor',G(rx(M(CY(.15*k,.15*k,.025*k,28),'#7a7f86',.8,.35,x,wr,at(-.035))),rx(M(CY(.08*k,.08*k,.05*k,20),'#6a6f76',.8,.35,x,wr,at(-.005)))),-.035);
-   W('bracket',G(M(BX(.03*k,.17*k,.02*k),C.cast,.5,.5,x-.1*k,wr+.05*k,at(-.07))),-.07);
-   for(let i=0;i<2;i++)W('bolt',rx(M(CY(.012,.012,.03,6),C.steel,.7,.4,x-.1*k,wr+(i?.12:-.02)*k,at(-.09))),-.09,{n:'bb'+i,label:'Caliper bracket bolt'});
-   for(let i=0;i<2;i++)W('pad',M(BX(.045*k,.1*k,.012*k),'#5a4f45',.2,.8,x-.13*k,wr+.05*k,at(-.035+(i?.022:-.022))),-.035,{n:'pad'+i});
-   W('caliper',G(M(BX(.075*k,.14*k,.075*k,.01),'#b23a2a',.4,.5,x-.135*k,wr+.05*k,at(-.035))),-.03);
-   for(let i=0;i<2;i++)W('bolt',rx(M(CY(.011,.011,.03,6),C.steel,.7,.4,x-.15*k,wr+(i?.11:-.01)*k,at(-.08))),-.08,{n:'cb'+i,label:'Caliper bolt'});
-   A.wc[tag]=V(x-.135*k,wr+.05*k,at(-.035));
+   /* vented rotor: two machined plates with cooling vanes between, hat to the hub */
+   const rc=at(-.035),plate=o=>{const m=LZ([[.085,o-.004],[.15,o-.004],[.15,o+.004],[.085,o+.004],[.085,o-.004]],k,'#8a8f95',.85,.32,V(x,wr,rc),sg,72);return TM(m,{roughnessMap:TEX.machined(),bumpMap:TEX.machined(),bumpScale:.6})};
+   const vanes=[];for(let i=0;i<36;i++){const a=i/36*Math.PI*2,r=.118*k,v=M(BX(.06*k,.006*k,.009*k),'#62666b',.45,.7,x+Math.cos(a)*r,wr+Math.sin(a)*r,rc);v.rotation.z=a;vanes.push(v)}
+   const hat=LZ([[.085,.008],[.078,.012],[.072,.05],[.066,.056],[.035,.058],[.032,.05]],k,'#6a6f76',.75,.45,V(x,wr,rc),sg,48);
+   W('rotor',G(plate(-.0085),plate(.0085),...vanes,castT(hat)),-.035);
+   const ca=Math.atan2(.05,-.135),cx=x-.135*k,cy=wr+.05*k;
+   W('bracket',castT(G(M(BX(.03*k,.19*k,.022*k,.006),'#62666b',.45,.7,x-.1*k,wr+.05*k,at(-.075)))),-.07);
+   for(let i=0;i<2;i++)W('bolt',hex(.013,.024,V(x-.1*k,wr+(i?.13:-.03)*k,at(-.095))),-.09,{n:'bb'+i,label:'Caliper bracket bolt'});
+   /* pads: arc-shaped lining on a steel backing plate, one each side of the rotor */
+   for(let i=0;i<2;i++){const s=i?1:-1,a0=ca-.36,a1=ca+.36,lz=rc+sg*s*.0185*k,bz=rc+sg*s*.0265*k;
+    const lin=TM(M(sector(.093*k,.148*k,a0,a1,.009*k,.0015*k),'#55493e',.05,.9,x,wr,lz),{roughnessMap:TEX.grit(),bumpMap:TEX.grit(),bumpScale:2});
+    W('pad',G(lin,M(sector(.09*k,.15*k,a0-.04,a1+.04,.004*k),'#3a3d40',.6,.5,x,wr,bz)),-.035,{n:'pad'+i});}
+   /* single-piston floating caliper: piston housing inboard, bridge over the rotor, fingers outboard */
+   const cal=new THREE.Group();cal.position.set(cx,cy,rc);cal.rotation.z=ca-Math.PI;
+   const cp=(o,px,py,pz)=>{o.position.set(px*k,py*k,pz*k);cal.add(o);return o};
+   cp(M(BX(.062*k,.15*k,.034*k,.012*k),'#b23a2a',.35,.45),.004,0,-sg*.046);
+   cp(rx(M(CY(.034*k,.034*k,.03*k,28),'#b23a2a',.35,.45)),.012,0,-sg*.062);
+   cp(M(BX(.03*k,.12*k,.1*k,.008*k),'#b23a2a',.35,.45),-.028,0,0);
+   cp(M(BX(.05*k,.13*k,.018*k,.008*k),'#b23a2a',.35,.45),0,0,sg*.039);
+   cp(M(CY(.005*k,.006*k,.024*k,6),C.steel,.8,.35),.012,.07,-sg*.05);
+   W('caliper',cal,-.03);
+   for(let i=0;i<2;i++)W('bolt',hex(.012,.03,V(x-.15*k,wr+(i?.12:-.02)*k,at(-.08))),-.08,{n:'cb'+i,label:'Caliper bolt'});
+   A.wc[tag]=V(cx,cy,rc);
   }
   if(front){
-   W('bearing',G(rx(M(CY(.035*k,.04*k,.025*k,16),C.steel,.8,.3,x,wr,at(.035)))),.035);
-   W('spnut',G(rx(M(CY(.03*k,.03*k,.018*k,6),C.steel,.8,.3,x,wr,at(.055)))),.055);
+   W('bearing',G(LZ([[.018,-.012],[.04,-.012],[.035,.012],[.018,.012]],k,C.steel,.85,.3,P(.035),sg,24)),.035);
+   W('spnut',G(hex(.03*k,.018*k,P(.055))),.055);
    W('cotter',G(M(BX(.004,.06*k,.004),C.steel,.8,.3,x,wr,at(.062))),.062);
-   W('dustcap',G(rx(M(CY(.04*k,.044*k,.04*k,20),C.chrome,.9,.2,x,wr,at(.08)))),.08);
+   W('dustcap',G(LZ([[.04,-.02],[.044,-.012],[.042,.012],[.034,.02],[0,.022]],k,C.chrome,.95,.12,P(.08),sg,32)),.08);
   }
-  W('tire',G(M(new THREE.TorusGeometry(.3*k,.095*k,14,36),C.rubber,0,.9,x,wr,at(.02)),rx(M(CY(.235*k,.235*k,.17*k,32),truck?'#2f3a33':'#8c9196',.4,.5,x,wr,at(.02)))),.02,{n:'wheel'});
-  for(let i=0;i<lugN;i++){const a=i/lugN*Math.PI*2,dx=Math.cos(a)*.1*k,dy=Math.sin(a)*.1*k;W('lug',rx(M(CY(.016*k,.016*k,.03*k,6),C.chrome,.8,.25,x+dx,wr+dy,at(.11))),.11,{n:'lug'+i,spin:true,rad:V(dx,dy,0)});}
-  W('hubcap',G(rx(M(CY(.14*k,.15*k,.03*k,32),C.chrome,.95,.15,x,wr,at(.13)))),.13);
+  /* tire (bias-ply style rib tread, no lettering), stamped steel wheel, dog-dish hubcap */
+  const prof=[],N=44,bt=.62,sp=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e);
+  for(let i=0;i<=N;i++){const f=Math.PI+bt-i/N*(Math.PI+2*bt);prof.push([.302+.098*sp(Math.sin(f),.55),.093*sp(Math.cos(f),.6)])}
+  const tire=TM(LZ(prof,k,C.rubber,0,.88,P(.02),sg,96),{bumpMap:TEX.tread(),bumpScale:4});
+  const rim=LZ([[.226,-.088],[.242,-.084],[.236,-.07],[.226,-.064],[.226,-.03],[.202,-.02],[.202,.024],[.226,.034],[.226,.064],[.236,.07],[.242,.084],[.226,.088]],k,truck?'#2f3a33':'#8c9196',.45,.42,P(.02),sg,72);
+  const dsk=LZ([[.204,-.01],[.19,.0],[.15,.05],[.13,.068],[.07,.072],[.062,.066],[.055,.066]],k,truck?'#2f3a33':'#8c9196',.45,.42,P(.02),sg,72);
+  W('tire',G(tire,rim,dsk),.02,{n:'wheel'});
+  for(let i=0;i<lugN;i++){const a=i/lugN*Math.PI*2,dx=Math.cos(a)*.1*k,dy=Math.sin(a)*.1*k;W('lug',TM(hex(.017*k,.028*k,V(x+dx,wr+dy,at(.105))),{color:new THREE.Color(C.chrome),metalness:.9,roughness:.2}),.11,{n:'lug'+i,spin:true,rad:V(dx,dy,0)});}
+  W('hubcap',G(LZ([[0,.034],[.05,.031],[.1,.022],[.132,.01],[.146,.0],[.148,-.008],[.142,-.01]],k,C.chrome,.95,.1,P(.12),sg,64)),.13);
   A.wheel[tag]=V(x,wr,z);A.sg=A.sg||{};A.sg[tag]=sg;
  };
  corner('fl',fx,tr,true);corner('fr',fx,-tr,true);corner('rl',rX,tr,false);corner('rr',rX,-tr,false);
