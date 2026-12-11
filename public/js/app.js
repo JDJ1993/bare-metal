@@ -1,0 +1,431 @@
+/* Bare Metal Manual v2: Vehicle view (realistic truck) + Shop manual (exploded plates) + Upgrade planner (classic app). */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { V, IN, materials, studioEnv, blobTex, TEX } from './core.js';
+import { buildTruck, DIM } from './truck.js';
+import { buildBrake, PARTS, STEPS, PLATE, SOURCES } from './brakes.js';
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DPR = Math.min(2, devicePixelRatio || 1);
+
+/* ======================= shared renderer helpers ======================= */
+function makeRenderer(host, alpha) {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha, preserveDrawingBuffer: false });
+  r.setPixelRatio(DPR); r.outputColorSpace = THREE.SRGBColorSpace;
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  host.prepend(r.domElement); return r;
+}
+function fit(r, host, cam, ortho) {
+  const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return false;
+  const s = r.getSize(new THREE.Vector2()); if (s.x === w && s.y === h) return false;
+  r.setSize(w, h, false);
+  if (ortho) { const a = w / h; cam.left = -cam.userData.half * a; cam.right = cam.userData.half * a; cam.top = cam.userData.half; cam.bottom = -cam.userData.half; }
+  else cam.aspect = w / h;
+  cam.updateProjectionMatrix(); return true;
+}
+
+/* ======================= VEHICLE VIEW ======================= */
+const VH = {};
+function initVehicle() {
+  const host = $('#vStage');
+  const r = VH.r = makeRenderer(host, false); r.toneMappingExposure = 1.3;
+  const scene = VH.scene = new THREE.Scene(); scene.environment = studioEnv(r);
+  { const c = document.createElement('canvas'); c.width = 64; c.height = 512; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 512);
+    gr.addColorStop(0, '#202327'); gr.addColorStop(.45, '#3b3f45'); gr.addColorStop(.62, '#34383d'); gr.addColorStop(1, '#16181b'); g.fillStyle = gr; g.fillRect(0, 0, 64, 512);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t; }
+  const cam = VH.cam = new THREE.PerspectiveCamera(28, 1, .05, 100);
+  const ctl = VH.ctl = new OrbitControls(cam, r.domElement);
+  ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * .495; ctl.minDistance = 1.2; ctl.maxDistance = 16; ctl.target.set(0, .8, 0);
+  const M = VH.M = materials();
+  const T = VH.T = buildTruck(M); scene.add(T.root);
+  try {
+    const rt = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType });
+    const comp = VH.comp = new EffectComposer(r, rt); comp.addPass(new RenderPass(scene, cam));
+    const ao = VH.ao = new GTAOPass(scene, cam, 4, 4); ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = .85;
+    ao.updateGtaoMaterial({ radius: .35, distanceExponent: 1.6, thickness: 1, scale: 1.1, samples: 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+    comp.addPass(ao); comp.addPass(new OutputPass());
+  } catch (e) { VH.comp = null; console.warn('AO off', e); }
+  scene.add(new THREE.HemisphereLight(0xdfe6ee, 0x2a2622, .35));
+  const key = new THREE.DirectionalLight(0xfff4e6, 1.6); key.position.set(3.5, 7, -4.5); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 }); key.shadow.bias = -.0003; key.shadow.normalBias = .02; key.shadow.radius = 4;
+  scene.add(key);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: .45 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.5), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: .7, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = .002; scene.add(blob);
+  for (const w of T.wheels) { const b = new THREE.Mesh(new THREE.PlaneGeometry(.5, .32), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: .9, depthWrite: false })); b.rotation.x = -Math.PI / 2; b.position.set(w.position.x, .003, w.position.z); scene.add(b); }
+  // body ghost material for X-ray
+  VH.ghost = new THREE.MeshStandardMaterial({ color: '#9fb4c4', transparent: true, opacity: .1, depthWrite: false, metalness: 0, roughness: .4, side: THREE.DoubleSide });
+  VH.dim = new THREE.MeshStandardMaterial({ color: '#59606a', transparent: true, opacity: .28, depthWrite: false, roughness: .6 });
+  VH.all = []; T.root.traverse(o => { if (o.isMesh) { o.userData.mat = o.material; VH.all.push(o); } });
+  VH.xray = false; VH.sel = null;
+  VH.homeView = () => { const W = host.clientWidth || 1000, H = host.clientHeight || 700, narrow = W < 640; const aw = Math.max(.6, (W - (narrow ? 0 : 250)) / H);
+    const R = 2.25, t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(R / t, R / (t * aw));
+    return { p: V(.72, .24, -.66).normalize().multiplyScalar(d).add(V(0, .75, 0)), t: V(0, .75, 0) }; };
+  VH.home = VH.homeView(); cam.position.copy(VH.home.p); ctl.target.copy(VH.home.t); ctl.update(); VH.moved = false;
+  ctl.addEventListener('start', () => { VH.moved = true; });
+  new ResizeObserver(() => { if (fit(r, host, cam, false)) { VH.home = VH.homeView(); if (!VH.moved && !VH.sel) { cam.position.copy(VH.home.p); ctl.target.copy(VH.home.t); } } }).observe(host);
+  renderVehiclePanel(); renderVehicleCallouts(); host.querySelector('.loading')?.remove();
+  r.domElement.addEventListener('pointerdown', () => { VH.fly = null; });
+}
+const SYS = [
+  ['engine', 'Engine', 'Inline-6, carburetor, oil-bath air cleaner'],
+  ['cooling', 'Cooling', 'Radiator, fan, water pump, hoses'],
+  ['fuel', 'Fuel', 'Tank behind the seat, filler on the cab corner'],
+  ['electrical', 'Electrical', 'Generator, starter, battery'],
+  ['drivetrain', 'Drivetrain', 'Bell housing, 3-speed, enclosed driveshaft, banjo rear axle'],
+  ['brakes', 'Brakes', 'Four-wheel hydraulic drums, single master cylinder'],
+  ['suspension', 'Suspension & steering', 'I-beam front axle on leaf springs, steering box'],
+  ['exhaust', 'Exhaust', 'Single exhaust and muffler'],
+  ['frame', 'Frame', 'Ladder frame with rear kick-up'],
+  ['body', 'Body', 'Cab, hood, fenders, step-side bed'],
+];
+const PLATES = { brakes: { label: 'Front wheel brake, driver side', ready: true } };
+function setXray(on) {
+  VH.xray = on; $('#vXray').setAttribute('aria-pressed', on); applyVehicleMats();
+}
+function applyVehicleMats() {
+  const s = VH.sel;
+  for (const m of VH.all) {
+    const sy = m.userData.sys;
+    if (sy === 'body') m.material = VH.xray ? VH.ghost : m.userData.mat;
+    else m.material = s && s !== 'body' && sy !== s ? VH.dim : m.userData.mat;
+  }
+}
+const FOCUS = { engine: 2.8, cooling: 2.6, fuel: 3, electrical: 2.8, drivetrain: 4.5, brakes: 3.0, suspension: 3.6, exhaust: 4.2, frame: 7, body: 0 };
+function selectSystem(k) {
+  VH.sel = k || null;
+  setXray(!!VH.sel && VH.sel !== 'body');
+  applyVehicleMats();
+  if (VH.sel && FOCUS[VH.sel]) {
+    const c = VH.sel === 'brakes' ? V(DIM.FX, DIM.WR, -DIM.TF) : VH.sel === 'frame' || VH.sel === 'drivetrain' || VH.sel === 'exhaust' ? V(-.2, .45, 0) : VH.T.sys[VH.sel].anchor.clone();
+    const dir = VH.sel === 'brakes' ? V(.9, .45, -.8).normalize() : V(.85, .5, -1).normalize();
+    flyV(c.clone().addScaledVector(dir, FOCUS[VH.sel]), c);
+  } else flyV(VH.home.p.clone(), VH.home.t.clone());
+  renderVehiclePanel(); renderVehicleCallouts();
+}
+function flyV(p, t) { if (reduced) { VH.cam.position.copy(p); VH.ctl.target.copy(t); return; } VH.fly = { p0: VH.cam.position.clone(), t0: VH.ctl.target.clone(), p1: p, t1: t, k: 0 }; }
+function renderVehiclePanel() {
+  const s = VH.sel, info = s && SYS.find(x => x[0] === s);
+  $('#vPanel').innerHTML = info ? `
+    <button class="back" data-v="none">All systems</button>
+    <h2>${esc(info[1])}</h2><p class="lede">${esc(info[2])}</p>
+    <p class="note">Layout is a generic early-'50s half-ton, not a factory print of one truck.</p>
+    ${PLATES[s] ? `<div class="plateCard"><div><b>Shop manual plate</b><span>${esc(PLATES[s].label)}</span><small>Exploded, numbered, with parts list and teardown order</small></div><a class="btn pri" href="#manual-brakes">Open plate</a></div>`
+      : `<div class="plateCard dim"><div><b>Shop manual plate</b><span>Not drawn yet</span><small>Brakes are first. This system is in the queue.</small></div></div>`}`
+    : `<h2>Systems on this truck</h2><p class="lede">Tap a system to see it through the body. Brakes have a full exploded shop-manual plate.</p>
+    <ol class="sysList">${SYS.map(([k, n, d], i) => `<li><button data-v="${k}"><span class="no">${i + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${PLATES[k] ? '<em>Plate</em>' : ''}</button></li>`).join('')}</ol>`;
+}
+function renderVehicleCallouts() {
+  const box = $('#vCallouts');
+  box.innerHTML = SYS.map(([k, n], i) => `<button class="vc${VH.sel === k ? ' on' : ''}${VH.sel && VH.sel !== k ? ' dim' : ''}" data-v="${k}" style="opacity:0"><span class="no">${i + 1}</span>${esc(n)}</button>`).join('') + '<svg id="vLeaders" aria-hidden="true"></svg>';
+}
+function layoutVehicleCallouts() {
+  const host = $('#vStage'), W = host.clientWidth, H = host.clientHeight, pv = V(), svg = $('#vLeaders'); if (!svg) return;
+  const items = SYS.map(([k], i) => { pv.copy(VH.T.sys[k].anchor).project(VH.cam); return { k, i, x: (pv.x + 1) / 2 * W, y: (1 - pv.y) / 2 * H, el: $(`.vc[data-v="${k}"]`) }; });
+  const narrow = W < 640;
+  const left = items.filter(o => o.x < W / 2).sort((a, b) => a.y - b.y), right = items.filter(o => o.x >= W / 2).sort((a, b) => a.y - b.y);
+  let lines = '';
+  for (const [col, side] of [[left, -1], [right, 1]]) {
+    const gap = 40, n = col.length; let y0 = Math.max(70, H / 2 - n * gap / 2);
+    col.forEach((o, j) => {
+      const by = narrow ? o.y - 30 : y0 + j * gap, el = o.el, w = el.offsetWidth;
+      const bx = narrow ? Math.min(W - w - 8, Math.max(8, o.x - w / 2)) : side < 0 ? 20 : W - w - 20;
+      el.style.transform = `translate(${bx}px,${by - 14}px)`; el.style.opacity = 1;
+      const ex = narrow ? o.x : side < 0 ? bx + w : bx;
+      if (!narrow) lines += `<path d="M${ex} ${by}L${ex + side * -24} ${by}L${o.x} ${o.y}" class="${VH.sel === o.k ? 'on' : ''}"/><circle cx="${o.x}" cy="${o.y}" r="3.5" class="${VH.sel === o.k ? 'on' : ''}"/>`;
+    });
+  }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = lines;
+  if (narrow) $$('.vc').forEach(e => e.style.display = e.classList.contains('on') ? '' : 'none');
+}
+function tickVehicle(dt) {
+  if (VH.fly) { const f = VH.fly; f.k = Math.min(1, f.k + dt * 1.3); const e = 1 - (1 - f.k) ** 3; VH.cam.position.lerpVectors(f.p0, f.p1, e); VH.ctl.target.lerpVectors(f.t0, f.t1, e); if (f.k >= 1) VH.fly = null; }
+  if (VH.T.root.userData.fan) VH.T.root.userData.fan.rotation.x += dt * (VH.sel === 'cooling' ? 8 : 0);
+  const host = $('#vStage');
+  if (fit(VH.r, host, VH.cam, false) && VH.comp) VH.comp.setSize(host.clientWidth, host.clientHeight);
+  VH.ctl.update(); if (VH.comp && !VH.xray) VH.comp.render(dt); else VH.r.render(VH.scene, VH.cam); layoutVehicleCallouts();
+}
+
+/* ======================= SHOP MANUAL PLATE ======================= */
+const PL = { step: STEPS.length - 1, mode: 'plate', sel: null, hov: null, labels: true };
+const CLS = ['iron', 'steel', 'rubber', 'lining', 'spring', 'ghost', 'chrome', 'dark'];
+function plateMats() {
+  const S = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, metalness: 0, side: THREE.DoubleSide, ...o });
+  const cast = TEX.cast();
+  return {
+    plate: { iron: S('#c3c0b8'), steel: S('#e2e1dc'), rubber: S('#6a6c6f'), lining: S('#8e8478'), spring: S('#cfd6db'), chrome: S('#e8e8e4'), dark: S('#4a4c50'),
+      ghost: S('#d9d3c6', { transparent: true, opacity: .35, depthWrite: false }) },
+    photo: { iron: S('#55585c', { metalness: .55, roughness: .72, roughnessMap: cast, bumpMap: cast, bumpScale: .4 }), steel: S('#a9aeb3', { metalness: .9, roughness: .3 }),
+      rubber: S('#1c1c1d', { roughness: .9 }), lining: S('#5b5048', { roughness: .95, bumpMap: TEX.lining(), bumpScale: .6 }), spring: S('#b9b39a', { metalness: .85, roughness: .35 }),
+      chrome: S('#e0e2e4', { metalness: 1, roughness: .12 }), dark: S('#101112'), ghost: S('#7b8288', { transparent: true, opacity: .25, depthWrite: false, metalness: .5, roughness: .5 }) },
+    sel: S('#e2571f', { roughness: .55, emissive: '#5a1a05' }),
+    hov: S('#f0b07a', { roughness: .7 }),
+  };
+}
+const INK_VS = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
+const INK_FS = `uniform sampler2D tCol,tNrm,tDep; uniform vec2 px; uniform float ink; varying vec2 vUv;
+float d(vec2 o){ return texture2D(tDep, vUv+o).x; } vec3 n(vec2 o){ return texture2D(tNrm, vUv+o).xyz*2.-1.; }
+void main(){ vec4 c=texture2D(tCol,vUv);
+  float d0=d(vec2(0)); vec3 n0=n(vec2(0));
+  float de=0., ne=0.;
+  vec2 o[4]; o[0]=vec2(px.x,0.); o[1]=vec2(-px.x,0.); o[2]=vec2(0.,px.y); o[3]=vec2(0.,-px.y);
+  for(int i=0;i<4;i++){ de=max(de,abs(d(o[i])-d0)); ne=max(ne,1.-dot(n(o[i]),n0)); }
+  float e=max(smoothstep(.0015,.004,de), smoothstep(.18,.5,ne));
+  gl_FragColor=vec4(mix(c.rgb, vec3(.11,.15,.2), e*ink), c.a); }`;
+function initManual() {
+  const host = $('#mStage');
+  const r = PL.r = makeRenderer(host, true); r.toneMappingExposure = 1.0; r.shadowMap.enabled = false;
+  const scene = PL.scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(r); PL.envPlate = pm.fromScene(new RoomEnvironment(), .04).texture; PL.envPhoto = studioEnv(r);
+  scene.environment = PL.envPlate;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f80, .5));
+  const dl = new THREE.DirectionalLight(0xffffff, .9); dl.position.set(-3, 5, 6); scene.add(dl);
+  const half = .42; const cam = PL.cam = new THREE.OrthographicCamera(-half, half, half, -half, -20, 20); cam.userData.half = half;
+  const ctl = PL.ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.minZoom = .5; ctl.maxZoom = 6;
+  PL.mats = plateMats();
+  const ph = {}; for (const c of CLS) { ph[c] = new THREE.MeshBasicMaterial(); ph[c].name = c; }
+  const { G, ctx } = buildBrake(ph);
+  const root = PL.root = new THREE.Group(); root.scale.setScalar(IN); scene.add(root);
+  root.rotation.y = 0;
+  PL.parts = {};
+  for (const p of PARTS) {
+    const g = G[p.id]; if (!g) continue; root.add(g);
+    const meshes = []; g.traverse(o => { if (o.isMesh) { o.userData.cls = o.material.name; o.userData.part = p.id; meshes.push(o); } });
+    const kids = g.children.map(k => ({ o: k, home: k.position.clone() }));
+    PL.parts[p.id] = { p, g, meshes, home: g.position.clone(), cur: V(), kids };
+  }
+  ctx.traverse(o => { if (o.isMesh) o.userData.cls = 'ghost'; }); root.add(ctx); PL.ctx = ctx;
+  // spindle centerline + wheel cylinder axis (dashed, like a printed plate)
+  const dash = (a, b, c = '#1d2733') => { const g = new THREE.BufferGeometry().setFromPoints([a, b]); const l = new THREE.Line(g, new THREE.LineDashedMaterial({ color: c, dashSize: .9, gapSize: .45, transparent: true, opacity: .55 })); l.computeLineDistances(); return l; };
+  PL.axis = dash(V(0, 0, -11), V(0, 0, 46)); root.add(PL.axis);
+  PL.wcAxis = dash(V(-5, 6.85, 5.15), V(5, 6.85, 5.15)); root.add(PL.wcAxis);
+  PL.ink = { col: new THREE.WebGLRenderTarget(1, 1, { samples: 4 }), nrm: new THREE.WebGLRenderTarget(1, 1) };
+  PL.ink.nrm.depthTexture = new THREE.DepthTexture(1, 1);
+  PL.nrmMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
+  PL.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: INK_VS, fragmentShader: INK_FS, uniforms: { tCol: { value: null }, tNrm: { value: null }, tDep: { value: null }, px: { value: new THREE.Vector2() }, ink: { value: 1 } }, transparent: true }));
+  PL.quadScene = new THREE.Scene(); PL.quadScene.add(PL.quad); PL.quadCam = new THREE.Camera();
+  applyPlateMats(); applyStep(true); requestAnimationFrame(() => { fit(r, host, cam, true); resetPlateView(true); });
+  r.domElement.addEventListener('pointerdown', () => { PL.fly = null; });
+  new ResizeObserver(() => { if (fit(r, host, cam, true)) fitPlate(true); }).observe(host);
+  // picking
+  const ray = new THREE.Raycaster(), mp = new THREE.Vector2();
+  const pick = e => { const b = r.domElement.getBoundingClientRect(); mp.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1); ray.setFromCamera(mp, cam);
+    const hits = ray.intersectObjects(Object.values(PL.parts).filter(x => x.g.visible).flatMap(x => x.meshes), false); return hits[0]?.object.userData.part || null; };
+  let down = null;
+  r.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+  r.domElement.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) selectPart(pick(e)); down = null; });
+  r.domElement.addEventListener('pointermove', e => { if (e.buttons) return; const id = pick(e); if (id !== PL.hov) { PL.hov = id; applyPlateMats(); r.domElement.style.cursor = id ? 'pointer' : ''; showTip(id, e); } else showTip(id, e); });
+  r.domElement.addEventListener('pointerleave', () => { PL.hov = null; applyPlateMats(); showTip(null); });
+  renderPlateUI(); host.querySelector('.loading')?.remove();
+}
+function showTip(id, e) {
+  const t = $('#mTip'); if (!id || !e) { t.hidden = true; return; }
+  const p = PARTS.find(x => x.id === id), b = $('#mStage').getBoundingClientRect();
+  t.hidden = false; t.textContent = `${p.no}  ${p.name}`; t.style.transform = `translate(${e.clientX - b.left + 14}px,${e.clientY - b.top + 14}px)`;
+}
+function applyPlateMats() {
+  const set = PL.mats[PL.mode];
+  for (const id in PL.parts) for (const m of PL.parts[id].meshes) m.material = id === PL.sel ? PL.mats.sel : id === PL.hov ? PL.mats.hov : set[m.userData.cls] || set.steel;
+  PL.ctx.traverse(o => { if (o.isMesh) o.material = set.ghost; });
+  const photo = PL.mode === 'photo';
+  PL.scene.environment = photo ? PL.envPhoto : PL.envPlate; PL.r.toneMappingExposure = photo ? 1.25 : 1.0;
+  $('#mStage').classList.toggle('photo', photo);
+}
+function partTarget(x, s) {
+  const p = x.p; let off = [0, 0, 0];
+  if (s >= p.step) off = p.ex; else if (p.path) { for (const [st, o] of p.path) if (s >= st) off = o; }
+  else if (p.sub && s >= 9) off = p.ex; // internals ride along with the wheel cylinder
+  return V(...off);
+}
+const SUBX = { wcboot: 2.6, wcpist: 1.6, wccup: .9 };
+function applyStep(snap) {
+  const s = PL.step;
+  for (const id in PL.parts) {
+    const x = PL.parts[id]; x.tgt = x.home.clone().add(partTarget(x, s));
+    x.kidT = x.kids.map(k => { const t = k.home.clone(); if (s >= 10 && SUBX[id]) t.x += Math.sign(k.home.x) * SUBX[id]; return t; });
+    if (s >= 10 && id === 'wcspr') x.tgt.y -= 2.2; if (s >= 10 && id === 'bleed') x.tgt.y += 2.0;
+    if (snap || reduced) { x.g.position.copy(x.tgt); x.kids.forEach((k, i) => k.o.position.copy(x.kidT[i])); }
+  }
+  if (!snap) fitPlate(false);
+  PL.wcAxis.visible = s >= 10;
+  const wc = PL.parts.wcyl.tgt; PL.wcAxis.position.set(wc.x, wc.y - 3.45 - 3.4, wc.z - .95 - 4.2 + 0);
+  renderPlateUI();
+}
+const PDIR = V(1, .55, .72).normalize();
+function resetPlateView(instant) {
+  const c = V(0, 1.5, 15).multiplyScalar(IN);
+  PL.cam.position.copy(c.clone().addScaledVector(PDIR, 3)); PL.ctl.target.copy(c); PL.cam.zoom = 1; PL.cam.updateProjectionMatrix(); PL.ctl.update();
+  fitPlate(instant);
+}
+/* frame everything that is visible at the current step, leaving room for the title, tools and step bar */
+function fitPlate(instant) {
+  const host = $('#mStage'), W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
+  PL.root.updateMatrixWorld(true); PL.cam.updateMatrixWorld(); const inv = PL.cam.matrixWorldInverse, pts = [];
+  for (const id in PL.parts) { const x = PL.parts[id]; if (!x.lb) { const b = new THREE.Box3(); x.g.position.copy(x.home); x.g.updateMatrixWorld(true); b.setFromObject(x.g); x.lb = b.applyMatrix4(PL.root.matrixWorld.clone().invert()); x.g.position.copy(x.tgt || x.home); }
+    const off = (x.tgt || x.home).clone().sub(x.home), b = x.lb;
+    for (const cx of [b.min.x, b.max.x]) for (const cy of [b.min.y, b.max.y]) for (const cz of [b.min.z, b.max.z]) pts.push(V(cx + off.x, cy + off.y, cz + off.z).applyMatrix4(PL.root.matrixWorld).applyMatrix4(inv)); }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const narrow = W < 700, top = narrow ? 110 : 150, bot = narrow ? 140 : 110, side = narrow ? 36 : 70;
+  const half = PL.cam.userData.half, a = W / H;
+  const zx = (2 * half * a) * (W - 2 * side) / W / (x1 - x0), zy = (2 * half) * (H - top - bot) / H / (y1 - y0);
+  const zoom = Math.max(.4, Math.min(zx, zy));
+  // shift so the box center lands in the middle of the free area
+  const cxv = (x0 + x1) / 2, cyv = (y0 + y1) / 2 + ((top - bot) / 2) / H * (2 * half) / zoom;
+  const right = V(1, 0, 0).applyQuaternion(PL.cam.quaternion), up = V(0, 1, 0).applyQuaternion(PL.cam.quaternion);
+  const shift = right.multiplyScalar(cxv).add(up.multiplyScalar(cyv));
+  const t1 = PL.ctl.target.clone().add(shift), p1 = PL.cam.position.clone().add(shift);
+  if (instant || reduced) { PL.ctl.target.copy(t1); PL.cam.position.copy(p1); PL.cam.zoom = zoom; PL.cam.updateProjectionMatrix(); PL.fly = null; }
+  else PL.fly = { t0: PL.ctl.target.clone(), p0: PL.cam.position.clone(), z0: PL.cam.zoom, t1, p1, z1: zoom, k: 0 };
+}
+function selectPart(id, fromList) { PL.sel = id && PL.sel !== id ? id : null; if (PL.sel && PL.tab && PL.tab !== 'parts') PL.tab = 'parts'; applyPlateMats(); renderPlateUI(); if (PL.sel && !fromList) $('#view-manual .panel').scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); }
+function tickManual(dt) {
+  const k = 1 - Math.exp(-dt * 7);
+  for (const id in PL.parts) { const x = PL.parts[id]; if (!x.tgt) continue; x.g.position.lerp(x.tgt, k); x.kids.forEach((kd, i) => kd.o.position.lerp(x.kidT[i], k)); }
+  const host = $('#mStage'); fit(PL.r, host, PL.cam, true);
+  if (PL.fly) { const f = PL.fly; f.k = Math.min(1, f.k + dt * 1.6); const e = 1 - (1 - f.k) ** 3; PL.ctl.target.lerpVectors(f.t0, f.t1, e); PL.cam.position.lerpVectors(f.p0, f.p1, e); PL.cam.zoom = f.z0 + (f.z1 - f.z0) * e; PL.cam.updateProjectionMatrix(); if (f.k >= 1) PL.fly = null; }
+  PL.ctl.update();
+  const r = PL.r, w = host.clientWidth * DPR, h = host.clientHeight * DPR, ink = PL.ink;
+  if (PL.mode === 'plate') {
+    if (ink.col.width !== w || ink.col.height !== h) { ink.col.setSize(w, h); ink.nrm.setSize(w, h); }
+    PL.axis.visible = true;
+    PL.scene.overrideMaterial = PL.nrmMat; r.setRenderTarget(ink.nrm); r.setClearColor(0x000000, 0); r.clear(); r.render(PL.scene, PL.cam);
+    PL.scene.overrideMaterial = null; r.setRenderTarget(ink.col); r.clear(); r.render(PL.scene, PL.cam);
+    r.setRenderTarget(null); const u = PL.quad.material.uniforms; u.tCol.value = ink.col.texture; u.tNrm.value = ink.nrm.texture; u.tDep.value = ink.nrm.depthTexture; u.px.value.set(1.15 / w * DPR, 1.15 / h * DPR);
+    r.clear(); r.render(PL.quadScene, PL.quadCam);
+  } else { PL.axis.visible = false; r.setRenderTarget(null); r.clear(); r.render(PL.scene, PL.cam); }
+  layoutPlateCallouts();
+}
+/* numbered callouts with leaders, placed beside each part and relaxed apart */
+/* anchor: the vertex of the part nearest its bounding-box center, so leaders land on metal, not in the hole of a ring */
+function anchorOf(x) {
+  if (!x.anc) {
+    const src = x.kids.length > 1 && x.p.qty > 1 ? x.kids[x.kids.length - 1].o : x.g;
+    src.updateMatrixWorld(true); const inv = x.g.matrixWorld.clone().invert(), b = new THREE.Box3().setFromObject(src), c = b.getCenter(V()), v = V(); let best = null, bd = 1e9;
+    src.traverse(o => { if (!o.isMesh) return; const pa = o.geometry.attributes.position; const step = Math.max(1, pa.count / 400 | 0);
+      for (let i = 0; i < pa.count; i += step) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); const d = v.distanceToSquared(c); if (d < bd) { bd = d; best = v.clone(); } } });
+    x.anc = best ? best.applyMatrix4(inv) : V();
+  }
+  return x.anc.clone().applyMatrix4(x.g.matrixWorld);
+}
+function layoutPlateCallouts() {
+  const host = $('#mStage'), W = host.clientWidth, H = host.clientHeight, box = $('#mCallouts'), svg = $('#mLeaders');
+  if (!PL.labels) { box.style.display = 'none'; return; } box.style.display = '';
+  const s = PL.step, pv = V();
+  const a0 = V(0, 0, 0).applyMatrix4(PL.root.matrixWorld).project(PL.cam), a1 = V(0, 0, 40).applyMatrix4(PL.root.matrixWorld).project(PL.cam);
+  let ax = (a1.x - a0.x) * W, ay = -(a1.y - a0.y) * H; const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al; const nx = -ay, ny = ax;
+  const items = [];
+  for (const p of PARTS) {
+    const x = PL.parts[p.id]; if (!x) continue;
+    const shown = s >= p.step || (s === 0 && ['drum', 'hub', 'cap', 'bplate'].includes(p.id)) || (s >= 9 && p.sub && s >= 10);
+    const el = box.querySelector(`[data-part="${p.id}"]`); if (!el) continue;
+    if (!shown) { el.style.display = 'none'; continue; }
+    const c = anchorOf(x); if (!c) continue; c.project(PL.cam);
+    const X = (c.x + 1) / 2 * W, Y = (1 - c.y) / 2 * H;
+    const side = (p.ex[1] < -.5 || (p.ex[1] === 0 && p.no % 2)) ? 1 : -1;
+    const dist = p.sub ? 34 : 52 + (p.no % 3) * 14;
+    items.push({ p, el, X, Y, bx: X + nx * side * dist, by: Y + ny * side * dist });
+  }
+  for (let it = 0; it < 40; it++) for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+    const a = items[i], b = items[j], dx = b.bx - a.bx, dy = b.by - a.by, d = Math.hypot(dx, dy) || .01;
+    if (d < 30) { const f = (30 - d) / 2; a.bx -= dx / d * f; a.by -= dy / d * f; b.bx += dx / d * f; b.by += dy / d * f; }
+  }
+  let lines = '';
+  for (const o of items) {
+    o.bx = Math.max(16, Math.min(W - 16, o.bx)); o.by = Math.max(16, Math.min(H - 16, o.by));
+    o.el.style.display = ''; o.el.style.transform = `translate(${o.bx - 13}px,${o.by - 13}px)`;
+    const on = PL.sel === o.p.id || PL.hov === o.p.id, cur = STEPS[s] && o.p.step === s && s > 0;
+    o.el.classList.toggle('on', on); o.el.classList.toggle('cur', !!cur);
+    const dx = o.X - o.bx, dy = o.Y - o.by, d = Math.hypot(dx, dy) || 1;
+    lines += `<path d="M${o.bx + dx / d * 13} ${o.by + dy / d * 13}L${o.X} ${o.Y}" class="${on ? 'on' : ''}"/><circle cx="${o.X}" cy="${o.Y}" r="2.2" class="${on ? 'on' : ''}"/>`;
+  }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = lines;
+}
+function renderPlateUI() {
+  const s = PL.step, st = STEPS[s];
+  $('#mStepT').textContent = s === 0 ? 'Assembled' : `Step ${s} of ${STEPS.length - 1}`;
+  $('#mStepD').textContent = st.t;
+  $('#mStep').value = s; $('#mStep').max = STEPS.length - 1;
+  $('#mPrev').disabled = s === 0; $('#mNext').disabled = s === STEPS.length - 1;
+  $('#mCallouts').innerHTML = PARTS.map(p => `<button class="co" data-part="${p.id}" aria-label="${p.no}: ${esc(p.name)}" style="display:none">${p.no}</button>`).join('');
+  $$('.mtab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (PL.tab || 'parts')));
+  const tab = PL.tab || 'parts', sel = PL.sel && PARTS.find(p => p.id === PL.sel);
+  let h = '';
+  if (tab === 'parts') {
+    h += sel ? `<div class="detail"><div class="dh"><span class="badge">${sel.no}</span><h3>${esc(sel.name)}</h3><button class="x" data-act="clear" aria-label="Clear selection">×</button></div>
+      <p>${esc(sel.what)}</p><p><b>Inspect:</b> ${esc(sel.check)}</p>
+      <p class="meta">Qty ${sel.qty} · Comes off in <a href="#" data-step="${sel.step}">step ${sel.step}: ${esc(STEPS[sel.step].t)}</a></p>
+      <p class="meta"><span class="chip draft">Draft</span> Name and position follow the Bendix duo-servo layout. Part numbers not listed until sourced from a factory parts catalog.</p></div>` : `<p class="hint">Tap a number, a part on the drawing, or a row to look closer.</p>`;
+    h += `<table class="plist"><thead><tr><th>No.</th><th>Part</th><th>Qty</th></tr></thead><tbody>${PARTS.map(p => `<tr data-part="${p.id}" class="${PL.sel === p.id ? 'on' : ''}${s >= p.step && p.step === s && s > 0 ? ' cur' : ''}" tabindex="0"><td>${p.no}</td><td>${esc(p.name)}</td><td>${p.qty}</td></tr>`).join('')}</tbody></table>`;
+  } else if (tab === 'proc') {
+    h += `<p class="hint">Teardown order. Reassembly is the reverse. Step through it below the drawing or tap a step.</p><ol class="steps">${STEPS.map((x, i) => `<li class="${i === s ? 'on' : ''}"><button data-step="${i}"><span class="no">${i}</span><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small>${i ? `<span class="pn">${PARTS.filter(p => p.step === i).map(p => `<i>${p.no}</i>`).join('')}</span>` : ''}</span></button></li>`).join('')}</ol>`;
+  } else {
+    const src = id => { const x = SOURCES.find(s => s.id === id); return `<a href="${x.u}" target="_blank" rel="noopener">${esc(x.t)}</a>`; };
+    h += `<table class="facts"><tbody>${PLATE.facts.map(([k, v, st, s2]) => `<tr><th>${esc(k)}</th><td>${esc(v)}<div class="src"><span class="chip ${st}">${st === 'missing' ? 'Not sourced yet' : st === 'sourced' ? 'Sourced' : 'Draft'}</span> ${s2.map(src).join(' · ')}</div></td></tr>`).join('')}</tbody></table>
+      <div class="job"><h4>Job requirements</h4><dl><dt>Where</dt><dd>${PLATE.job.where}</dd><dt>Difficulty</dt><dd>${PLATE.job.level}</dd><dt>Tools</dt><dd>${PLATE.job.tools.map(esc).join(', ')}</dd></dl>
+      <h4>Before you start</h4><ul>${PLATE.job.safety.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <p class="note">Drawing: drum and shoe sizes are drawn to the sourced 11 × 2 in figures; every other dimension is in proportion, not measured. Status of the plate: draft until checked against the factory manual and a real '51 hub.</p>
+      <h4 class="srcH">Sources</h4><ol class="sources">${SOURCES.map(x => `<li><a href="${x.u}" target="_blank" rel="noopener">${esc(x.t)}</a><small>${esc(x.what)}</small></li>`).join('')}</ol>`;
+  }
+  $('#mPanel').innerHTML = h;
+  $('#mMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === PL.mode));
+  $('#mLabels').setAttribute('aria-pressed', PL.labels);
+}
+function setStep(s) { PL.step = Math.max(0, Math.min(STEPS.length - 1, s)); applyStep(false); }
+
+/* ======================= ROUTING + EVENTS ======================= */
+let route = 'vehicle';
+function go() {
+  const h = location.hash.slice(1);
+  route = h === 'manual-brakes' ? 'manual' : h === 'planner' ? 'planner' : 'vehicle';
+  $$('.view').forEach(v => v.hidden = v.id !== 'view-' + route);
+  $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.r === route ? 'page' : 'false'));
+  if (route === 'manual' && !PL.r) initManual();
+  if (route === 'vehicle' && !VH.r) initVehicle();
+  if (route === 'planner') { const f = $('#planFrame'); if (!f.dataset.tried) { f.dataset.tried = 1; fetch('planner.html', { method: 'HEAD' }).then(r => { if (r.ok) f.src = 'planner.html'; else throw 0; }).catch(() => { f.hidden = true; $('#planNote').hidden = false; }); } }
+}
+addEventListener('hashchange', go);
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,a,tr'); if (!t) return;
+  if (t.closest('#vPanel') || t.closest('#vCallouts')) { const v = t.dataset.v; if (v) { e.preventDefault(); selectSystem(v === 'none' || v === VH.sel ? null : v); } return; }
+  if (t.id === 'vXray') return setXray(!VH.xray);
+  if (t.id === 'vReset') { VH.moved = false; VH.home = VH.homeView(); VH.sel = null; setXray(false); renderVehiclePanel(); renderVehicleCallouts(); return flyV(VH.home.p.clone(), VH.home.t.clone()); }
+  if (t.dataset.paint) { VH.M.paint.color.set(t.dataset.paint); VH.M.dash.color.set(t.dataset.paint); $$('[data-paint]').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
+  if (t.classList.contains('co')) return selectPart(t.dataset.part);
+  if (t.closest('#mPanel')) {
+    if (t.dataset.step != null) { e.preventDefault(); setStep(+t.dataset.step); return; }
+    if (t.dataset.part) return selectPart(t.dataset.part, true);
+    if (t.dataset.act === 'clear') return selectPart(null);
+  }
+  if (t.classList.contains('mtab')) { PL.tab = t.dataset.tab; renderPlateUI(); return; }
+  if (t.id === 'mPrev') return setStep(PL.step - 1);
+  if (t.id === 'mNext') return setStep(PL.step + 1);
+  if (t.id === 'mAll') return setStep(STEPS.length - 1);
+  if (t.id === 'mReset') return resetPlateView();
+  if (t.id === 'mLabels') { PL.labels = !PL.labels; renderPlateUI(); return; }
+  if (t.dataset.mode) { PL.mode = t.dataset.mode; applyPlateMats(); renderPlateUI(); return; }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.matches('tr[data-part]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectPart(e.target.dataset.part); }
+  if (route === 'manual' && !e.target.matches('input,select,textarea')) { if (e.key === 'ArrowRight') setStep(PL.step + 1); if (e.key === 'ArrowLeft') setStep(PL.step - 1); }
+});
+$('#mStep').addEventListener('input', e => setStep(+e.target.value));
+
+go();
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (route === 'vehicle' && VH.r) tickVehicle(dt);
+  if (route === 'manual' && PL.r) tickManual(dt);
+  if (++frames === 8) window.done = true;
+  requestAnimationFrame(loop);
+}
+let frames = 0;
+requestAnimationFrame(loop);
+window.__bm = { VH, PL, setStep, selectPart, selectSystem };
