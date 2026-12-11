@@ -28,6 +28,7 @@ const PLATE = {
     ['Rocker arms', 'On a shaft, five bolts per shaft. Stamped steel offset rockers on hydraulic engines; they are handed left and right.', 'sourced', ['s1', 's4']],
     ['Distributor', 'At the rear of the engine, driven off the cam', 'sourced', ['s2', 's3']],
     ['Oil pump', 'Bolted to the rear main cap, spun by the distributor drive gear', 'sourced', ['s3']],
+    ['Crankshaft', '273 forged through 1967, cast from 1968; 318 forged at launch, then cast; 340 forged through 1973; 360 cast and externally balanced (weights on the damper and flywheel end)', 'sourced', ['s2']],
     ['Rocker shaft bolts', '180-200 in-lb (builder\'s figure, not the factory table)', 'draft', ['s4']],
     ['Oil pump bolts', '30 ft-lb (builder\'s figure, not the factory table)', 'draft', ['s3']],
     ['Main bearings', 'Five drawn. Two-bolt main caps on the 340.', 'draft', ['s1']],
@@ -45,6 +46,7 @@ const C = {
     rkR: { check: 'Loosen the five shaft bolts a little at a time. On reassembly the shaft oil holes face down, and the offset stamped rockers go on their own side.' },
     vcL: { what: 'Stamped cover held on by five screws around the outside.' }, vcR: { what: 'Stamped cover held on by five screws around the outside.' },
     pump: { what: 'Pump bolted to the rear main cap with a gasket. The distributor drive gear, turned by the cam, spins it.' },
+    crank: { check: 'Measure every journal for size, taper and out-of-round. A 360 crank is externally balanced: its damper and flywheel or flexplate carry offset weights and must stay with it.' },
     dist: { what: 'Sits at the rear of the engine. Its drive gear, turned by the cam, also spins the oil pump.' },
   },
 };

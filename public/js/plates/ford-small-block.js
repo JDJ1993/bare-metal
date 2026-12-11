@@ -24,6 +24,7 @@ const PLATE = {
     ['Bore × stroke', '221: 3.50 × 2.87 · 260: 3.80 × 2.87 · 289: 4.00 × 2.87 · 302: 4.00 × 3.00 · 351W: 4.00 × 3.50 in', 'sourced', ['s1']],
     ['Deck height', '8.206 in for 221 to 302; 9.480 in (1969-70) and 9.503 in (1971 on) for the 351W', 'sourced', ['s1']],
     ['Block and heads', 'Cast iron', 'sourced', ['s1']],
+    ['351W differences', 'Deck raised 1.28 in over the 302 for the 3.50 in stroke; 1/2 in head bolts vs 7/16 in on the 289/302', 'sourced', ['s2']],
     ['Cam and lifters', 'Flat-tappet cam on 1962-84 302s; hydraulic lifters on the 1968 302; solid lifters on the 289 High Performance', 'sourced', ['s1']],
     ['Rocker arms', 'Stud-mounted; rail-style rockers on 289-2V/4V from May 2, 1966; screw-in studs on the 289 High Performance', 'sourced', ['s2']],
     ['Firing order', '1-5-4-2-6-3-7-8 (221 to 302); 1-3-7-2-6-5-4-8 on the 351W', 'sourced', ['s1', 's2']],

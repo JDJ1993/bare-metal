@@ -15,6 +15,7 @@ const SOURCES = [
   { id: 's7', t: 'Stovebolt forum: 216 oil pump removal', u: 'https://www.stovebolt.com/ubbthreads/ubbthreads.php/topics/1419777/216-oil-pump-removal', what: 'The 216 oil pump sits in a bracket inside the crankcase, held by a tapered setscrew and lock nut, and is driven by the distributor shaft (owners)' },
   { id: 's8', t: 'Stovebolt forum: outside differences of the 216 vs the 235', u: 'https://www.stovebolt.com/ubbthreads/ubbthreads.php/topics/79046/outside-difference-of-216-vs-235', what: 'Tall side cover on early 216/235s, short on later 235s; valve cover on two acorn nuts (early) vs four bolts (later); 216 balancer has crank-handle teeth (owners)' },
   { id: 's9', t: 'Chevs of the 40s: rocker assembly, 216', u: 'https://www.chevsofthe40s.com/detail/11512/Chevrolet_Chevrolet_Rocker_Assembly_216ci.html', what: 'Rocker arms sold as a shaft assembly for the 216' },
+  { id: 's10', t: '1942-47 Chevrolet Shop Manual, Section 6 Engine, p. 6-24 (valve train)', u: 'https://chevy.oldcarmanualproject.com/1942_47shop/4247csm624.htm', what: 'Hollow rocker shafts drilled for oil; rockers, springs and shaft supports held by hairpin springs; solid steel pushrods with forged ends; two-piece valve lifters' },
 ];
 
 const PLATE = {
@@ -32,7 +33,8 @@ const PLATE = {
     ['216 rods', 'Babbitt poured into the rod, adjusted with shims between rod and cap', 'sourced', ['s1']],
     ['Oiling', '216: oil trough and rod dippers, not fully pressurized. 235: full pressure with shell mains from 1953 in the Powerglide Blue Flame', 'sourced', ['s1']],
     ['Cam drive', 'Gears, no chain: steel crank gear and a fiber cam gear', 'sourced', ['s5', 's6']],
-    ['Rocker arms', 'On a shaft (rocker assembly)', 'sourced', ['s9']],
+    ['Rocker arms', 'On hollow shafts drilled for oil; rockers, springs and supports held in order by hairpin springs (1942-47 factory manual)', 'sourced', ['s9', 's10']],
+    ['Pushrods and lifters', 'Solid steel pushrods with forged ends; two-piece lifters (1942-47 factory manual)', 'sourced', ['s10']],
     ['Lifters', 'Hydraulic with Powerglide from 1950; solid with the manual 3-speed in 1953; all car 235s hydraulic from 1956; some trucks kept solid lifters through 1962', 'sourced', ['s1']],
     ['Oil pump', 'Inside the crankcase on a bracket, held by a tapered setscrew, driven by the distributor shaft', 'sourced', ['s7']],
     ['1951 ½-ton', '216, 92 hp', 'sourced', ['s2']],
@@ -47,10 +49,11 @@ const C = {
   rockers: 'shaft', camDrive: 'gear', dist: 'side', pump: 'dist', mains: 4, dippers: true, headH: 3.4,
   mainsAt: L => { const p = L.pins.map(q => q.x); return [p[0] - BS / 2, (p[1] + p[2]) / 2, (p[3] + p[4]) / 2, p[5] + BS / 2]; },
   text: {
-    rk: { name: 'Rocker shaft assembly', what: 'Twelve rocker arms on one shaft, on stands bolted to the head.', check: 'Keep the assembly together. Check the shaft for wear under each rocker.' },
+    rk: { name: 'Rocker shaft assembly', what: 'Twelve rocker arms on one shaft, on stands bolted to the head.', check: 'Keep the assembly together. The rockers, springs and supports are held in order by hairpin springs; check the shaft for wear under each rocker and clear its oil holes.' },
+    pr: { what: 'Solid steel rods with forged ends that carry the cam lift up to the rockers.' },
     vc: { check: 'Early engines hold it with two acorn nuts on top; later 235s use four bolts into the head. Fit a new gasket.' },
     side: { check: 'Early 216 and 235 covers are tall and wrap up around the spark plugs; later 235 covers are short. Fit a new gasket.' },
-    lf: { name: 'Valve lifters', what: 'Followers riding on the cam lobes. Solid or hydraulic depending on year and transmission.' },
+    lf: { name: 'Valve lifters', what: 'Followers riding on the cam lobes. Early lifters are two-piece; solid or hydraulic depends on year and transmission.' },
     tset: { name: 'Timing gears (steel crank gear, fiber cam gear)', what: 'The crank gear meshes directly with the larger fiber cam gear. There is no chain.', check: 'Line up the marks on both gears. A chipped or cracked fiber gear means replace it; the cam gear is pressed on the cam.' },
     tcov: { name: 'Timing gear cover', what: 'Stamped-steel cover over the timing gears. It holds the front crank seal.' },
     bal: { name: 'Harmonic balancer', check: 'The 216 balancer has teeth for the hand crank. Pull it with a bolt-on puller only.' },
