@@ -3,4 +3,5 @@
    See plates/brakes-front.js for the reference implementation. Add a plate by adding one line here. */
 export const PLATE_LIST = [
   { id: 'brakes-front', sys: 'brakes', plate: 'Plate 5-1', label: 'Front wheel brake, driver side', load: () => import('./plates/brakes-front.js') },
+  { id: 'front-susp', sys: 'suspension', plate: 'Plate 3-1', label: 'Front axle end and steering knuckle', load: () => import('./plates/front-susp.js') },
 ];

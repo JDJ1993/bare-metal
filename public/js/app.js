@@ -156,16 +156,16 @@ function tickVehicle(dt) {
 
 /* ======================= SHOP MANUAL PLATE ======================= */
 const PL = { step: 0, mode: 'plate', sel: null, hov: null, labels: true };
-const CLS = ['iron', 'steel', 'rubber', 'lining', 'spring', 'ghost', 'chrome', 'dark'];
+const CLS = ['iron', 'steel', 'rubber', 'lining', 'spring', 'ghost', 'chrome', 'dark', 'bronze'];
 function plateMats() {
   const S = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, metalness: 0, side: THREE.DoubleSide, ...o });
   const cast = TEX.cast();
   return {
-    plate: { iron: S('#c3c0b8'), steel: S('#e2e1dc'), rubber: S('#6a6c6f'), lining: S('#8e8478'), spring: S('#cfd6db'), chrome: S('#e8e8e4'), dark: S('#4a4c50'),
+    plate: { iron: S('#c3c0b8'), steel: S('#e2e1dc'), rubber: S('#6a6c6f'), lining: S('#8e8478'), spring: S('#cfd6db'), chrome: S('#e8e8e4'), dark: S('#4a4c50'), bronze: S('#d6c08e'),
       ghost: S('#d9d3c6', { transparent: true, opacity: .35, depthWrite: false }) },
     photo: { iron: S('#55585c', { metalness: .55, roughness: .72, roughnessMap: cast, bumpMap: cast, bumpScale: .4 }), steel: S('#a9aeb3', { metalness: .9, roughness: .3 }),
       rubber: S('#1c1c1d', { roughness: .9 }), lining: S('#5b5048', { roughness: .95, bumpMap: TEX.lining(), bumpScale: .6 }), spring: S('#b9b39a', { metalness: .85, roughness: .35 }),
-      chrome: S('#e0e2e4', { metalness: 1, roughness: .12 }), dark: S('#101112'), ghost: S('#7b8288', { transparent: true, opacity: .25, depthWrite: false, metalness: .5, roughness: .5 }) },
+      chrome: S('#e0e2e4', { metalness: 1, roughness: .12 }), dark: S('#101112'), bronze: S('#b08a4a', { metalness: .9, roughness: .35 }), ghost: S('#7b8288', { transparent: true, opacity: .25, depthWrite: false, metalness: .5, roughness: .5 }) },
     sel: S('#e2571f', { roughness: .55, emissive: '#5a1a05' }),
     hov: S('#f0b07a', { roughness: .7 }),
   };
@@ -280,6 +280,7 @@ function fitPlate(instant) {
   for (const id in PL.parts) { const x = PL.parts[id]; if (!x.lb) { const b = new THREE.Box3(); x.g.position.copy(x.home); x.g.updateMatrixWorld(true); b.setFromObject(x.g); x.lb = b.applyMatrix4(PL.root.matrixWorld.clone().invert()); x.g.position.copy(x.tgt || x.home); }
     const off = (x.tgt || x.home).clone().sub(x.home), b = x.lb;
     for (const cx of [b.min.x, b.max.x]) for (const cy of [b.min.y, b.max.y]) for (const cz of [b.min.z, b.max.z]) pts.push(V(cx + off.x, cy + off.y, cz + off.z).applyMatrix4(PL.root.matrixWorld).applyMatrix4(inv)); }
+  if (PL.ctx) { const b = new THREE.Box3().setFromObject(PL.ctx); if (!b.isEmpty()) for (const cx of [b.min.x, b.max.x]) for (const cy of [b.min.y, b.max.y]) for (const cz of [b.min.z, b.max.z]) pts.push(V(cx, cy, cz).applyMatrix4(inv)); }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
   const narrow = W < 700, top = narrow ? 110 : 150, bot = narrow ? 140 : 110, side = narrow ? 36 : 70;
   const half = PL.cam.userData.half, a = W / H;
@@ -370,7 +371,7 @@ function renderPlateUI() {
   if (tab === 'parts') {
     h += sel ? `<div class="detail"><div class="dh"><span class="badge">${sel.no}</span><h3>${esc(sel.name)}</h3><button class="x" data-act="clear" aria-label="Clear selection">×</button></div>
       <p>${esc(sel.what)}</p><p><b>Inspect:</b> ${esc(sel.check)}</p>
-      <p class="meta">Qty ${sel.qty} · Comes off in <a href="#" data-step="${sel.step}">step ${sel.step}: ${esc(STEPS[sel.step].t)}</a></p>
+      <p class="meta">Qty ${sel.qty} · ${sel.step ? `Comes off in <a href="#" data-step="${sel.step}">step ${sel.step}: ${esc(STEPS[sel.step].t)}</a>` : 'Stays on the truck for this job'}</p>
       <p class="meta"><span class="chip draft">Draft</span> ${esc(PLATE.partNote)}</p></div>` : `<p class="hint">Tap a number, a part on the drawing, or a row to look closer.</p>`;
     h += `<table class="plist"><thead><tr><th>No.</th><th>Part</th><th>Qty</th></tr></thead><tbody>${PARTS.map(p => `<tr data-part="${p.id}" class="${PL.sel === p.id ? 'on' : ''}${s >= p.step && p.step === s && s > 0 ? ' cur' : ''}" tabindex="0"><td>${p.no}</td><td>${esc(p.name)}</td><td>${p.qty}</td></tr>`).join('')}</tbody></table>`;
   } else if (tab === 'proc') {
