@@ -129,7 +129,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .vcard .k{font-size:13px;color:var(--mute)}
 .pick{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .pick select{height:32px;border:1px solid var(--line);border-radius:4px;background:var(--card2);padding:0 6px;font-size:14px;font-weight:600;max-width:100%}
-.pick select#md{flex:1 1 100%}
+.pick select#md,.pick select#sb{flex:1 1 100%}
 .prog{display:flex;align-items:center;gap:8px;margin-top:6px;font:500 12px var(--mono);color:var(--mute)}
 .prog .bar{flex:1;height:6px}
 .tabs{display:flex;justify-content:space-between;gap:2px;border-bottom:1px solid var(--line);padding:0 12px}
@@ -285,6 +285,7 @@ ol.steps li.on button{font-weight:700;color:var(--acc)}ol.steps li.done button{c
      <select id="mk" aria-label="Make"></select>
      <select id="yr" aria-label="Year"></select>
      <select id="md" aria-label="Model"></select>
+     <select id="sb" aria-label="Sub-model"></select>
     </div>
     <div class="prog"><span>SYSTEMS EXPLORED</span><div class="bar"><i id="progBar" style="width:0;background:var(--acc)"></i></div><b id="progN">0/10</b></div>
    </div>
@@ -310,19 +311,16 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {MODELS,EQ,subsFor} from './js/catalog.js';
 {
 /* ================= DATA ================= */
-const CAT={
- Chevrolet:[['3100 pickup · Advance Design',1950,1955,'truck'],['3100 pickup · Task Force',1955,1959,'truck'],['C10 pickup',1960,1966,'truck'],['C10 pickup',1967,1972,'truck'],['C10 pickup · Square Body',1973,1975,'truck'],['K5 Blazer',1969,1975,'truck'],['Bel Air',1950,1975,'car'],['Corvette',1953,1975,'car'],['Impala',1958,1975,'car'],['El Camino',1959,1975,'car',[1961,1962,1963]],['Chevelle',1964,1975,'car'],['Nova / Chevy II',1962,1975,'car'],['Camaro',1967,1975,'car']],
- Ford:[['F-1 / F-100 pickup',1950,1956,'truck'],['F-100 pickup',1957,1966,'truck'],['F-100 pickup',1967,1975,'truck'],['Bronco',1966,1975,'truck'],['Ranchero',1957,1975,'car'],['Thunderbird',1955,1975,'car'],['Fairlane',1955,1970,'car'],['Galaxie',1959,1974,'car'],['Falcon',1960,1970,'car'],['Mustang',1965,1973,'car'],['Torino',1968,1975,'car']],
- Dodge:[['B / C-series pickup',1950,1960,'truck'],['D100 Sweptline pickup',1961,1971,'truck'],['D100 pickup',1972,1975,'truck'],['Power Wagon',1950,1968,'truck'],['Coronet',1950,1975,'car',[1960,1961,1962,1963,1964]],['Dart',1960,1975,'car'],['Polara',1960,1973,'car'],['Charger',1966,1975,'car'],['Super Bee',1968,1971,'car'],['Challenger',1970,1974,'car']]
-};
+const CAT=MODELS; // shared catalog: js/catalog.js
 const SLOTS=[['engine','Engine'],['mounts','Engine mounts'],['trans','Transmission'],['driveshaft','Driveshaft'],['rear','Rear axle'],['ecu','Engine management'],['fuel','Fuel delivery'],['cooling','Cooling'],['electrical','Charging & voltage'],['gauges','Gauges'],['brakes','Brakes'],['frontsusp','Front suspension'],['steering','Steering'],['exhaust','Exhaust']];
 const SL=Object.fromEntries(SLOTS);
 const P3100={detail:true,tankIn:'cab',slots:{
  engine:{name:'216 cu in "Stovebolt" inline-6',fam:'chevy-i6',bell:'gm-stovebolt',layout:'I6',hp:92,tq:176,efi:false},
  mounts:{name:'Factory inline-6 mounts',fam:'chevy-i6'},
- trans:{name:'3-speed manual, floor shift',bells:['gm-stovebolt'],maxTq:200,electronic:false,kind:'manual'},
+ trans:{name:'3-speed manual, column shift',bells:['gm-stovebolt'],maxTq:200,electronic:false,kind:'manual'},
  driveshaft:{name:'Enclosed torque-tube driveshaft',custom:false},
  rear:{name:'Torque-tube rear axle',maxTq:200,torqueTube:true},
  ecu:{name:'Points ignition, no computer',efi:false,trans:false},
@@ -1358,15 +1356,19 @@ renderer.domElement.addEventListener('pointerup',e=>{
 });
 
 /* picker */
-const mk=$('#mk'),md=$('#md'),yr=$('#yr');
+const mk=$('#mk'),md=$('#md'),yr=$('#yr'),sb=$('#sb');
 mk.innerHTML=Object.keys(CAT).map(m=>`<option>${m}</option>`).join('');
 function fillModels(){md.innerHTML=CAT[mk.value].map((g,i)=>`<option value="${i}">${esc(g[0])} (${g[1]}–${String(g[2]).slice(2)})</option>`).join('');fillYears()}
-function fillYears(){const g=CAT[mk.value][+md.value],ys=[];for(let y=g[1];y<=g[2];y++)if(!(g[4]||[]).includes(y))ys.push(y);yr.innerHTML=ys.map(y=>`<option>${y}</option>`).join('')}
+function fillYears(){const g=CAT[mk.value][+md.value],ys=[];for(let y=g[1];y<=g[2];y++)if(!(g[4]||[]).includes(y))ys.push(y);yr.innerHTML=ys.map(y=>`<option>${y}</option>`).join('');fillSubs()}
+function fillSubs(){const g=CAT[mk.value][+md.value],subs=subsFor(mk.value,g[0],+yr.value),keep=sb.value;sb.innerHTML=subs.length?`<option value="">Any sub-model</option>`+subs.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''):`<option value="">Sub-models not in catalog yet</option>`;if(subs.some(x=>x.id===keep))sb.value=keep}
 function load(){const g=CAT[mk.value][+md.value],y=+yr.value,make=mk.value;
  let p=null;if(make==='Chevrolet'&&g[0].includes('Advance')&&y<=1953)p=P3100;else if(make==='Chevrolet'&&g[0]==='Camaro'&&y<=1969)p=PCAM;
  const base=p||template(make,y,g[3],g[0]);
- veh={...base,make,model:g[0].replace(' · ',' '),year:y,type:g[3]};sel={};picked.clear();evaluate();build();snapParts();visited.clear();go('vehicle')}
-mk.addEventListener('change',()=>{fillModels();load()});md.addEventListener('change',()=>{fillYears();load()});yr.addEventListener('change',load);
+ /* sub-model: show its sourced standard equipment by name (swap rules still use the base layout) */
+ const sub=subsFor(make,g[0],y).find(x=>x.id===sb.value),slots={...base.slots};
+ if(sub&&sub.std){const map={engine:'engine',trans:'trans',axle:'rear',brakes:'brakes'};for(const[k,id]of Object.entries(sub.std))if(map[k]&&EQ[id])slots[map[k]]={...slots[map[k]],name:EQ[id].name}}
+ veh={...base,slots,make,model:g[0].replace(' · ',' ')+(sub?' '+sub.name.replace(/ \(.*\)$/,''):''),year:y,type:g[3]};sel={};picked.clear();evaluate();build();snapParts();visited.clear();go('vehicle')}
+mk.addEventListener('change',()=>{fillModels();load()});md.addEventListener('change',()=>{fillYears();load()});yr.addEventListener('change',()=>{fillSubs();load()});sb.addEventListener('change',load);
 
 /* loop */
 const clock=new THREE.Clock();
@@ -1383,7 +1385,9 @@ function loop(){
  renderer.render(scene,camera);
  requestAnimationFrame(loop);
 }
-fillModels();load();loop();
+{let v=null;try{v=JSON.parse(localStorage.getItem('bm.vehicle')||'null')}catch(e){}
+ if(v&&CAT[v.make]){mk.value=v.make;fillModels();const i=CAT[v.make].findIndex(g=>g[0]===v.model&&v.year>=g[1]&&v.year<=g[2]);if(i>=0){md.value=i;fillYears();yr.value=v.year;fillSubs();if(v.sub)sb.value=v.sub}}else fillModels()}
+load();loop();
 }
 </script>
 </body>
