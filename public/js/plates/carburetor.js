@@ -13,6 +13,9 @@ export const SOURCES = [
   { id: 's4', t: 'Rochester Bulletin 9D-6 (Aug 1951), Model B, p. 3-4', u: 'https://oldcarmanualproject.com/manuals/Carbs/Rochester/B/1951-B/MCarbRoch1951-B_0003.htm', what: 'Concentric float bowl, central main discharge nozzle, main well support hung from the cover, vacuum power valve, anti-percolator pump plunger. Four cover screws give access to float, needle, main well and power valve.' },
   { id: 's5', t: 'Rochester Bulletin 9D-6, Model B, p. 8 (disassembly)', u: 'https://oldcarmanualproject.com/manuals/Carbs/Rochester/B/1951-B/MCarbRoch1951-B_0011.htm', what: 'Cover and bowl disassembly order and part names. Main metering jets are calibrated by fuel flow, not drill size.' },
   { id: 's6', t: 'Rochester Bulletin 9D-6, Model B, p. 9 (throttle body, inspection)', u: 'https://oldcarmanualproject.com/manuals/Carbs/Rochester/B/1951-B/MCarbRoch1951-B_0012.htm', what: 'Do not remove the throttle valve and shaft. Inspection points. Bowl and pump reassembly.' },
+  { id: 's8', t: '1948-51 Chevrolet Truck Shop Manual, pp. 6-58 to 6-61 (GM Model B carburetor)', u: 'https://chevy.oldcarmanualproject.com/1948_51truckshop/51ctsm0660.htm', what: 'Factory: Model B on all 1950-51 conventional trucks; 216 venturi and throttle bore; idle mixture and idle speed; float level gauge and float drop' },
+  { id: 's9', t: '1948-51 Chevrolet Truck Shop Manual, p. 6-63 (Fig. 83 carburetor layout)', u: 'https://chevy.oldcarmanualproject.com/1948_51truckshop/51ctsm0663.htm', what: 'Factory exploded view and parts names; throttle body is serviced only as an assembly' },
+  { id: 's10', t: '1929-54 Chevrolet Master Parts & Accessories Catalog, pp. 200-201 (Groups 3.724-3.725 carburetor)', u: 'https://chevy.oldcarmanualproject.com/parts/1929_54/200.htm', what: 'Exchange carburetor for 1950-53 w/216: 7004600. Rochester repair kit 7004363 (gaskets not included); gasket unit 7001386 (Rochester, 1st type); Rochester tag and casting identification table' },
   { id: 's7', t: 'Rochester Bulletin 9D-6, Model B, p. 10 (cover assembly)', u: 'https://oldcarmanualproject.com/manuals/Carbs/Rochester/B/1951-B/MCarbRoch1951-B_0013.htm', what: 'Cover reassembly. Float setting is given in the separate adjustment bulletin.' },
 ];
 
@@ -23,14 +26,19 @@ export const PLATE = {
   plate: 'Plate 6-1', section: 'Fuel', drawnTo: 'Proportion only',
   status: 'draft',
   drawingNote: "Drawing: no dimension on this plate is measured. Shapes and positions follow the Model B layout in Rochester's 1951 service bulletin; sizes are in proportion only. Status: draft until checked against a real '51 truck carburetor.",
-  partNote: "Name and teardown order from Rochester Bulletin 9D-6 (1951). Part numbers not listed until sourced from a parts catalog. Check your carburetor's tag before buying a kit: a 70-year-old truck may wear a replacement.",
+  partNote: "Name and teardown order from Rochester Bulletin 9D-6 (1951), checked against the factory shop manual layout (Fig. 83). Kit and exchange numbers from the 1929-54 Master Parts Catalog are in the specs. Check your carburetor's tag before buying a kit: a 70-year-old truck may wear a replacement.",
   facts: [
-    ['Carburetor', 'Rochester Model B, one barrel, downdraft (1951 trucks). 1949-50 216 trucks used a Carter W-1 instead.', 'sourced', ['s1', 's2']],
+    ['Carburetor', 'GM (Rochester) Model B, one barrel, downdraft. The factory manual says it was used on all 1950-51 conventional trucks; a carburetor specialist notes 1949 and some 1950 trucks used a Carter W-1.', 'sourced', ['s8', 's1', 's2']],
+    ['Size (216 engine)', 'Main venturi 1.218 in I.D.; throttle bore 1-1/2 in. The 235 version is 1.343 in and 1-9/16 in, so check before swapping.', 'sourced', ['s8']],
     ['Design', 'First design: manual choke, 10-32 air horn screws, slotted-stem leather pump cup', 'sourced', ['s3']],
     ['Layout', 'Concentric float bowl, central main nozzle, main well support hung from the cover, vacuum power valve', 'sourced', ['s4']],
-    ['Tag numbers', "1951 truck Rochester B numbers on the list: 7003863, 7002051, 7003864. Which one a 216 half-ton got isn't confirmed.", 'draft', ['s1']],
+    ['Tag numbers', "1951 truck Rochester B numbers on the list: 7003863, 7002051, 7003864. Which one a 216 half-ton got isn't confirmed. GM's later exchange unit for 1950-53 216 engines is 7004600.", 'draft', ['s1', 's10']],
+    ['Kits (GM numbers)', 'Repair kit 7004363 (all Rochester-equipped 1932-54; gaskets not included). Gasket unit 7001386 (Rochester 1st type).', 'sourced', ['s10']],
     ['Main metering jet', 'Fixed jet, calibrated by fuel flow, not drill size. Do not drill it out.', 'sourced', ['s5']],
-    ['Float level and idle setting', 'Not transcribed yet. The float setting is in the separate Rochester adjustment bulletin.', 'missing', ['s7']],
+    ['Float level', 'Set with factory gauge 3696192 seated in the main nozzle: bend the arms so each float just touches the top of the gauge and sits centered. No dimension is given; without the gauge, use the setting printed in your kit.', 'sourced', ['s8']],
+    ['Float drop', '1-3/4 in from the cover gasket surface to the bottom of the float, cover held right side up. Bend the tang at the rear of the float arm.', 'sourced', ['s8']],
+    ['Idle mixture', 'Seat the idle needle lightly, back out 1-1/2 to 2-1/2 turns, then adjust for best idle on a warm engine', 'sourced', ['s8']],
+    ['Idle speed', '450 to 500 rpm, set with the throttle stop screw', 'sourced', ['s8']],
   ],
   job: { where: 'Driveway job (bench rebuild)', level: 'Moderate', time: 'Not estimated yet',
     tools: ['Screwdrivers, including a narrow one sized to the jet and screws', 'Small open-end wrenches', 'Small pointed pick', 'Carburetor rebuild kit (match the tag number)', 'Carburetor cleaner (dip or spray)', 'Compressed air and safety glasses', 'Float gauge', 'Clean tray or egg carton for small parts', 'Flashlight'],
@@ -74,7 +82,7 @@ export const PARTS = [
   { id: 'tbscrew', name: 'Throttle body screws', qty: 'Set', cls: 'steel', step: 9, ex: [0, -4.6, 0], what: 'Hold the bowl to the throttle body from underneath.', check: 'Tighten evenly on assembly. Screw count not confirmed from a source yet; three are drawn.' },
   { id: 'bgask', name: 'Bowl to throttle body gasket', qty: 1, cls: 'lining', step: 9, ex: [0, -1.6, 0], what: 'Seals the bowl to the throttle body.', check: 'Always replace.' },
   { id: 'tbody', name: 'Throttle body with throttle valve and shaft', qty: 1, cls: 'iron', step: 9, ex: [0, -3.0, 0], what: 'Bottom casting with the throttle valve and shaft.', check: "Leave the throttle valve and shaft in: the idle discharge holes depend on the valve's factory fit. A loose shaft means replacing the throttle body." },
-  { id: 'idle', name: 'Idle mixture needle and spring', qty: 1, cls: 'steel', step: 9, ex: [-3.4, -3.0, 0], what: 'Sets the idle mixture.', check: 'Count the turns to seat it lightly before removing so you can start from the same setting. A ridged tip means replace.' },
+  { id: 'idle', name: 'Idle mixture needle and spring', qty: 1, cls: 'steel', step: 9, ex: [-3.4, -3.0, 0], what: 'Sets the idle mixture.', check: 'Count the turns to seat it lightly before removing so you can start from the same setting. Factory start point: 1-1/2 to 2-1/2 turns out. A ridged tip means replace.' },
   { id: 'bowl', name: 'Float bowl', qty: 1, cls: 'iron', step: 9, ex: [0, 0, 0], what: 'Concentric bowl around the main nozzle, so fuel stays put on hills and in corners. Holds the pump well.', check: 'Clean every passage. Check the gasket faces for warp and the pump well for scoring.' },
 ];
 PARTS.forEach((p, i) => p.no = i + 1);

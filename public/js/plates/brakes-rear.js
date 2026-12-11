@@ -1,6 +1,6 @@
 /* Rear wheel brake and axle shaft end, driver side: 1951 Chevrolet 3100 (1/2-ton). Exploded shop-manual plate.
    Geometry is built in inches (group scaled by IN by the plate viewer). The axle axis is +z (outboard), +y up, -x toward the front of the truck.
-   Sourced: Bendix duo-servo brakes from 1951 on 1/2-tons; rear drum takes 2 in wide shoes (11 in drum, 6 on 5.5 in, front or rear);
+   Sourced: Bendix duo-servo brakes from 1951 on 1/2-tons; factory rear shoes 1-3/4 in wide (11 in drum, 6 on 5.5 in, front or rear);
    parking brake cable works the rear shoes (attaches at the secondary shoe); axle shafts held by C-clips at the differential;
    backing plate riveted to the housing. Everything else is drawn in proportion and marked draft. */
 import * as THREE from 'three';
@@ -13,35 +13,46 @@ export const SOURCES = [
   { id: 's4', t: 'Stovebolt forum: 1951 Chevy truck rear axle', u: 'https://www.stovebolt.com/ubbthreads/ubbthreads.php/topics/1169451/Re:_1951_Chevy_Truck_rear_axle.html', what: 'Owners of 1951 3100s: C-clip axles, drums off first, backing plate is riveted and comes off after the axle' },
   { id: 's5', t: 'Stovebolt forum: parking brake diagram (early Bendix trucks)', u: 'https://www.stovebolt.com/ubbthreads/ubbthreads.php/topics/1165918/parking-brake-diagram', what: 'Quotes the GM manual: the parking brake cable "attaches to secondary shoe"; cable bracket bolts to the backing plate' },
   { id: 's6', t: 'Stovebolt forum: 1951 3100 brake drum hardware', u: 'https://www.stovebolt.com/ubbthreads/ubbthreads.php/topics/1513081/1951-3100-brake-drum-hardware', what: '11 x 2 Bendix hardware is basically the same on 1/2-ton trucks from 1951 through 1970 (self-adjusters came later)' },
-  { id: 's7', t: '1948-51 Chevrolet Truck Shop Manual, Sections 4 (Rear Axle) and 5 (Brakes)', u: 'https://chevy.oldcarmanualproject.com/1948_51truckshop/51ctsm0501.htm', what: 'Factory procedures and specification tables. Torques, clearances and bearing type still to be transcribed.' },
+  { id: 's7', t: '1948-51 Chevrolet Truck Shop Manual, Section 5 Brakes, p. 5-2 (1951 1/2-ton description)', u: 'https://chevy.oldcarmanualproject.com/1948_51truckshop/51ctsm0502.htm', what: 'Factory: Duo-Servo single-anchor brakes on all 1951 1/2-tons; 11 in drums; front shoes 2 in wide, rear 1-3/4 in; bonded linings' },
+  { id: 's8', t: '1948-51 Chevrolet Truck Shop Manual, Section 4 Rear Axle, pp. 4-2 to 4-5 and 4-10', u: 'https://chevy.oldcarmanualproject.com/1948_51truckshop/51ctsm0402.htm', what: 'Factory: semi-floating 1/2-ton axle; sealed Hyatt roller wheel bearings at the outer ends of the tubes; leather oil seals; C washers; axle shaft spacer clearance; lubricant capacity' },
+  { id: 's9', t: '1948-51 Chevrolet Truck Shop Manual, Section 5 Brakes, pp. 5-11 to 5-13 (1951 1/2-ton adjustment)', u: 'https://chevy.oldcarmanualproject.com/1948_51truckshop/51ctsm0511.htm', what: 'Factory: major adjustment, anchor nut torque, shoe clearance, notches to back off, parking brake settings' },
+  { id: 's10', t: '1948-51 Chevrolet Truck Shop Manual, Section 5 Brakes, p. 5-28 (drums)', u: 'https://chevy.oldcarmanualproject.com/1948_51truckshop/51ctsm0528.htm', what: 'Factory: drum reboring limits and runout' },
+  { id: 's11', t: '1929-54 Chevrolet Master Parts & Accessories Catalog, p. 296 (Group 4.665 wheel cylinders)', u: 'https://chevy.oldcarmanualproject.com/parts/1929_54/296.htm', what: 'GM part numbers for 1951-54 1/2-ton wheel cylinders' },
+  { id: 's12', t: '1929-54 Chevrolet Master Parts & Accessories Catalog, p. 321 (Group 5.017 brake shoes)', u: 'https://chevy.oldcarmanualproject.com/parts/1929_54/321.htm', what: 'GM part numbers for 1951-54 1/2-ton brake shoe units' },
 ];
 
 export const PLATE = {
   title: 'Rear wheel brake and axle end, driver side',
   vehicle: '1951 Chevrolet 3100 pickup (1/2-ton)',
-  sub: '1951 Chevrolet 3100 ½-ton · Bendix duo-servo drum · 11 in drum, 2 in shoes · C-clip axle',
-  plate: 'Plate 5-2', section: 'Brakes', drawnTo: '11 in drum, 2 in shoe',
+  sub: '1951 Chevrolet 3100 ½-ton · Bendix duo-servo drum · 11 in drum, 1-3/4 in shoes · C-washer axle',
+  plate: 'Plate 5-2', section: 'Brakes', drawnTo: '11 in drum, 1-3/4 in shoe',
   status: 'draft',
   facts: [
     ['Brake type', 'Bendix duo-servo, self-energizing drum (same family as the front)', 'sourced', ['s1', 's6']],
-    ['Drum / shoe size', '11 in drum, 2 in wide shoes. The drum is the same part front and rear.', 'sourced', ['s2', 's3']],
+    ['Drum / shoe size', '11 in drum. Factory rear shoes are 1-3/4 in wide (fronts are 2 in). Replacement drums for 1951-70 take either width.', 'sourced', ['s7', 's3']],
     ['Wheel bolt pattern', '6 on 5.5 in', 'sourced', ['s3']],
     ['Parking brake', 'Cable to the rear shoes, attached at the secondary shoe; cable bracket on the backing plate', 'sourced', ['s5']],
-    ['Axle shaft retention', 'C-clip at the differential end. The axle pushes in to free the clip, then slides out.', 'sourced', ['s4']],
+    ['Axle shaft retention', 'C washer at the differential end. Pull the pinion shaft and spacer, push the axle in, lift out the C washer, then slide the axle out.', 'sourced', ['s8', 's4']],
+    ['Axle shaft spacer fit', 'Free fit to .014 in max between the axle ends and the spacer. Spacers come in three widths: 1.147-1.150, 1.156-1.159, 1.166-1.169 in.', 'sourced', ['s8']],
     ['Backing plate', 'Riveted to the axle housing flange at the factory', 'sourced', ['s4']],
-    ['Axle bearing type', 'Not sourced yet. Drawn as a roller bearing pressed into the housing; confirm against Section 4.', 'missing', ['s7']],
-    ['Torques and clearances', 'Not transcribed yet. Use the factory tables in Sections 4 and 5.', 'missing', ['s7']],
+    ['Axle bearing type', 'Sealed, permanently lubricated Hyatt roller bearing pressed into the outer end of the axle tube, with a leather oil seal outboard. Pull with a bearing puller (GM J-1436).', 'sourced', ['s8']],
+    ['Brake anchor nut', '60-80 ft-lb, after centering the shoes', 'sourced', ['s9']],
+    ['Shoe clearance', 'Major adjustment: back the star off 10 notches, check .010 in at toe and heel of the secondary shoe. Minor adjustment: light drag, then back off 14 notches.', 'sourced', ['s9']],
+    ['Parking brake adjustment', 'Pedal pull rod clevis: 1/8 in clearance between cross shaft and frame cross member. Release rod handle: at least 1/2 in from its bracket.', 'sourced', ['s9']],
+    ['Drum limits', 'Rebore past .010 in over standard to .060 in over and fit .030 in oversize facings. Never more than .060 in over. Runout .005 in max.', 'sourced', ['s10']],
+    ['Rear axle oil', '4-1/2 pints SAE 90 multi-purpose gear lubricant', 'sourced', ['s8']],
+    ['GM part numbers', 'Rear wheel cylinder 5453819 (1 in bore, cast 5453820), two per truck. Rear shoe set 3698709 (.030 in oversize facing: 3697783).', 'sourced', ['s11', 's12']],
   ],
   job: { where: 'Driveway job', level: 'Moderate (brakes) · Involved (axle shaft)', time: 'Not estimated yet',
     tools: ['Floor jack and two jack stands', 'Wheel chocks', 'Lug wrench', 'Brake spring tool', 'Hold-down spring tool or pliers', 'Flare-nut (line) wrench', 'Drain pan and new gear oil', 'Gasket scraper', 'Slide-hammer axle bearing puller', 'Seal and bearing drivers', 'Brake cleaner, rags'],
     safety: ['Chock the front wheels and support the axle on jack stands. The parking brake will not hold once the rear brakes are apart.', 'Brake dust: wet-clean it, never blow it out with compressed air or dry-brush it.', 'Keep gear oil and grease off the linings. A leaking axle seal ruins rear shoes.', 'Work one side at a time so the other side shows how the springs and parking strut go back.', 'With the pinion shaft out, do not turn the axle or the differential gears can fall out of mesh.'] },
-  drawingNote: 'Drawing: drum and shoe sizes follow the sourced 11 in drum and 2 in shoe width; every other dimension is in proportion, not measured. The axle shaft is drawn shortened (break at the inner end). Status: draft until checked against the factory manual and a real \'51 axle.',
-  partNote: 'Name and position follow the Bendix duo-servo layout with a cable-operated parking lever. Part numbers not listed until sourced from a factory parts catalog.',
+  drawingNote: 'Drawing: drum and shoe sizes follow the factory 11 in drum and 1-3/4 in rear shoe width; every other dimension is in proportion, not measured. The axle shaft is drawn shortened (break at the inner end). Specs are from the factory shop manual and parts catalog; the drawing is still draft until checked against a real \'51 axle.',
+  partNote: 'Name and position follow the Bendix duo-servo layout with a cable-operated parking lever. GM part numbers for the wheel cylinder and shoes are in the specs, from the 1929-54 Master Parts Catalog. Old GM numbers are for identification; buy by year and size today.',
 };
 
 /* ---------- part data. key: callout number in disassembly order ---------- */
 export const PARTS = [
-  { id: 'drum', name: 'Brake drum, 11 in', qty: 1, cls: 'iron', step: 1, ex: [0, 0, 34], what: 'Slides over the axle flange studs and turns with the wheel. The shoes press outward on its inside face.', check: 'Measure the inside diameter against the limit cast or stamped on the drum. Look for scoring, hard spots, cracks and gear-oil glaze.' },
+  { id: 'drum', name: 'Brake drum, 11 in', qty: 1, cls: 'iron', step: 1, ex: [0, 0, 34], what: 'Slides over the axle flange studs and turns with the wheel. The shoes press outward on its inside face.', check: 'Held on by two stamped (zipon) nuts on the hub bolts. Rebore limit is .060 in over standard; runout .005 in max. Look for scoring, hard spots, cracks and gear-oil glaze.' },
   { id: 'rsprS', name: 'Shoe return spring, secondary (rear) shoe', qty: 1, cls: 'spring', step: 2, ex: [2.6, 3.6, 16], what: 'Pulls the rear shoe back onto the anchor pin when you let off the pedal.', check: 'Replace springs that are stretched, heat-discolored or have open coils.' },
   { id: 'rsprP', name: 'Shoe return spring, primary (front) shoe', qty: 1, cls: 'spring', step: 2, ex: [-2.6, 3.6, 16], what: 'Pulls the front shoe back onto the anchor pin.', check: 'Note which hole each spring hooks into before removing.' },
   { id: 'guide', name: 'Shoe guide plate', qty: 1, cls: 'steel', step: 2, ex: [0, 2.4, 14.5], what: 'Keeps the upper shoe ends square to the anchor pin.', check: 'Must sit flat; a bent plate lets shoes cock.' },
@@ -63,11 +74,11 @@ export const PARTS = [
   { id: 'wccup', name: 'Wheel cylinder cup', qty: 2, cls: 'rubber', step: 6, rideStep: 5, ex: [0, 5.6, 5], what: 'Rubber seal that holds pressure behind each piston.', check: 'Always replace when rebuilding. Hone or replace a pitted bore.' },
   { id: 'wcspr', name: 'Wheel cylinder spring', qty: 1, cls: 'spring', step: 6, rideStep: 5, ex: [0, 5.6, 5], what: 'Keeps the cups seated against the pistons.', check: 'Comes in most rebuild kits.' },
   { id: 'bleed', name: 'Bleeder screw', qty: 1, cls: 'steel', step: 6, rideStep: 5, ex: [0, 5.6, 5], what: 'Opened to bleed air from the system after any repair.', check: 'Soak with penetrant first; they snap easily.' },
-  { id: 'cclip', name: 'Axle shaft C-clip', qty: 1, cls: 'steel', step: 7, ex: [0, -14, 12.5], what: 'Sits in a groove on the inner end of the axle inside the differential and keeps the shaft from sliding out.', check: 'Reachable only with the differential cover and pinion shaft out. Replace if bent or worn.' },
+  { id: 'cclip', name: 'Axle shaft C washer', qty: 1, cls: 'steel', step: 7, ex: [0, -14, 12.5], what: 'Sits in a groove on the inner end of the axle inside the differential and keeps the shaft from sliding out.', check: 'Reachable only with the differential cover, pinion shaft and axle spacer out. Spacer fit is free to .014 in. Replace if bent or worn.' },
   { id: 'axle', name: 'Axle shaft with flange and wheel studs', qty: 1, cls: 'steel', step: 7, ex: [0, -14, 16], what: 'Drives the wheel. The flange carries the six studs (6 on 5.5 in) and the drum.', check: 'Check the bearing and seal surface for pitting or a groove; check studs and splines.' },
-  { id: 'seal', name: 'Axle shaft oil seal', qty: 1, cls: 'rubber', step: 8, ex: [0, 0, 22], what: 'Keeps gear oil in the housing and off the brake linings.', check: 'Always replace once removed.' },
-  { id: 'abrg', name: 'Axle shaft bearing', qty: 1, cls: 'steel', step: 8, ex: [0, 0, 25.5], what: 'Supports the outer end of the shaft in the housing. Type drawn here is not confirmed yet.', check: 'Pull with a slide-hammer puller. Replace with the seal if rough or if the shaft surface is worn.' },
-  { id: 'anchor', name: 'Anchor pin', qty: 1, cls: 'steel', step: 9, ex: [0, 0, 3.2], what: 'Fixed post the shoes bear against when braking.', check: 'Check it is tight and not grooved.' },
+  { id: 'seal', name: 'Axle shaft oil seal', qty: 1, cls: 'rubber', step: 8, ex: [0, 0, 22], what: 'Leather seal that keeps gear oil in the housing and off the brake linings.', check: 'Always replace once removed. Dress out the old stake marks, coat the seal OD lightly with sealer (none on the leather lip), then stake it in place.' },
+  { id: 'abrg', name: 'Axle shaft bearing', qty: 1, cls: 'steel', step: 8, ex: [0, 0, 25.5], what: 'Sealed Hyatt roller bearing pressed into the outer end of the axle tube. Permanently lubricated at the factory.', check: 'Pull with a slide-hammer bearing puller. Replace with the seal if rough or if the shaft surface is worn.' },
+  { id: 'anchor', name: 'Anchor pin', qty: 1, cls: 'steel', step: 9, ex: [0, 0, 3.2], what: 'Fixed post the shoes bear against when braking.', check: 'Check it is not grooved. Loosen the nut only enough to let it shift when centering the shoes, then torque to 60-80 ft-lb.' },
   { id: 'bplate', name: 'Backing plate', qty: 1, cls: 'iron', step: 9, ex: [0, 0, 3.2], what: 'Mounts the brake to the axle housing flange. Riveted at the factory.', check: 'Only remove to replace it: grind the rivet heads from behind and punch them out. Builders refit with grade 8 bolts.' },
 ];
 PARTS.forEach((p, i) => p.no = i + 1);
@@ -136,12 +147,12 @@ export function build(mats) {
   for (const sx of [-1, 1]) { const l = cylX(.12, 0, 1.0, m.steel, 12); l.position.set(sx * 1.9, 3.55, .95); l.rotation.z = Math.PI / 2 + sx * .18; add('links', l); }
   for (const sx of [-1, 1]) { const b = grp(cylZ(.18, -.5, .25, m.steel, 16), (() => { const h = mesh(hexGeo(.5, .3), m.steel); h.rotation.x = Math.PI / 2; h.position.z = -.6; return h; })()); b.position.set(sx * .55, 3.35, 0); add('wcbolt', b); }
 
-  /* shoes: web + table + bonded lining (2 in wide). secondary on +x (rear), primary on -x (front) */
+  /* shoes: web + table + bonded lining (1-3/4 in wide, factory). secondary on +x (rear), primary on -x (front) */
   const shoe = (id, a0, a1, l0, l1) => {
     const g = new THREE.Group();
-    const web = mesh(sector(4.2, 5.24, a0 * D, a1 * D, .2), m.steel); web.position.z = 1.05; g.add(web);
-    g.add(mesh(shell(5.24, 5.33, a0 * D, a1 * D, .05, 2.05), m.steel));
-    g.add(mesh(shell(5.33, 5.49, l0 * D, l1 * D, .08, 2.02), m.lining));
+    const web = mesh(sector(4.2, 5.24, a0 * D, a1 * D, .2), m.steel); web.position.z = .93; g.add(web);
+    g.add(mesh(shell(5.24, 5.33, a0 * D, a1 * D, .05, 1.80), m.steel));
+    g.add(mesh(shell(5.33, 5.49, l0 * D, l1 * D, .08, 1.77), m.lining));
     add(id, g);
   };
   shoe('shoeS', -72, 84, -66, 74);
