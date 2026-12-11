@@ -8,7 +8,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { V, IN, materials, studioEnv, blobTex, TEX } from './core.js';
 import { buildTruck, DIM } from './truck.js';
-import { PLATE_LIST } from './plates.js';
+import { PLATE_LIST, VEHICLE, fitsVehicle, fitLabel } from './plates.js';
 let DEF, PARTS = [], STEPS = [{ t: '' }], PLATE, SOURCES = [];
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -87,7 +87,7 @@ const SYS = [
   ['frame', 'Frame', 'Ladder frame with rear kick-up'],
   ['body', 'Body', 'Cab, hood, fenders, step-side bed'],
 ];
-const platesFor = sys => PLATE_LIST.filter(p => p.sys === sys);
+const platesFor = sys => PLATE_LIST.filter(p => p.sys === sys && fitsVehicle(p));
 function setXray(on) {
   VH.xray = on; $('#vXray').setAttribute('aria-pressed', on); applyVehicleMats();
 }
@@ -382,11 +382,17 @@ function renderPlateUI() {
       <div class="job"><h4>Job requirements</h4><dl><dt>Where</dt><dd>${PLATE.job.where}</dd><dt>Difficulty</dt><dd>${PLATE.job.level}</dd><dt>Tools</dt><dd>${PLATE.job.tools.map(esc).join(', ')}</dd></dl>
       <h4>Before you start</h4><ul>${PLATE.job.safety.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <p class="note">${esc(PLATE.drawingNote)}</p>
+      ${fitsHtml(src)}
       <h4 class="srcH">Sources</h4><ol class="sources">${SOURCES.map(x => `<li><a href="${x.u}" target="_blank" rel="noopener">${esc(x.t)}</a><small>${esc(x.what)}</small></li>`).join('')}</ol>`;
   }
   $('#mPanel').innerHTML = h;
   $('#mMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === PL.mode));
   $('#mLabels').setAttribute('aria-pressed', PL.labels);
+}
+function fitsHtml(src) {
+  const e = PLATE_LIST.find(x => x.id === PL.id);
+  if (!e || !e.fits) return '';
+  return `<h4 class="srcH">Fits</h4><table class="facts"><tbody>${e.fits.map(f => `<tr><th>${esc(fitLabel(f))}</th><td><div class="src"><span class="chip ${f.st}">${f.st === 'sourced' ? 'Sourced' : 'Draft'}</span> ${f.src.map(src).join(' · ')}</div></td></tr>`).join('')}</tbody></table>`;
 }
 function setStep(s) { PL.step = Math.max(0, Math.min(STEPS.length - 1, s)); applyStep(false); }
 
@@ -427,7 +433,11 @@ document.addEventListener('keydown', e => {
   if (route === 'manual' && !e.target.matches('input,select,textarea')) { if (e.key === 'ArrowRight') setStep(PL.step + 1); if (e.key === 'ArrowLeft') setStep(PL.step - 1); }
 });
 $('#mStep').addEventListener('input', e => setStep(+e.target.value));
-$('#mPick').innerHTML = PLATE_LIST.map(p => `<option value="${p.id}">${esc(p.plate)} · ${esc(p.label)}</option>`).join('');
+{
+  const opt = p => `<option value="${p.id}">${esc(p.plate)} · ${esc(p.label)}</option>`;
+  const mine = PLATE_LIST.filter(p => fitsVehicle(p)), other = PLATE_LIST.filter(p => !fitsVehicle(p));
+  $('#mPick').innerHTML = `<optgroup label="${esc(VEHICLE.label)}">${mine.map(opt).join('')}</optgroup>` + (other.length ? `<optgroup label="Other vehicles">${other.map(opt).join('')}</optgroup>` : '');
+}
 $('#mPick').addEventListener('change', e => { location.hash = 'manual-' + e.target.value; });
 
 go();
