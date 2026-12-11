@@ -22,7 +22,7 @@ export const SOURCES = [
 export const PLATE = {
   title: 'Chrysler/Dodge front drum brake, driver side',
   vehicle: 'Dodge B, C and E-body cars with 11 in front drums, mid 1960s to early 1970s',
-  sub: 'Dodge Coronet, Charger, Super Bee, Challenger, Polara · duo-servo, cable self-adjuster · 11 × 3 in shoes',
+  sub: 'Dodge Coronet, Charger, Super Bee, Challenger · duo-servo, cable self-adjuster · 11 × 3 in shoes',
   plate: 'Plate 5-5', section: 'Brakes', drawnTo: '11 × 3 in drum/shoe',
   status: 'draft',
   drawingNote: 'Drawing: drum diameter and shoe width are drawn to the sourced 11 × 3 in figures. Every other dimension, the stud count and the spring layout are in proportion, not measured. Status: draft until checked against a Chrysler service manual and a real car.',
