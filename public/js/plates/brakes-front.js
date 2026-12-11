@@ -3,7 +3,7 @@
    Sourced: Bendix duo-servo (self-energizing) drums from 1951 on 1/2-tons; 11 x 2 in front shoes; 6 on 5.5 in bolt circle;
    factory ball-type front wheel bearings. Everything else is drawn in proportion to those sizes and is marked draft. */
 import * as THREE from 'three';
-import { V, lathe, coil, tubeMesh, hexGeo, mesh, grp, rrect } from './core.js';
+import { V, lathe, coil, tubeMesh, hexGeo, mesh, grp, rrect } from '../core.js';
 
 export const SOURCES = [
   { id: 's1', t: 'Old Chevy Trucks: brake system changes', u: 'https://oldchevytrucks.com/blog/2010/02/brake-system-changes', what: 'Huck brakes on 1/2-tons through 1950; Bendix system from 1951, single adjuster per backing plate' },
@@ -17,8 +17,11 @@ export const SOURCES = [
 export const PLATE = {
   title: 'Front wheel brake, driver side',
   vehicle: '1951 Chevrolet 3100 pickup (1/2-ton)',
-  plate: 'Plate 5-1',
+  sub: '1951 Chevrolet 3100 ½-ton · Bendix duo-servo drum · 11 × 2 in shoes',
+  plate: 'Plate 5-1', section: 'Brakes', drawnTo: '11 × 2 in drum/shoe',
   status: 'draft',
+  drawingNote: "Drawing: drum and shoe sizes are drawn to the sourced 11 × 2 in figures; every other dimension is in proportion, not measured. Status of the plate: draft until checked against the factory manual and a real '51 hub.",
+  partNote: 'Name and position follow the Bendix duo-servo layout. Part numbers not listed until sourced from a factory parts catalog.',
   facts: [
     ['Brake type', 'Bendix duo-servo, self-energizing drum', 'sourced', ['s1', 's5']],
     ['Drum / shoe size', '11 in drum, 11 × 2 in shoes', 'sourced', ['s2', 's3']],
@@ -56,15 +59,14 @@ export const PARTS = [
   { id: 'links', name: 'Wheel cylinder links', qty: 2, cls: 'steel', step: 8, ex: [0, 3.2, 6.5], what: 'Short pushrods from the cylinder pistons to the shoe webs.', check: 'Make sure each seats in its boot and shoe notch.' },
   { id: 'wcyl', name: 'Wheel cylinder', qty: 1, cls: 'iron', step: 9, ex: [0, 3.4, 4.2], what: 'Fluid pressure pushes its two pistons out, which push the shoes into the drum.', check: 'Peel back a boot: any fluid behind it means rebuild or replace.' },
   { id: 'wcbolt', name: 'Wheel cylinder bolts', qty: 2, cls: 'steel', step: 9, ex: [0, 0, -4.5], what: 'Hold the cylinder to the backing plate from behind.', check: 'Use a flare-nut wrench on the brake line first and cap it.' },
-  { id: 'wcboot', name: 'Wheel cylinder boot', qty: 2, cls: 'rubber', step: 10, sub: 1, ex: [0, 3.4, 4.2], what: 'Dust boot over each end of the cylinder.', check: 'Part of a rebuild kit.' },
-  { id: 'wcpist', name: 'Wheel cylinder piston', qty: 2, cls: 'steel', step: 10, sub: 1, ex: [0, 3.4, 4.2], what: 'Pushed outward by fluid pressure.', check: 'Pitting or corrosion means replace.' },
-  { id: 'wccup', name: 'Wheel cylinder cup', qty: 2, cls: 'rubber', step: 10, sub: 1, ex: [0, 3.4, 4.2], what: 'Rubber seal that holds pressure behind each piston.', check: 'Always replace when rebuilding. Hone or replace a pitted bore.' },
-  { id: 'wcspr', name: 'Wheel cylinder spring', qty: 1, cls: 'spring', step: 10, sub: 1, ex: [0, 3.4, 4.2], what: 'Keeps the cups seated against the pistons.', check: 'Comes in most rebuild kits.' },
-  { id: 'bleed', name: 'Bleeder screw', qty: 1, cls: 'steel', step: 10, sub: 1, ex: [0, 3.4, 4.2], what: 'Opened to bleed air from the system after any repair.', check: 'Soak with penetrant first; they snap easily.' },
+  { id: 'wcboot', name: 'Wheel cylinder boot', qty: 2, cls: 'rubber', step: 10, rideStep: 9, ex: [0, 3.4, 4.2], what: 'Dust boot over each end of the cylinder.', check: 'Part of a rebuild kit.' },
+  { id: 'wcpist', name: 'Wheel cylinder piston', qty: 2, cls: 'steel', step: 10, rideStep: 9, ex: [0, 3.4, 4.2], what: 'Pushed outward by fluid pressure.', check: 'Pitting or corrosion means replace.' },
+  { id: 'wccup', name: 'Wheel cylinder cup', qty: 2, cls: 'rubber', step: 10, rideStep: 9, ex: [0, 3.4, 4.2], what: 'Rubber seal that holds pressure behind each piston.', check: 'Always replace when rebuilding. Hone or replace a pitted bore.' },
+  { id: 'wcspr', name: 'Wheel cylinder spring', qty: 1, cls: 'spring', step: 10, rideStep: 9, ex: [0, 3.4, 4.2], what: 'Keeps the cups seated against the pistons.', check: 'Comes in most rebuild kits.' },
+  { id: 'bleed', name: 'Bleeder screw', qty: 1, cls: 'steel', step: 10, rideStep: 9, ex: [0, 3.4, 4.2], what: 'Opened to bleed air from the system after any repair.', check: 'Soak with penetrant first; they snap easily.' },
   { id: 'anchor', name: 'Anchor pin', qty: 1, cls: 'steel', step: 11, ex: [0, 0, -7], what: 'Fixed post the shoes bear against when braking.', check: 'Check it is tight and not grooved.' },
   { id: 'bplate', name: 'Backing plate', qty: 1, cls: 'iron', step: 11, ex: [0, 0, -7], what: 'Mounts the whole brake to the steering knuckle.', check: 'Only remove to replace it. Check the shoe ledges for grooves and file them smooth.' },
 ];
-PARTS.forEach((p, i) => p.no = i + 1);
 
 export const STEPS = [
   { t: 'Assembled', d: 'Front wheel brake as it sits on the spindle with the wheel removed. Raise the truck, set it on jack stands, and pull the wheel first.' },
@@ -205,3 +207,15 @@ export function buildBrake(mats) {
 
   return { G, ctx };
 }
+
+const SUBX = { wcboot: 2.6, wcpist: 1.6, wccup: .9 };
+export default {
+  PLATE, PARTS, STEPS, SOURCES, build: buildBrake,
+  view: { center: [0, 1.5, 15], dir: [1, .55, .72] },
+  mainAxis: [[0, 0, 0], [0, 0, 40]],
+  showAt0: ['drum', 'hub', 'cap', 'bplate'],
+  axes: [{ a: [0, 0, -11], b: [0, 0, 46] }, { a: [-5, 3.45, .95], b: [5, 3.45, .95], from: 10, follow: 'wcyl' }],
+  // wheel cylinder rebuild: boots, pistons and cups slide out both ends, spring drops, bleeder lifts
+  kid: (id, home, s) => s >= 10 && SUBX[id] ? [Math.sign(home.x) * SUBX[id], 0, 0] : null,
+  extra: (id, s) => s >= 10 ? (id === 'wcspr' ? [0, -2.2, 0] : id === 'bleed' ? [0, 2, 0] : null) : null,
+};

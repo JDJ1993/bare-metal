@@ -34,3 +34,16 @@ Cloudflare Workers builds from `main` and runs `npx wrangler deploy`, which read
 ## Notes
 
 Not affiliated with or endorsed by Ford, General Motors or Stellantis (Mopar). Vehicle names are used for identification only.
+
+## Adding a shop-manual plate
+
+Each plate is one module, `public/js/plates/<id>.js`, plus one line in `public/js/plates.js`. Copy `plates/brakes-front.js` as the reference. Its default export:
+
+- `PLATE`: title, sub, plate number, section, status, drawnTo, drawingNote, partNote, `facts` (each with a status of sourced, draft or missing, plus source ids), `job` (where, level, tools, safety)
+- `PARTS`: in teardown order. Each has `id`, `name`, `qty`, `cls` (iron, steel, rubber, lining, spring, chrome or dark), `step`, `ex` (exploded offset in inches), `what` and `check`. Optional: `path` for intermediate offsets, and `rideStep` for sub-parts that ride with a parent.
+- `STEPS`: step 0 is "Assembled".
+- `SOURCES`: `{id, t, u, what}`.
+- `build(mats)`: returns `{G: {partId: Group}, ctx}`. Geometry is in inches. `ctx` holds context drawn ghosted.
+- `view {center, dir}`, `mainAxis`, `showAt0`, `axes` (`[{a, b, from, follow}]`), and optional `kid()` and `extra()` for sub-explodes.
+
+Never invent specs, torques or part numbers: mark them `missing` until sourced.
