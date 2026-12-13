@@ -16,6 +16,7 @@ const SOURCES = [
   { id: 's8', t: 'Stovebolt forum: outside differences of the 216 vs the 235', u: 'https://www.stovebolt.com/ubbthreads/ubbthreads.php/topics/79046/outside-difference-of-216-vs-235', what: 'Tall side cover on early 216/235s, short on later 235s; valve cover on two acorn nuts (early) vs four bolts (later); 216 balancer has crank-handle teeth (owners)' },
   { id: 's9', t: 'Chevs of the 40s: rocker assembly, 216', u: 'https://www.chevsofthe40s.com/detail/11512/Chevrolet_Chevrolet_Rocker_Assembly_216ci.html', what: 'Rocker arms sold as a shaft assembly for the 216' },
   { id: 's10', t: '1942-47 Chevrolet Shop Manual, Section 6 Engine, p. 6-24 (valve train)', u: 'https://chevy.oldcarmanualproject.com/1942_47shop/4247csm624.htm', what: 'Hollow rocker shafts drilled for oil; rockers, springs and shaft supports held by hairpin springs; solid steel pushrods with forged ends; two-piece valve lifters' },
+  { id: 's11', t: '1948-51 Chevrolet Truck Shop Manual, pp. 6-47 and 6-48 (engine specifications and torques)', u: 'https://chevy.oldcarmanualproject.com/1948_51truckshop/51ctsm0647.htm', what: 'Factory 1948-51 truck 216 and 235 specifications, clearances and torque wrench table' },
 ];
 
 const PLATE = {
@@ -38,7 +39,13 @@ const PLATE = {
     ['Lifters', 'Hydraulic with Powerglide from 1950; solid with the manual 3-speed in 1953; all car 235s hydraulic from 1956; some trucks kept solid lifters through 1962', 'sourced', ['s1']],
     ['Oil pump', 'Inside the crankcase on a bracket, held by a tapered setscrew, driven by the distributor shaft', 'sourced', ['s7']],
     ['1951 ½-ton', '216, 92 hp', 'sourced', ['s2']],
-    ['Torques and clearances', 'Not transcribed yet. Use the factory specifications for the year and engine.', 'missing', []],
+    ['Torques, 1948-51 trucks', 'Head bolts 70-80 ft-lb. Rocker shaft supports 25-30. Rod nuts 40-50 and main cap bolts 100-110 (oiled threads). Flywheel 50-65. Clutch housing 45-55. Manifold center clamps 15-20, end clamps 25-30. Oil pan flange 6-7.5, pan corner bolts 12.5-15. Timing cover, pushrod cover and oil distributor cover 6-7.5. Water pump 25-30. Fuel pump 15-20. Spark plugs 20-25 (1949-51).', 'sourced', ['s11']],
+    ['Bearing clearances, 1948-51 trucks', 'Mains: selective fit, undersizes .002/.010/.020/.030. Crank end play .003-.009 in, thrust on rear intermediate. Rods: babbitt, selective fit; rod to crankpin clearance checked at the upper half of the bearing .004-.012 in; rod journal 2.311-2.312 in. Cam bearings .002-.004 in, cam end play .001-.005 in.', 'sourced', ['s11']],
+    ['Pistons and rings, 1948-51 trucks', 'Skirt clearance: .0015 in feeler passes, .003 in holds. Ring gap .005-.015 in. Compression ring groove clearance .0015-.003 in, oil ring .002-.0035 in. Pin .8645-.8650 in, thumb push fit.', 'sourced', ['s11']],
+    ['Valves, 1948-51 trucks', 'Lash (hot): intake .006-.008 in, exhaust .013-.015 in (heavy duty .010/.020). Intake seat 30°; exhaust seat 45° (1950-51). Stem to guide: intake .001-.003, exhaust .002-.004 in. Spring free length 2-1/8 in, 124-140 lb at 1-1/2 in.', 'sourced', ['s11']],
+    ['Tune-up, 1948-51 trucks', 'Firing order 1-5-3-6-2-4. Points .018 in (new .022). Plugs AC 44-5 Com., gap .035 in (1949-51). Idle 450-500 rpm; vacuum 17-21 in. Oil pressure 14 lb at 2000 rpm. Compression 6.6:1 (216), 6.7:1 (235).', 'sourced', ['s11']],
+    ['Timing gears', 'Backlash .003-.005 in with the 216 Bakelite-and-fabric cam gear (.004-.006 aluminum, 235). Crank gear 27 teeth, cam gear 54.', 'sourced', ['s11']],
+    ['Other years', 'Values above are for 1948-51 trucks. Check the factory manual for your year before using them on a later 235.', 'sourced', ['s11']],
   ],
   job: ENGINE_JOB,
 };

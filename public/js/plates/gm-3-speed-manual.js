@@ -14,6 +14,7 @@ const SOURCES = [
   { id: 's4', t: 'Curbside Classic: the last three-speeds without a synchronized first gear', u: 'https://curbsideclassic.com/automotive-histories/transmission-history-the-last-three-speed-manuals-with-non-synchronized-first-gear-grinding-gears-until-1976', what: 'Chevrolet "Synchro-Mesh" three-speeds had no first-gear synchronizer; GM light trucks got a synchronized first around 1968' },
   { id: 's5', t: '1948-51 Chevrolet Truck Shop Manual, Section 7 index', u: 'https://chevy.oldcarmanualproject.com/1948_51truckshop/51ctsm0701.htm', what: 'Steering column gearshift, side cover, rear bearing support and speedometer drive gear, clutch gear bearing, clutch sleeve, synchronizer rings and energizing springs, reverse idler bushings, countergear needle bearings, universal joint ball adjustment (pp. 7-1 to 7-13). Text not transcribed yet.' },
   { id: 's6', t: 'Stovebolt forum: 1950 3100 three-speed rebuild kit', u: 'https://www.stovebolt.com/ubbthreads/ubbthreads.php/topics/1581863/1950-chevy-3100-3-speed-rebuild-kit', what: 'Original synchronizer long out of production; 1949-54 synchro rings still sold; rebuilders may need a core' },
+  { id: 's7', t: '1948-51 Chevrolet Truck Shop Manual, p. 7-13 (transmission specifications and torques)', u: 'https://chevy.oldcarmanualproject.com/1948_51truckshop/51ctsm0713.htm', what: 'Factory 3-speed ratios, bearings, lubricant, mainshaft runout and torques' },
 ];
 
 const PLATE = {
@@ -32,7 +33,11 @@ const PLATE = {
     ['Rear of the case', 'Universal joint inside the torque tube ball; the factory manual covers ball adjustment', 'sourced', ['s3', 's5']],
     ['Bearings', 'Ball bearing on the clutch gear and at the rear; needle bearings in the countergear; bushings in the reverse idler', 'sourced', ['s5']],
     ['Parts today', 'Original synchronizer no longer made; 1949-54 synchro rings are available', 'draft', ['s6']],
-    ['Ratios, torques, lubricant capacity', 'Not transcribed yet. Factory specifications are on p. 7-13.', 'missing', ['s5']],
+    ['Gear ratios (1948-51)', 'First 2.94:1, second 1.68:1, third 1:1, reverse 2.94:1', 'sourced', ['s7']],
+    ['Lubricant (1948-51)', '1-1/2 pints SAE 90. Universal joint bearings are lubricated through the square-head plug in the rear of the case.', 'sourced', ['s7']],
+    ['Torques (1948-51)', 'Clutch gear bearing retainer bolts 10-12 ft-lb; transmission cover bolts 10-12 ft-lb; universal joint retainer bolt 15-20 ft-lb; torque tube ball collar capscrews 8-12 ft-lb', 'sourced', ['s7']],
+    ['Bearings (factory numbers)', 'Clutch gear ND 954388; mainshaft rear ND 954168; mainshaft pilot 14 rollers; countershaft rollers Chevrolet 591211 (1/8 × 3/4 in); reverse idler and transmission rear bushings bronze', 'sourced', ['s7']],
+    ['Mainshaft runout', 'Not over .004 in', 'sourced', ['s7']],
   ],
   job: { where: 'Under the truck to remove (transmission jack helps); bench to overhaul', level: 'Advanced', time: 'Not estimated yet',
     tools: ['Floor jack and four jack stands', 'Transmission jack or jack cradle', 'Socket set and wrenches', 'Brass drift and hammer', 'Snap ring pliers', 'Dummy countershaft (arbor) to keep the needle bearings in place', 'Gear lubricant for refill', 'Gasket scraper'],
