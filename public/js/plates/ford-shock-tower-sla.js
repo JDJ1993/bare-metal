@@ -8,6 +8,8 @@ const SOURCES = [
   { id: 'm1', t: 'CJ Pony Parts: classic Mustang restoration guide, chapter 6 (suspension)', u: 'https://www.cjponyparts.com/resources/classic-mustang-restoration-guide-chapter-6', what: 'Spring and shock attach to the upper arm; shock top in the shock tower under the hood. Upper arm held by two bolts in the engine bay; lower arm by one bolt and tied to the strut rod and sway bar. Removal order, tools, spring compressor. Original ball joints riveted; upper is 3- or 4-bolt by engine' },
   { id: 'm2', t: 'Virginia Classic Mustang: 65-73 spring seat and bushing assembly', u: 'https://virginiaclassicmustang.com/65-73-SPRING-SEAT-AND-BUSHING-ASSEMBLY-P5143.aspx', what: 'Spring seat bolts to the upper control arm and the front coil spring rests on it. Listed for 1964-73 Mustang, 1960-70 Falcon, 1966-71 Fairlane, 1968-71 Torino and others' },
   { id: 'm3', t: 'AutoKrafters: upper arm spring seat, C4DZ-3388', u: 'https://autokrafters.com/high-perf-upper-arm-spring-seat-1960-70-ford-falcon-1970-77-maverick-1966-70-fairlane-1968-71-torino-elastomer-bushing-c4dz-3388hp', what: 'Spring seat that bolts to the upper control arm. Description lists 1966-70 Fairlane, 1960-70 Falcon, 1965-73 Mustang, 1960-71 Ranchero, 1968-71 Torino and others' },
+  { id: 'f66a', t: '1966 Ford Falcon, Fairlane and Mustang Shop Manual, Part 3-6, p. 3-49 (front wheel alignment)', u: 'https://archive.org/details/1966-falcon-shop-manual/page/n97', what: 'Factory 1966 alignment checking and re-setting specs, kingpin angle, turning angles, ball joint play (PDF page 98)' },
+  { id: 'f66b', t: '1966 Ford Falcon, Fairlane and Mustang Shop Manual, p. 3-50 (front suspension torque limits)', u: 'https://archive.org/details/1966-falcon-shop-manual/page/n98', what: 'Factory 1966 front suspension torques, Mustang and Comet/Falcon/Fairlane columns (PDF page 99)' },
 ];
 
 const PLATE = {
@@ -25,7 +27,13 @@ const PLATE = {
     ['Lower arm', 'One pivot bolt; also tied to the strut rod and sway bar', 'sourced', ['m1']],
     ['Ball joints', 'Riveted from the factory; upper is 3- or 4-bolt depending on engine', 'sourced', ['m1']],
     ['Spring rates', 'Vary by engine', 'sourced', ['m1']],
-    ['Torques, alignment specs', 'Not transcribed yet. Need the factory Mustang shop manual table', 'missing', []],
+    ['Alignment, 1966 Mustang', 'Caster: 6-cyl 0° to +2° (set +1°), 8-cyl -1° to +1° (set 0°). Camber -1/4° to +1-1/4° (set +1/2°). Toe-in 1/8 to 3/8 in (set 1/4 in). Max side-to-side difference 1/2°. Kingpin angle 7° (6-cyl), 6-7/8° (8-cyl).', 'sourced', ['f66a']],
+    ['Alignment, 1966 Falcon and Fairlane', 'Caster -1° to +1° (set 0°). Camber -1/2° to +1° (set +1/4°). Toe-in 1/8 to 3/8 in (set 1/4 in). Kingpin angle 7-1/2°.', 'sourced', ['f66a']],
+    ['Ball joint play (1966)', 'Upper: .250 in radial max. Lower: replace if perceptibly loose.', 'sourced', ['f66a']],
+    ['Torques, 1966 Mustang (ft-lb)', 'Upper arm inner shaft to body 55-75. Lower arm to underbody 35-50. Strut to lower arm 55-70; strut to underbody 40-55. Ball joint to spindle 60-90, then to the next cotter slot. Spring seat to upper arm 17-25. Shock upper 10-15; shock to spring seat 12-17. Sway bar bracket 17-25, bar to lower arm 5-11. Backing plate 25-35. Lug nuts 70-115.', 'sourced', ['f66b']],
+    ['Torques, 1966 Falcon and Fairlane (ft-lb)', 'Upper arm shaft to body 75-100. Lower arm to underbody 75-100. Strut to lower arm 55-70; strut to underbody 40-60. Ball joints 60-90. Shock upper 20-28. Sway bar bracket 11-16, bar to lower arm 5-10. Backing plate 30-40.', 'sourced', ['f66b']],
+    ['Wheel bearing adjustment (1966)', 'Torque the adjusting nut to 17-25 ft-lb, fit the nut lock, then back off to the next castellation and fit the cotter pin', 'sourced', ['f66b']],
+    ['Other years', 'Values are from the 1966 manual. Check your year\'s manual for 1965 and 1967-73 cars.', 'sourced', ['f66a']],
   ],
   job: { where: 'Driveway job with a spring compressor', level: 'Advanced',
     time: 'Not estimated yet',

@@ -21,6 +21,8 @@ export const SOURCES = [
   { id: 'f10', t: 'CJ Pony Parts: Brake Shoe Front 10 x 2-1/4 Pair, Mustang 1965-1973 (BS154)', u: 'https://www.cjponyparts.com/brake-shoe-front-10-x-2-1-4-pair-1965-1973/p/BS154/', what: '10 x 2-1/4 in front drum shoes listed for 1964.5-73 Mustang' },
   { id: 'f11', t: 'CJ Pony Parts: Brake Shoe Front 9 x 2-1/4 Set, Mustang 6-Cylinder 1965-1970 (BS243)', u: 'https://www.cjponyparts.com/brake-shoe-front-9-inch-x-2-1-4-inch-set-6-cylinder/p/BS243/', what: 'Product title (search listing): six-cylinder Mustangs used 9 x 2-1/4 in front shoes' },
   { id: 'f12', t: 'CJ Pony Parts: Front Drum Brake Shoe 11 x 2 Set, Bronco 1966-1975 (BS851)', u: 'https://www.cjponyparts.com/front-drum-brake-shoe-11-inch-x-2-inch-set-bronco-1966-1975/p/BS851/', what: 'Product title (search listing): Bronco front drums used 11 x 2 in shoes' },
+  { id: 'f66c', t: '1966 Ford Falcon, Fairlane and Mustang Shop Manual, p. 2-40 (brake checks and adjustments)', u: 'https://archive.org/details/1966-falcon-shop-manual/page/n47', what: 'Factory 1966 Mustang and Fairlane drum sizes, boring limits, runout, wheel cylinder bores, hone limits, lining wear (PDF page 48)' },
+  { id: 'f66d', t: '1966 Ford Falcon, Fairlane and Mustang Shop Manual, p. 2-41 (brake torque limits)', u: 'https://archive.org/details/1966-falcon-shop-manual/page/n48', what: 'Factory 1966 brake torques and front bearing end play (PDF page 49)' },
 ];
 
 export const PLATE = {
@@ -40,7 +42,12 @@ export const PLATE = {
     ['Front wheel bearings', 'Tapered roller, inner and outer, each a cone in a pressed-in cup (inner stamped LM67048)', 'sourced', ['f8', 'f9']],
     ['Other Ford drums', 'Trucks, Bronco, Galaxie and Thunderbird used larger 11 in drums (Bronco: 11 × 2 in front shoes). Not drawn here.', 'sourced', ['f12', 'f7']],
     ['Bolt pattern', 'Not sourced yet. Five studs are drawn.', 'missing', []],
-    ['Torques and clearances', 'Not sourced yet. Wheel bearing adjustment, backing plate and wheel cylinder bolt torques need the Ford shop manual.', 'missing', []],
+    ['Drum limits (1966)', 'Mustang V8 and Fairlane: 10.0 in drum, rebore to 10.060 in max, runout .007 in max. Mustang six: 9.0 in drum, 9.060 in max.', 'sourced', ['f66c']],
+    ['Front shoe width (1966 Fairlane)', 'Passenger cars 2.25 in; station wagon, heavy-duty and 390 cars 2.50 in', 'sourced', ['f66c']],
+    ['Front wheel cylinder (1966)', 'Mustang V8 1.125 in bore (six 1.062). Fairlane 200 and 289 cars 1.125 in. Hone .003 in max; six-cylinder Mustang front cylinders cannot be honed.', 'sourced', ['f66c']],
+    ['Linings (1966)', 'Wear limit .031 in above the rivets; max .008 in gap to the shoe midway between rivets', 'sourced', ['f66c']],
+    ['Wheel bearing adjustment (1966)', 'Torque the spindle nut to 17-25 ft-lb, back off to the next cotter slot. End play .0005-.0065 in at assembly.', 'sourced', ['f66d']],
+    ['Torques (1966, ft-lb)', 'Backing plate (carrier plate) to spindle 25-45. Wheel cylinder to backing plate 5-7 (Mustang, Falcon), 10-20 (Fairlane). Brake hose bolt 10-15. Bleeder screw 50 in-lb max (55 Fairlane). Lug nuts 75-110 (5-lug).', 'sourced', ['f66d']],
     ['Part numbers', 'Not sourced yet beyond the bearing stamping above.', 'missing', []],
   ],
   job: { where: 'Driveway job', level: 'Moderate', time: 'Not estimated yet',
