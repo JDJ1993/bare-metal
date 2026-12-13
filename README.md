@@ -10,7 +10,7 @@ Preview: [bare-metal.jdjadv93.workers.dev](https://bare-metal.jdjadv93.workers.d
 
 ## Tech
 
-- Static site, no build step: `public/index.html` (Vehicle view + Shop manual plates) with ES modules in `public/js/` (`truck.js` vehicle model, `brakes.js` brake plate data and geometry, `core.js` shared helpers, `catalog.js` vehicle catalog, `app.js` UI); the upgrade planner lives in `public/planner.html` and reads the same catalog
+- Static site, no build step: `public/index.html` (Vehicle view + Shop manual plates) with ES modules in `public/js/` (`truck.js` vehicle model, `plates.js` plate registry with one module per plate in `plates/`, `core.js` shared helpers, `catalog.js` vehicle catalog, `app.js` UI); the upgrade planner lives in `public/planner.html` and reads the same catalog
 - All 3D is procedural: no downloaded models or textures, so no asset licenses to track
 - [three.js](https://threejs.org/) 0.160 loaded from jsDelivr via an import map
 - Deployed on Cloudflare Workers (static assets from `public/`, config in `wrangler.jsonc`)

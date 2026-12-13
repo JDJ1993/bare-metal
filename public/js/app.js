@@ -108,7 +108,7 @@ function vehiclePickerHtml() {
     const eqd = equipped(v), rows = Object.entries(s.eq || {}).filter(([, ids]) => ids.length);
     h += `<h4>Factory equipment</h4>`;
     h += rows.length ? `<table class="facts eqt"><tbody>${rows.map(([sys, ids]) => `<tr><th>${esc(SYSNAMES[sys])}</th><td>${ids.length > 1
-      ? `<select class="eqpick" data-sys="${sys}"><option value="">Not sure (${ids.length} offered)</option>${ids.map(id => `<option value="${id}"${eqd[sys] === id ? ' selected' : ''}>${esc(EQ[id].name)}${s.std && s.std[sys] === id ? ' · standard' : ''}</option>`).join('')}</select>`
+      ? `<select class="eqpick" data-sys="${sys}" aria-label="${esc((SYSNAMES && SYSNAMES[sys]) || sys)} fitted"><option value="">Not sure (${ids.length} offered)</option>${ids.map(id => `<option value="${id}"${eqd[sys] === id ? ' selected' : ''}>${esc(EQ[id].name)}${s.std && s.std[sys] === id ? ' · standard' : ''}</option>`).join('')}</select>`
       : `${esc(EQ[ids[0]].name)}${s.std && s.std[sys] === ids[0] ? ' <small>standard</small>' : ''}`}</td></tr>`).join('')}
       ${s.ratios ? `<tr><th>Axle ratio</th><td>${esc(s.ratios)}</td></tr>` : ''}</tbody></table>`
       : `<p class="note">No factory equipment for this sub-model has been sourced yet.</p>`;
@@ -462,7 +462,7 @@ function go() {
   route = h.startsWith('manual') ? 'manual' : h === 'planner' ? 'planner' : 'vehicle';
   $$('.view').forEach(v => v.hidden = v.id !== 'view-' + route);
   $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.r === route ? 'page' : 'false'));
-  if (route === 'manual') { const pid = PLATE_LIST.some(p => p.id === h.slice(7)) ? h.slice(7) : PLATE_LIST[0].id; if (!PL.r) initManual(); loadPlate(pid); $$('.nav a[data-r=manual]').forEach(a => a.href = '#manual-' + pid); }
+  if (route === 'manual') { const pid = PLATE_LIST.some(p => p.id === h.slice(7)) ? h.slice(7) : PL.id || (PLATE_LIST.find(p => fitLevel(p) === 'yes') || PLATE_LIST.find(p => fitLevel(p) === 'some') || PLATE_LIST[0]).id; if (!PL.r) initManual(); loadPlate(pid); $$('.nav a[data-r=manual]').forEach(a => a.href = '#manual-' + pid); }
   if (route === 'vehicle' && !VH.r) initVehicle();
   if (route === 'planner') { const f = $('#planFrame'); if (!f.dataset.tried) { f.dataset.tried = 1; fetch('planner.html', { method: 'HEAD' }).then(r => { if (r.ok) f.src = 'planner.html'; else throw 0; }).catch(() => { f.hidden = true; $('#planNote').hidden = false; }); } }
 }
@@ -496,7 +496,9 @@ function renderPlatePicker() {
   const opt = p => `<option value="${p.id}"${p.id === PL.id ? ' selected' : ''}>${esc(p.plate)} · ${esc(p.label)}</option>`;
   const grp = (label, list) => list.length ? `<optgroup label="${esc(label)}">${list.map(opt).join('')}</optgroup>` : '';
   const lv = p => fitLevel(p);
-  $('#mPick').innerHTML = grp('Fits ' + VEHICLE.label, PLATE_LIST.filter(p => lv(p) === 'yes')) + grp('Fits some versions', PLATE_LIST.filter(p => lv(p) === 'some')) + grp('Other vehicles', PLATE_LIST.filter(p => lv(p) === 'no'));
+  const num = p => { const m = /(\d+)-(\d+)/.exec(p.plate); return m ? +m[1] * 100 + +m[2] : 1e4; };
+  const LIST = [...PLATE_LIST].sort((a, b) => num(a) - num(b));
+  $('#mPick').innerHTML = grp('Fits ' + VEHICLE.label, LIST.filter(p => lv(p) === 'yes')) + grp('Fits some versions', LIST.filter(p => lv(p) === 'some')) + grp('Other vehicles', LIST.filter(p => lv(p) === 'no'));
 }
 function renderVehicleName() { const s = subRecord(VEHICLE); $('#vehName').textContent = VEHICLE.label; $('#vehSub').textContent = s ? 'Sub-model picked' : subsFor(VEHICLE.make, VEHICLE.model, VEHICLE.year).length ? 'Pick a sub-model' : 'Model level'; }
 renderPlatePicker(); renderVehicleName();
