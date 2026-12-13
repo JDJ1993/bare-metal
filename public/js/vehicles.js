@@ -5,11 +5,11 @@
    type. Paint colors are just period-style colors, not factory paint codes. */
 import { EQ, equipped, eqIs } from './catalog.js';
 
-const C = { green: '#3f5e4b', red: '#7d1d1a', blue: '#2c4a6b', cream: '#d9cfb4', black: '#121314', teal: '#2f6f6c', yellow: '#c99a1e', orange: '#b5541c', silver: '#9aa1a6', maroon: '#4e1a22', aqua: '#7fb3ad', copper: '#8a4a2a', lime: '#7a8f2a', white: '#e8e6df', plum: '#4b2a52', gold: '#a88a48', brown: '#4a3426' };
+const C = { seafoam: '#6a9484', green: '#3f5e4b', red: '#7d1d1a', blue: '#2c4a6b', cream: '#d9cfb4', black: '#121314', teal: '#2f6f6c', yellow: '#c99a1e', orange: '#b5541c', silver: '#9aa1a6', maroon: '#4e1a22', aqua: '#7fb3ad', copper: '#8a4a2a', lime: '#7a8f2a', white: '#e8e6df', plum: '#4b2a52', gold: '#a88a48', brown: '#4a3426' };
 
 /* model line -> (year) => spec. arch: step50 | pickup | utility | round50 | full | mid | pony | sports | ute */
 const MAP = {
-  'Chevrolet|3100 pickup · Advance Design': () => ({ arch: 'step50', color: C.green, engine: 'i6' }),
+  'Chevrolet|3100 pickup · Advance Design': () => ({ arch: 'step50', color: C.seafoam, engine: 'i6' }),
   'Chevrolet|3100 pickup · Task Force': () => ({ arch: 'pickup', round: true, wb: 2.92, color: C.aqua, engine: 'i6', fs: 'beam', rs: 'leaf' }),
   'Chevrolet|C10 pickup': y => y <= 1966 ? { arch: 'pickup', wb: 2.92, color: C.cream, engine: 'i6', fs: y <= 1962 ? 'torsion' : 'sla', rs: 'coil', quad: y <= 1962, belt: 1.12, roof: 1.74 }
     : y <= 1972 ? { arch: 'pickup', wb: 2.92, color: C.orange, engine: 'v8', fs: 'sla', rs: 'coil', strip: true, tankCab: true, belt: 1.1, roof: 1.72 }

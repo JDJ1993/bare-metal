@@ -172,6 +172,8 @@ export function materials() {
     copper: new THREE.MeshStandardMaterial({ color: '#9c5a35', metalness: .9, roughness: .4 }),
     radiator: new THREE.MeshStandardMaterial({ map: TEX.radiator(), metalness: .6, roughness: .6 }),
     wood: new THREE.MeshStandardMaterial({ map: TEX.wood(), roughness: .72, metalness: 0 }),
+    seat: new THREE.MeshPhysicalMaterial({ color: '#6b3a20', roughness: .5, clearcoat: .35, clearcoatRoughness: .45, bumpMap: fine, bumpScale: .3 }),
+    amber: new THREE.MeshPhysicalMaterial({ color: '#e08a12', roughness: .12, clearcoat: 1, emissive: '#4a2500', transparent: true, opacity: .92 }),
     vinyl: new THREE.MeshPhysicalMaterial({ color: '#3a2a22', roughness: .55, clearcoat: .3, clearcoatRoughness: .5, bumpMap: fine, bumpScale: .3 }),
     dash: new THREE.MeshPhysicalMaterial({ color: '#23372c', metalness: .25, roughness: .4, clearcoat: .8 }),
     gauge: new THREE.MeshStandardMaterial({ color: '#efe9d8', roughness: .4 }),
