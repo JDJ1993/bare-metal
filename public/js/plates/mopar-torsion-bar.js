@@ -9,6 +9,9 @@ const SOURCES = [
   { id: 'p2', t: 'For A-Bodies Only: torsion bar adjuster bolts and blocks', u: 'https://www.forabodiesonly.com/mopar/posts/1971226497/printfriendly', what: 'Adjuster bolts and blocks used in the lower control arms. Lists 1970-74 Barracuda and Challenger; 1962-72 B-body Charger, Super Bee, Coronet and others; 1962-76 A-body Dart and others' },
   { id: 'p3', t: 'For A-Bodies Only: correct way to remove and install torsion bars (service manual text quoted)', u: 'https://www.forabodiesonly.com/mopar/goto/post?id=1301255', what: 'Unload the bar by turning the anchor adjusting bolt counterclockwise; remove the lock ring at the rear anchor; slide the bar out the rear; balloon seal; bars stamped R or L; reload by turning the bolt clockwise' },
   { id: 'p4', t: 'Street Muscle: QA1 suspension install on a 1965 Belvedere', u: 'https://www.streetmusclemag.com/?p=10545', what: 'Factory parts: torsion bars, rubber-bushed strut rods, stamped upper and lower arms, camber bolts, ball joints, shocks, tie rod ends. Strut rod comes off by sliding the lower arm back; knuckle and lower ball joint come off the lower arm' },
+  { id: 'v64a', t: '1964 Plymouth-Valiant Service Manual, p. 2-1 (front suspension specifications)', u: 'https://archive.org/details/1964-plymouth-valiant-service-manual/page/n49', what: 'Valiant VV-1 and Plymouth camber, caster, suspension height, toe-in, toe-out on turns' },
+  { id: 'v64b', t: '1964 Plymouth-Valiant Service Manual, p. 2-2 (front suspension torque reference)', u: 'https://archive.org/details/1964-plymouth-valiant-service-manual/page/n50', what: 'Ball joint, knuckle, strut, tie rod, shock, sway bar and K-member torques' },
+  { id: 'v64c', t: '1964 Plymouth-Valiant Service Manual, p. 2-4 (height adjustment)', u: 'https://archive.org/details/1964-plymouth-valiant-service-manual/page/n52', what: 'Height is the difference between the lowest point of the adjusting blade (A) and the lowest point of the steering knuckle arm (B), measured to the floor one side at a time after jouncing' },
 ];
 
 const PLATE = {
@@ -25,7 +28,10 @@ const PLATE = {
     ['Torsion bars', 'Stamped R or L; hex ends; held at the rear anchor by a lock ring and covered by a seal', 'sourced', ['p3']],
     ['Strut rods', 'Rubber-bushed from the factory; locate the lower arm', 'sourced', ['p4']],
     ['Upper arm', 'Stamped steel on camber (cam) bolts', 'sourced', ['p4']],
-    ['Torques, ride height, alignment specs', 'Not transcribed yet. Need the factory service manual table for each body', 'missing', []],
+    ['Alignment (1964 Valiant manual)', 'Camber: left +1/4 to +3/4 deg (+1/2 preferred), right 0 to +1/2 deg (+1/4 preferred). Caster: manual steering 0 to -1 deg, power steering +1/4 to +1-1/4 deg; driver side should be less positive. Toe-in 1/8 in plus or minus 1/32. Toe-out on turns: inner wheel 20 deg when the outer is 17-1/2 (plus or minus 1).', 'sourced', ['v64a']],
+    ['Height (1964 Valiant manual)', 'Measured A (adjusting blade to floor) minus B (knuckle arm to floor), one side at a time after jouncing. Valiant standard 2 in plus or minus 1/8, heavy duty 2-3/8. Full-size Plymouth 1-3/4 standard, 2-1/8 heavy duty. No more than 1/8 in side to side.', 'sourced', ['v64a', 'v64c']],
+    ['Torques, ft-lb (1964 Valiant manual)', 'Upper ball joint into arm 125 minimum. Lower ball joint stud nut 100. Upper ball joint stud nut 55 (Valiant). Knuckle to bracket bolts: upper 55, lower 100 (Valiant). Strut front bushing nut 40; strut to control arm 110. K-member bolts 150. Tie rod stud nuts 40; clamp bolts 15. Idler arm 45 at bracket, 40 at center link. Shocks: upper 25, lower 55. Wheel nuts 55 (Valiant). Sway bar cushion nuts 35, link nuts 100 in-lb.', 'sourced', ['v64b']],
+    ['Other years and bodies', 'Values above are printed for the 1964 Valiant, the A-body that the 1963-66 Dart shares. B and E-bodies and later years have their own tables; the lower arm shaft nut is listed twice on this page (180 and 130), so check your own manual for it.', 'draft', ['v64b']],
   ],
   job: { where: 'Driveway job', level: 'Advanced',
     time: 'Not estimated yet',

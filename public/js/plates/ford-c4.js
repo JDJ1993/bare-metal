@@ -12,6 +12,8 @@ const SOURCES = [
   { id: 's2', t: 'Transtar/Transend 26006 C4 master kit, 1964-69', u: 'https://transend.us/products/transmission/rebuilding-kits/master-kits/26006', what: '4 direct frictions (.078 in) and 5 forward frictions (.061 in); 1964-69 Ford and Mercury application list' },
   { id: 's3', t: 'MustangForums: adjusting bands on a C4', u: 'https://mustangforums.com/forum/classic-mustangs-tech/109036-adjusting-bands-on-c4-print.html', what: 'Intermediate band adjuster on the driver side, low-reverse on the passenger side; 10 ft-lb then back off 1-3/4 turns (1965-81) or 1-1/2 (1964) intermediate, 3 turns low-reverse (forum, not factory)' },
   { id: 's4', t: 'StangNet: 1966 C4 not moving, reverse OK', u: 'https://stangnet.com/mustang-forums/threads/1966-c4-tranny-not-moving-reverse-ok.695613/?amp=1', what: 'Owner teardown: forward clutch pack burnt; intermediate band, low/reverse band, intermediate servo cover, vacuum modulator' },
+  { id: 'f66a', t: '1966 Ford Falcon, Fairlane, Mustang Shop Manual, p. 7-82 (C4 specifications)', u: 'https://archive.org/details/1966-falcon-shop-manual/page/n290', what: 'C4 checks and adjustments: turbine and stator end play, band adjustment, clutch pressure plate to snap ring clearances and snap ring sizes, refill capacity by model, control pressures, selective thrust washers' },
+  { id: 'f66b', t: '1966 Ford Falcon, Fairlane, Mustang Shop Manual, p. 7-84 (C4 torque limits, clutch plates, stall speeds)', u: 'https://archive.org/details/1966-falcon-shop-manual/page/n292', what: 'C4 torque limits (ft-lb and in-lb), clutch plate counts by model, stall speed limits by engine' },
 ];
 
 const PLATE = {
@@ -30,7 +32,14 @@ const PLATE = {
     ['Holding elements', 'Forward clutch, reverse-high clutch, intermediate band, low-reverse band, one-way clutch', 'draft', ['s3', 's4']],
     ['Friction count (1964-69 kit)', '4 direct and 5 forward frictions', 'sourced', ['s2']],
     ['Band adjustment (forum)', 'Intermediate: 10 ft-lb, back off 1-3/4 turns (1-1/2 on 1964). Low-reverse: 10 ft-lb, back off 3 turns. Always use a new locknut.', 'draft', ['s3']],
-    ['Torques, clearances, end play, fluid capacity', 'Not sourced yet. Use the Ford shop manual for your year.', 'missing', []],
+    ['Band adjustment (1966 manual)', 'Intermediate: screw to 10 ft-lb, back off 1-3/4 turns. Low-reverse: 10 ft-lb, back off 3 turns. Matches the forum note above.', 'sourced', ['f66a']],
+    ['Clutch plates (1966 manual)', 'Six-cylinder units (PCS): reverse-high 3 steel, 3 composition; forward 3 steel, 4 composition. 289 V8 units (PCW): reverse-high 4 steel, 4 composition; forward 4 steel, 5 composition.', 'sourced', ['f66b']],
+    ['Clearances (1966 manual)', 'Turbine and stator end play .060 in max. Forward clutch pressure plate to snap ring .022-.042 in. Reverse-high pressure plate to snap ring .060-.080 in. Selective snap rings .060-.064, .074-.078, .088-.092 (plus .102-.106 for reverse-high on PCW and PCS). Transmission end play is set with selective thrust washers No. 1 and 2; the end play figure is illegible on this scan.', 'sourced', ['f66a']],
+    ['Fluid capacity (1966 manual)', 'Refill: PCS-V, Y, W and AA 7 qt 25 oz. PCW-AN, AR, AS, AY and AZ 8 qt 27 oz.', 'sourced', ['f66a']],
+    ['Torques, ft-lb (1966 manual)', 'Transmission to engine: six 23-33, V8 40-50. Converter housing to case 28-40. Front pump to case 28-40. Extension housing to case 28-40. Flywheel to converter 20-30. Converter drain plug 20-30. Oil pan to case 12-16. Intermediate and reverse servo covers 12-20. Band adjusting screw locknuts 35-45. Outer race to case 13-20. Manual lever to shaft 30-40. Vacuum diaphragm to case 15-23.', 'sourced', ['f66b']],
+    ['Torques, in-lb (1966 manual)', 'Control assembly to case 80-120. Screen and lower to upper valve body 40-55. End plate to control assembly 20-35. Neutral switch to case 55-75. Cooler line fittings 80-120.', 'sourced', ['f66b']],
+    ['Stall speed (1966 manual)', '170 six 1450-1650 rpm. 200 six 1600-1800. 289-2V 1750-1950. 289-4V 1800-2000.', 'sourced', ['f66b']],
+    ['Other years', 'The values above are printed for 1966 cars. Capacities, plate counts and torques changed over the C4\'s life; check the manual for your year.', 'draft', ['f66b']],
   ],
   job: { where: 'Shop job: transmission out and on a bench', level: 'Expert', time: 'Not estimated yet',
     tools: ['Transmission jack (removal)', 'Bench or holding fixture', 'Snap ring pliers', 'Clutch spring compressor', 'Dial indicator (end play)', 'Inch-pound torque wrench', 'Seal drivers', 'Clean ATF (the type your year calls for) and assembly lube'],

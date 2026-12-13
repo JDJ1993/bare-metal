@@ -9,6 +9,10 @@ const SOURCES = [
   { id: 's2', t: 'CarTech: Ford small-block general data and specifications', u: 'https://www.cartechbooks.com/techtips/ford-small-block-general-data-and-specifications', what: 'Rail-style rocker arms on 289-2V/4V from May 2, 1966; screw-in rocker studs on the 289 High Performance; the 351W firing order differs from the 221/260/289/302' },
   { id: 's3', t: 'Ford-Trucks forum: 302 oil pump drive shaft and distributor', u: 'https://www.ford-trucks.com/forums/1237105-302-oil-pump-drive-shaft-aligned-with-distributor.html', what: 'The distributor drives the oil pump through a drive shaft that seats in both (owners, not factory)' },
   { id: 's4', t: 'Ford Performance: 289/302 oil pump drive shaft M-6605-B302', u: 'https://performanceparts.ford.com/part/M-6605-B302', what: 'Separate oil pump shaft listed for 289-302 blocks' },
+  { id: 'f66a', t: '1966 Ford Falcon, Fairlane, Mustang Shop Manual, p. 8-109 (general engine specs)', u: 'https://archive.org/details/1966-falcon-shop-manual/page/n403', what: '289: bore and stroke 4.00 x 2.870, compression pressure 130-170 psi, oil capacity 5 qt with filter, oil pressure 35-55 psi hot at 2000 rpm, firing order' },
+  { id: 'f66b', t: '1966 Ford Falcon, Fairlane, Mustang Shop Manual, p. 8-111 (crankshaft, cam, bearings)', u: 'https://archive.org/details/1966-falcon-shop-manual/page/n405', what: '289 main and rod bearing clearances, crank end play, cam end play, rod side clearance, rod length' },
+  { id: 'f66c', t: '1966 Ford Falcon, Fairlane, Mustang Shop Manual, p. 8-112 (piston, rings, torque limits)', u: 'https://archive.org/details/1966-falcon-shop-manual/page/n406', what: '289 piston clearance, ring gaps, main cap and head bolt torques' },
+  { id: 'f66d', t: '1966 Ford Falcon, Fairlane, Mustang Shop Manual, p. 8-113 (torque limits continued)', u: 'https://archive.org/details/1966-falcon-shop-manual/page/n407', what: '289 manifold, flywheel, oil pump, cam sprocket, damper, rod nut torques' },
 ];
 
 const PLATE = {
@@ -30,7 +34,10 @@ const PLATE = {
     ['Firing order', '1-5-4-2-6-3-7-8 (221 to 302); 1-3-7-2-6-5-4-8 on the 351W', 'sourced', ['s1', 's2']],
     ['Oil pump drive', 'Driven by the distributor through a separate drive shaft', 'sourced', ['s3', 's4']],
     ['Main bearings', 'Five drawn', 'draft', []],
-    ['Torques and clearances', 'Not transcribed yet. Use the factory specifications for the year and engine.', 'missing', []],
+    ['289 torques, ft-lb (1966 manual)', 'Oil threads with engine oil. Main caps 60-70. Head bolts in three steps: 50, 60, then 65-70. Rod nuts 19-24 (40-45 on the 289 High Performance). Intake manifold 15-17 then 20-22. Exhaust manifold 13-18. Flywheel 75-85. Damper 70-90. Cam sprocket 40-45. Cam thrust plate 6-9. Oil pump to block 23-28. Front cover 12-15. Water pump 12-15. Rocker cover 3-5. Oil pan 1/4-20 bolts 7-9, 5/16-18 bolts 9-11. Drain plug 15-20.', 'sourced', ['f66c', 'f66d']],
+    ['289 clearances (1966 manual)', 'Main bearings .0005-.0015 in desired, .0025 allowable. Rod bearings .0008-.0015 desired, .0026 allowable. Crank end play .004-.008 (wear limit .012). Rod side clearance .010-.020 (wear limit .023). Cam end play .001-.007. Piston to bore .0014-.0022 (289 HP .0030-.0038). Ring gap: top compression .010-.020, oil rail .015-.069.', 'sourced', ['f66b', 'f66c']],
+    ['289 checks (1966 manual)', 'Compression 130-170 psi, no more than 20 psi between cylinders. Oil pressure 35-55 psi hot at 2000 rpm. Oil capacity 5.0 qt including the filter.', 'sourced', ['f66a']],
+    ['Other years and engines', 'The torques and clearances above are printed for the 1966 289. The 221, 260, 302 and 351W, and later years, have their own tables; check the manual for your engine and year.', 'draft', ['f66c']],
   ],
   job: ENGINE_JOB,
 };

@@ -12,6 +12,9 @@ const SOURCES = [
   { id: 's3', t: 'Hiltop Auto Parts: NOS rear clutch disc 2466033, 1962-71 A-727', u: 'https://hiltopautoparts.com/product/nos-mopar-auto-transmission-rear-clutch-disc-1962-71-a727-torqueflite/', what: 'Part 2466033 (supersedes 2124838, 2801992); fits 8-cylinder cars with the A-727, application list by model and year' },
   { id: 's4', t: 'Hiltop Auto Parts: NOS front planetary pinion carrier 2466537, 1965-68 A-727', u: 'https://hiltopautoparts.com/product/nos-mopar-transmission-front-planetary-pinion-carrier-1965-8-a727-torqueflite/', what: 'Part 2466537; 1965-68 A-727 cars and Dodge A, D and W trucks with the A-727' },
   { id: 's5', t: 'Poly318: TorqueFlite and PowerFlite identification guide', u: 'https://poly318.com/identify-torqueflite-powerflite-transmission-id/', what: 'A-727 behind V8s from 1962; smooth slope from bellhousing to case; pan with a distinct pop-out' },
+  { id: 'v64t', t: '1964 Plymouth-Valiant Service Manual, p. 21-25 (TorqueFlite specifications)', u: 'https://archive.org/details/1964-plymouth-valiant-service-manual/page/n505', what: 'Eight-cylinder (A-727) column: 11-3/4 in converter, 20 pints dry fill, clutch plate and disc counts by engine, clutch clearances, drive train end play, selective snap rings' },
+  { id: 'v64u', t: '1964 Plymouth-Valiant Service Manual, p. 21-27 (TorqueFlite torque reference)', u: 'https://archive.org/details/1964-plymouth-valiant-service-manual/page/n507', what: 'TorqueFlite torques, eight and six cylinder band locknuts' },
+  { id: 'v64v', t: '1964 Plymouth-Valiant Service Manual, p. 21-30 (TorqueFlite general information)', u: 'https://archive.org/details/1964-plymouth-valiant-service-manual/page/n510', what: 'A-904 in six-cylinder cars; A-727 in all eight-cylinder cars and six-cylinder police and taxi' },
 ];
 
 const PLATE = {
@@ -32,7 +35,11 @@ const PLATE = {
     ['Torques', 'Oil pan bolts 150 in-lb; extension housing bolts 24 ft-lb; valve body to case 100 in-lb; pump housing bolts 175 in-lb. From the factory manual; confirm for your year.', 'draft', ['s1']],
     ['End play (A-727)', '.037-.084 in input shaft end play', 'draft', ['s1']],
     ['Part numbers', 'Rear clutch disc 2466033 (1962-71, V8); front planetary pinion carrier 2466537 (1965-68)', 'sourced', ['s3', 's4']],
-    ['Clutch plate counts and clearances', 'Not transcribed yet.', 'missing', ['s1']],
+    ['Clutch plates (1964 manual)', 'Front clutch 4 plates, 4 discs. Rear clutch: 318 V8 2 plates, 3 discs; 361, 383 and 426 V8 3 plates, 4 discs.', 'sourced', ['v64t', 'v64v']],
+    ['Clearances (1964 manual)', 'Front clutch .024-.123 in. Rear clutch .022-.042 (3-disc) or .026-.054 (4-disc). Drive train end play .030-.069 in. Selective rear snap rings .060-.062, .074-.076, .088-.090.', 'sourced', ['v64t']],
+    ['Capacity and converter (1964 manual)', '20 pints dry fill, Type A Suffix A fluid. Converter 11-3/4 in.', 'sourced', ['v64t']],
+    ['Torques (1964 manual)', 'Kickdown band locknut 29 ft-lb; low-reverse band locknut 35. Extension housing to case 24 ft-lb. Output shaft flange nut 175 ft-lb. Drive plate to crank 55 ft-lb; drive plate to converter 270 in-lb. Converter drain plug 14 ft-lb. Transmission to engine 25-30 ft-lb. Oil pan 150 in-lb. Valve body to case 100 in-lb. Front pump housing to case 150 in-lb. Rear pump cover 140 in-lb.', 'sourced', ['v64u']],
+    ['1964 vs later', 'The 1964 unit has a rear oil pump and an output shaft flange; the end play and pump torques above differ from the 1966-77 manual. Use the manual for your year.', 'draft', ['v64t', 's1']],
   ],
   job: { where: 'Shop job: transmission out and on a bench', level: 'Expert', time: 'Not estimated yet',
     tools: ['Transmission jack (removal)', 'Bench or holding fixture', 'Snap ring pliers', 'Clutch spring compressor', 'Servo spring compressor', 'Dial indicator (end play)', 'Inch-pound and foot-pound torque wrenches', 'Seal drivers', 'Clean ATF and assembly lube'],
