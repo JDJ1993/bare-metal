@@ -85,6 +85,14 @@ h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;mar
 .vc.on{border-color:var(--acc);background:var(--acc)}.vc.on .no{background:#fff;color:var(--acc)}
 .vc.dim{opacity:.45!important}
 .tools{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:6px;border-radius:8px;background:rgba(18,20,23,.82);border:1px solid rgba(255,255,255,.1);z-index:3;backdrop-filter:blur(6px)}
+.vphoto{position:absolute;inset:0;margin:0;z-index:2;overflow:hidden;background:#1d1e20}.vphoto::before{content:"";position:absolute;inset:-40px;background:var(--bg) center/cover;filter:blur(28px) brightness(.6)}
+.vphoto img{position:relative;width:100%;height:100%;object-fit:contain;display:block;padding:0 0 60px}
+.vphoto figcaption{position:absolute;left:12px;top:10px;font-size:12px;color:#aeb6be;background:rgba(18,20,23,.7);padding:4px 8px;border-radius:4px;max-width:70%}
+.vphoto[hidden],#vMode[hidden],#vModeSep[hidden]{display:none}
+#vStage.photo canvas,#vStage.photo #vCallouts,#vStage.photo .tool3d{display:none}
+.vthumb{display:block;width:100%;margin:0 0 12px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:zoom-in}.vthumb img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block;background:#1d2024}
+.vthumb small{display:block;font-size:11px;color:var(--mute);margin-top:5px;line-height:1.4}
+.tools .seg{display:flex;border:1px solid var(--g3);border-radius:6px;overflow:hidden}.tools .seg button{min-height:40px;padding:0 12px;border:0;background:var(--g2);font:600 14px/1 var(--fc);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}.tools .seg button[aria-pressed=true]{background:#e9ecef;color:var(--g0)}
 .tools .sep{width:1px;height:24px;background:rgba(255,255,255,.15);margin:0 4px}
 .sw{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
 .sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
@@ -228,15 +236,18 @@ h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;mar
   <div class="stage" id="vStage">
    <div class="loading">Building the truck…</div>
    <div id="vCallouts"></div>
+   <figure class="vphoto" id="vPhoto" hidden><img alt="" decoding="async"><figcaption></figcaption></figure>
    <div class="tools" role="toolbar" aria-label="Vehicle view tools">
-    <button class="btn" id="vXray" aria-pressed="false" title="See through the body">X-ray</button>
-    <button class="btn" id="vReset" title="Reset view">Reset</button>
-    <span class="sep"></span>
-    <button class="sw" data-paint="#3f5e4b" style="background:#3f5e4b" aria-pressed="true" aria-label="Paint: forest green"></button>
-    <button class="sw" data-paint="#6b1f1b" style="background:#6b1f1b" aria-pressed="false" aria-label="Paint: oxblood"></button>
-    <button class="sw" data-paint="#3c566a" style="background:#3c566a" aria-pressed="false" aria-label="Paint: slate blue"></button>
-    <button class="sw" data-paint="#cfc6ad" style="background:#cfc6ad" aria-pressed="false" aria-label="Paint: putty"></button>
-    <button class="sw" data-paint="#121314" style="background:#121314" aria-pressed="false" aria-label="Paint: black"></button>
+    <div class="seg" id="vMode" role="group" aria-label="View" hidden><button data-vmode="3d" aria-pressed="true">3D</button><button data-vmode="photo" aria-pressed="false">Photo</button></div>
+    <span class="sep tool3d" id="vModeSep" hidden></span>
+    <button class="btn tool3d" id="vXray" aria-pressed="false" title="See through the body">X-ray</button>
+    <button class="btn tool3d" id="vReset" title="Reset view">Reset</button>
+    <span class="sep tool3d"></span>
+    <button class="sw tool3d" data-paint="#3f5e4b" style="background:#3f5e4b" aria-pressed="true" aria-label="Paint: forest green"></button>
+    <button class="sw tool3d" data-paint="#6b1f1b" style="background:#6b1f1b" aria-pressed="false" aria-label="Paint: oxblood"></button>
+    <button class="sw tool3d" data-paint="#3c566a" style="background:#3c566a" aria-pressed="false" aria-label="Paint: slate blue"></button>
+    <button class="sw tool3d" data-paint="#cfc6ad" style="background:#cfc6ad" aria-pressed="false" aria-label="Paint: putty"></button>
+    <button class="sw tool3d" data-paint="#121314" style="background:#121314" aria-pressed="false" aria-label="Paint: black"></button>
    </div>
   </div>
   <aside class="panel" id="vPanel" aria-live="polite"></aside>

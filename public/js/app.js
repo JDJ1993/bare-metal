@@ -10,6 +10,7 @@ import { V, IN, materials, studioEnv, blobTex, TEX } from './core.js';
 import { buildTruck, DIM } from './truck.js';
 import { buildVehicle } from './bodies.js';
 import { specFor } from './vehicles.js';
+import { photoFor } from './photos.js';
 import { PLATE_LIST, VEHICLE, setVehicle, fitLevel, fitsVehicle, fitLabel } from './plates.js';
 import { MODELS, SOURCES as CSRC, EQ, SYSNAMES, subsFor, subRecord, equipped, yearsFor, modelLine } from './catalog.js';
 let DEF, PARTS = [], STEPS = [{ t: '' }], PLATE, SOURCES = [];
@@ -74,7 +75,7 @@ function initVehicle() {
   VH.home = VH.homeView(); cam.position.copy(VH.home.p); ctl.target.copy(VH.home.t); ctl.update(); VH.moved = false;
   ctl.addEventListener('start', () => { VH.moved = true; });
   new ResizeObserver(() => { if (fit(r, host, cam, false)) { VH.home = VH.homeView(); if (!VH.moved && !VH.sel) { cam.position.copy(VH.home.p); ctl.target.copy(VH.home.t); } } }).observe(host);
-  renderVehiclePanel(); renderVehicleCallouts(); host.querySelector('.loading')?.remove();
+  renderVehiclePanel(); renderVehicleCallouts(); renderVehiclePhoto(); host.querySelector('.loading')?.remove();
   r.domElement.addEventListener('pointerdown', () => { VH.fly = null; });
 }
 /* Build (or rebuild) the 3D model for the picked vehicle: the original '50s step-side, or a parametric era-archetype body. */
@@ -140,7 +141,8 @@ function vehiclePickerHtml() {
   const v = VEHICLE, lines = MODELS[v.make] || [], g = modelLine(v.make, v.model, v.year), subs = subsFor(v.make, v.model, v.year), s = subRecord(v);
   const li = lines.indexOf(g);
   const sel = (id, label, opts) => `<label class="vpick"><span>${label}</span><select id="${id}">${opts}</select></label>`;
-  let h = `<div class="vcard"><h3>Your vehicle</h3><div class="vgrid">
+  const ph = photoFor(v);
+  let h = `<div class="vcard"><h3>Your vehicle</h3>${ph ? `<button class="vthumb" data-vmode="photo" title="Show large"><img src="${ph.src}" srcset="${ph.srcset}" sizes="340px" alt="${esc(ph.alt)}" width="800" height="450" loading="lazy" decoding="async"><small>${esc(ph.kind)}: ${esc(ph.credit)}. ${esc(ph.note)}</small></button>` : ''}<div class="vgrid">
     ${sel('vpMake', 'Make', Object.keys(MODELS).map(m => `<option${m === v.make ? ' selected' : ''}>${esc(m)}</option>`).join(''))}
     ${sel('vpModel', 'Model', lines.map((x, i) => `<option value="${i}"${i === li ? ' selected' : ''}>${esc(x[0])} (${x[1]}–${String(x[2]).slice(2)})</option>`).join(''))}
     ${sel('vpYear', 'Year', yearsFor(g).map(y => `<option${y === v.year ? ' selected' : ''}>${y}</option>`).join(''))}
@@ -175,6 +177,7 @@ function applyVehicleMats() {
 const FOCUS = { engine: 2.8, cooling: 2.6, fuel: 3, electrical: 2.8, drivetrain: 4.5, brakes: 3.0, suspension: 3.6, exhaust: 4.2, frame: 7, body: 0 };
 function selectSystem(k) {
   VH.sel = k || null;
+  if (VH.sel) setVehicleMode('3d');
   setXray(!!VH.sel && VH.sel !== 'body');
   applyVehicleMats();
   if (VH.sel && FOCUS[VH.sel]) {
@@ -185,6 +188,20 @@ function selectSystem(k) {
   renderVehiclePanel(); renderVehicleCallouts();
 }
 function flyV(p, t) { if (reduced) { VH.cam.position.copy(p); VH.ctl.target.copy(t); return; } VH.fly = { p0: VH.cam.position.clone(), t0: VH.ctl.target.clone(), p1: p, t1: t, k: 0 }; }
+/* Photo mode: an image of the picked vehicle over the 3D stage, when photos.js has one. The 3D view stays the default. */
+function renderVehiclePhoto() {
+  const ph = photoFor(VEHICLE), box = $('#vPhoto');
+  $('#vMode').hidden = $('#vModeSep').hidden = !ph;
+  if (!ph) return setVehicleMode('3d');
+  const img = box.querySelector('img');
+  if (img.dataset.slug !== ph.slug) { img.dataset.slug = ph.slug; img.srcset = ph.srcset; img.sizes = '100vw'; img.src = ph.src; img.alt = ph.alt; box.style.setProperty('--bg', `url(${ph.src.replace('-1600', '-800')})`); }
+  box.querySelector('figcaption').textContent = `${ph.kind}: ${ph.credit}`;
+}
+function setVehicleMode(m) {
+  const photo = m === 'photo' && !!photoFor(VEHICLE);
+  $('#vStage').classList.toggle('photo', photo); $('#vPhoto').hidden = !photo;
+  $$('#vMode [data-vmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vmode === (photo ? 'photo' : '3d')));
+}
 function renderVehiclePanel() {
   const s = VH.sel, info = s && sysList().find(x => x[0] === s);
   $('#vPanel').innerHTML = info ? `
@@ -511,6 +528,7 @@ function go() {
 addEventListener('hashchange', go);
 document.addEventListener('click', e => {
   const t = e.target.closest('button,a,tr'); if (!t) return;
+  if (t.dataset.vmode) { e.preventDefault(); return setVehicleMode(t.dataset.vmode); }
   if (t.closest('#vPanel') || t.closest('#vCallouts')) { const v = t.dataset.v; if (v) { e.preventDefault(); selectSystem(v === 'none' || v === VH.sel ? null : v); } return; }
   if (t.id === 'vXray') return setXray(!VH.xray);
   if (t.id === 'vReset') { VH.moved = false; VH.home = VH.homeView(); VH.sel = null; setXray(false); renderVehiclePanel(); renderVehicleCallouts(); return flyV(VH.home.p.clone(), VH.home.t.clone()); }
@@ -544,7 +562,7 @@ function renderPlatePicker() {
 }
 function renderVehicleName() { const s = subRecord(VEHICLE); $('#vehName').textContent = VEHICLE.label; $('#vehSub').textContent = s ? 'Sub-model picked' : subsFor(VEHICLE.make, VEHICLE.model, VEHICLE.year).length ? 'Pick a sub-model' : 'Model level'; }
 renderPlatePicker(); renderVehicleName();
-addEventListener('vehiclechange', () => { renderPlatePicker(); renderVehicleName(); if (VH.r) { loadVehicleModel(); if (!VH.moved && !VH.sel) { VH.home = VH.homeView(); VH.cam.position.copy(VH.home.p); VH.ctl.target.copy(VH.home.t); } renderVehiclePanel(); renderVehicleCallouts(); } if (PL.r && PL.id) renderPlateUI(); });
+addEventListener('vehiclechange', () => { renderPlatePicker(); renderVehicleName(); if (VH.r) { loadVehicleModel(); if (!VH.moved && !VH.sel) { VH.home = VH.homeView(); VH.cam.position.copy(VH.home.p); VH.ctl.target.copy(VH.home.t); } renderVehiclePanel(); renderVehicleCallouts(); renderVehiclePhoto(); } if (PL.r && PL.id) renderPlateUI(); });
 document.addEventListener('change', e => {
   const t = e.target; if (!t.closest || !t.closest('#vPanel')) return;
   if (t.id === 'vpMake') { const g = MODELS[t.value][0]; return setVehicle({ make: t.value, model: g[0], year: yearsFor(g)[0], sub: null, cfg: {} }); }
