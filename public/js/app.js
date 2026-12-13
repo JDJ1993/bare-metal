@@ -8,6 +8,8 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { V, IN, materials, studioEnv, blobTex, TEX } from './core.js';
 import { buildTruck, DIM } from './truck.js';
+import { buildVehicle } from './bodies.js';
+import { specFor } from './vehicles.js';
 import { PLATE_LIST, VEHICLE, setVehicle, fitLevel, fitsVehicle, fitLabel } from './plates.js';
 import { MODELS, SOURCES as CSRC, EQ, SYSNAMES, subsFor, subRecord, equipped, yearsFor, modelLine } from './catalog.js';
 let DEF, PARTS = [], STEPS = [{ t: '' }], PLATE, SOURCES = [];
@@ -46,7 +48,7 @@ function initVehicle() {
   const ctl = VH.ctl = new OrbitControls(cam, r.domElement);
   ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * .495; ctl.minDistance = 1.2; ctl.maxDistance = 16; ctl.target.set(0, .8, 0);
   const M = VH.M = materials();
-  const T = VH.T = buildTruck(M); scene.add(T.root);
+  loadVehicleModel();
   try {
     const rt = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType });
     const comp = VH.comp = new EffectComposer(r, rt); comp.addPass(new RenderPass(scene, cam));
@@ -61,21 +63,61 @@ function initVehicle() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: .45 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.5), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: .7, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = .002; scene.add(blob);
-  for (const w of T.wheels) { const b = new THREE.Mesh(new THREE.PlaneGeometry(.5, .32), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: .9, depthWrite: false })); b.rotation.x = -Math.PI / 2; b.position.set(w.position.x, .003, w.position.z); scene.add(b); }
+  VH.blob = blob; placeBlobs();
   // body ghost material for X-ray
   VH.ghost = new THREE.MeshStandardMaterial({ color: '#9fb4c4', transparent: true, opacity: .1, depthWrite: false, metalness: 0, roughness: .4, side: THREE.DoubleSide });
   VH.dim = new THREE.MeshStandardMaterial({ color: '#59606a', transparent: true, opacity: .28, depthWrite: false, roughness: .6 });
-  VH.all = []; T.root.traverse(o => { if (o.isMesh) { o.userData.mat = o.material; VH.all.push(o); } });
   VH.xray = false; VH.sel = null;
   VH.homeView = () => { const W = host.clientWidth || 1000, H = host.clientHeight || 700, narrow = W < 640; const aw = Math.max(.6, (W - (narrow ? 0 : 250)) / H);
-    const R = 2.25, t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(R / t, R / (t * aw));
-    return { p: V(.72, .24, -.66).normalize().multiplyScalar(d).add(V(0, .75, 0)), t: V(0, .75, 0) }; };
+    const D = VH.T.dim, R = Math.max(2.1, D.len * .45), t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(R / t, R / (t * aw)), c = V(D.mid, .72, 0);
+    return { p: V(.72, .24, -.66).normalize().multiplyScalar(d).add(c), t: c }; };
   VH.home = VH.homeView(); cam.position.copy(VH.home.p); ctl.target.copy(VH.home.t); ctl.update(); VH.moved = false;
   ctl.addEventListener('start', () => { VH.moved = true; });
   new ResizeObserver(() => { if (fit(r, host, cam, false)) { VH.home = VH.homeView(); if (!VH.moved && !VH.sel) { cam.position.copy(VH.home.p); ctl.target.copy(VH.home.t); } } }).observe(host);
   renderVehiclePanel(); renderVehicleCallouts(); host.querySelector('.loading')?.remove();
   r.domElement.addEventListener('pointerdown', () => { VH.fly = null; });
 }
+/* Build (or rebuild) the 3D model for the picked vehicle: the original '50s step-side, or a parametric era-archetype body. */
+function loadVehicleModel() {
+  const spec = VH.spec = specFor(VEHICLE);
+  if (VH.T && VH.T.key === spec.key) return;
+  if (VH.T) { VH.scene.remove(VH.T.root); VH.T.root.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); }
+  const M = VH.M;
+  let T;
+  if (spec.arch === 'step50') { T = buildTruck(M); T.dim = { ...DIM, TRR: DIM.TRR, len: 5, mid: -.1 }; }
+  else T = buildVehicle(M, spec);
+  T.key = spec.key; VH.T = T; VH.scene.add(T.root);
+  M.paint.color.set(spec.color); M.dash.color.set(spec.color);
+  $$('[data-paint]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  VH.all = []; T.root.traverse(o => { if (o.isMesh) { o.userData.mat = o.material; VH.all.push(o); } });
+  if (VH.blob) placeBlobs();
+  if (VH.ghost) applyVehicleMats();
+}
+function placeBlobs() {
+  for (const b of VH.wblobs || []) VH.scene.remove(b);
+  const d = VH.T.dim; VH.blob.scale.set(d.len / 5.2, 1, 1); VH.blob.position.x = d.mid;
+  VH.wblobs = VH.T.wheels.map(w => { const b = new THREE.Mesh(new THREE.PlaneGeometry(.5, .32), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: .9, depthWrite: false })); b.rotation.x = -Math.PI / 2; b.position.set(w.position.x, .003, w.position.z); VH.scene.add(b); return b; });
+}
+/* System list text follows the layout actually drawn for the picked vehicle. */
+function sysList() {
+  const s = VH.spec || { arch: 'step50' };
+  if (s.arch === 'step50') return SYS;
+  const P = s.P, car = !['pickup', 'utility'].includes(s.arch);
+  const fs = { beam: 'Solid I-beam front axle on leaf springs', sla: 'Independent A-arm front with coil springs', torsion: 'Independent A-arm front with torsion bars', twinbeam: 'Twin I-beam front with coil springs', solid4: `Solid 4x4 front axle on ${P.fsSpring === 'coil' ? 'coil' : 'leaf'} springs` }[P.fs];
+  const rs = { leaf: 'leaf-spring rear', coil: 'coil-spring rear with control arms', irs: 'independent rear with transverse leaf' }[P.rs];
+  return SYS.map(([k, n, d]) => [k, n, {
+    engine: P.engine === 'v8' ? 'V8, 4-barrel carburetor, air cleaner' : 'Inline-6, carburetor, air cleaner',
+    fuel: `Tank${s.arch === 'pickup' && s.tankCab ? ' behind the seat' : car ? ' under the trunk floor' : ''}, fuel line to the pump`,
+    electrical: 'Charging system, starter, battery',
+    drivetrain: `Bell housing, ${P.trans === 'auto' ? 'automatic' : 'manual'} transmission, open driveshaft, ${P.rs === 'irs' ? 'frame-mounted differential' : 'rear axle'}${P.fs === 'solid4' ? ', transfer case' : ''}`,
+    brakes: `${P.fb === 'disc' ? (P.rb === 'disc' ? 'Four-wheel disc' : 'Front disc, rear drum') : 'Four-wheel hydraulic drums'}`,
+    suspension: `${fs}, ${rs}, steering box`,
+    exhaust: P.exh === 'dual' ? 'Dual exhaust and mufflers' : 'Single exhaust and muffler',
+    frame: P.frame === 'unibody' ? 'Unit body with welded-in frame rails' : 'Full ladder frame with rear kick-up',
+    body: { pickup: 'Cab, front sheet metal and slab-side bed', utility: 'Body, removable top, tailgate', ute: 'Body shell, cab and bed', sports: s.coupe ? 'Two-seat coupe body and glass' : 'Two-seat roadster body and windshield' }[s.arch] || 'Body shell, glass and interior',
+  }[k] || d]);
+}
+const archNote = () => VH.spec && VH.spec.arch !== 'step50' ? `a generic ${VH.spec.label}` : "a generic early-'50s half-ton";
 const SYS = [
   ['engine', 'Engine', 'Inline-6, carburetor, oil-bath air cleaner'],
   ['cooling', 'Cooling', 'Radiator, fan, water pump, hoses'],
@@ -136,7 +178,7 @@ function selectSystem(k) {
   setXray(!!VH.sel && VH.sel !== 'body');
   applyVehicleMats();
   if (VH.sel && FOCUS[VH.sel]) {
-    const c = VH.sel === 'brakes' ? V(DIM.FX, DIM.WR, -DIM.TF) : VH.sel === 'frame' || VH.sel === 'drivetrain' || VH.sel === 'exhaust' ? V(-.2, .45, 0) : VH.T.sys[VH.sel].anchor.clone();
+    const D = VH.T.dim, c = VH.sel === 'brakes' ? V(D.FX, D.WR, -D.TF) : VH.sel === 'frame' || VH.sel === 'drivetrain' || VH.sel === 'exhaust' ? V(-.2, .45, 0) : VH.T.sys[VH.sel].anchor.clone();
     const dir = VH.sel === 'brakes' ? V(.9, .45, -.8).normalize() : V(.85, .5, -1).normalize();
     flyV(c.clone().addScaledVector(dir, FOCUS[VH.sel]), c);
   } else flyV(VH.home.p.clone(), VH.home.t.clone());
@@ -144,16 +186,16 @@ function selectSystem(k) {
 }
 function flyV(p, t) { if (reduced) { VH.cam.position.copy(p); VH.ctl.target.copy(t); return; } VH.fly = { p0: VH.cam.position.clone(), t0: VH.ctl.target.clone(), p1: p, t1: t, k: 0 }; }
 function renderVehiclePanel() {
-  const s = VH.sel, info = s && SYS.find(x => x[0] === s);
+  const s = VH.sel, info = s && sysList().find(x => x[0] === s);
   $('#vPanel').innerHTML = info ? `
     <button class="back" data-v="none">All systems</button>
     <h2>${esc(info[1])}</h2><p class="lede">${esc(info[2])}</p>
-    <p class="note">Layout is a generic early-'50s half-ton, not a factory print of ${isArchetype() ? 'one truck' : 'this vehicle'}.</p>
+    <p class="note">Layout is ${archNote()}, not a factory print of ${isArchetype() ? 'one truck' : 'this vehicle'}.</p>
     ${platesFor(s).length ? platesFor(s).map(p => `<div class="plateCard"><div><b>Shop manual · ${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Exploded, numbered, with parts list and teardown order</small></div><a class="btn pri" href="#manual-${p.id}">Open plate</a></div>`).join('')
       : `<div class="plateCard dim"><div><b>Shop manual plate</b><span>Not drawn yet</span><small>Nothing drawn yet for this system on ${esc(VEHICLE.label)}.</small></div></div>`}
     ${platesMaybe(s).map(p => `<div class="plateCard dim"><div><b>May fit · ${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Fits some versions of this vehicle. Pick the sub-model and options above the systems list to check.</small></div><a class="btn" href="#manual-${p.id}">Open plate</a></div>`).join('')}`
-    : `${vehiclePickerHtml()}<h2>Systems</h2><p class="lede">Tap a system to see it through the body and open its shop-manual plates.</p>${isArchetype() ? '' : `<p class="note">The 3D model is a generic early-'50s half-ton archetype for every vehicle for now; plates and equipment follow the vehicle you picked.</p>`}
-    <ol class="sysList">${SYS.map(([k, n, d], i) => `<li><button data-v="${k}"><span class="no">${i + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${platesFor(k).length ? `<em>${platesFor(k).length > 1 ? platesFor(k).length + ' plates' : 'Plate'}</em>` : platesMaybe(k).length ? `<em class="maybe">May fit</em>` : ''}</button></li>`).join('')}</ol>`;
+    : `${vehiclePickerHtml()}<h2>Systems</h2><p class="lede">Tap a system to see it through the body and open its shop-manual plates.</p>${isArchetype() ? '' : `<p class="note">The 3D model is ${archNote()}: an original body style, not a replica of this model. Plates and equipment follow the vehicle you picked.</p>`}
+    <ol class="sysList">${sysList().map(([k, n, d], i) => `<li><button data-v="${k}"><span class="no">${i + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${platesFor(k).length ? `<em>${platesFor(k).length > 1 ? platesFor(k).length + ' plates' : 'Plate'}</em>` : platesMaybe(k).length ? `<em class="maybe">May fit</em>` : ''}</button></li>`).join('')}</ol>`;
 }
 function renderVehicleCallouts() {
   const box = $('#vCallouts');
@@ -502,7 +544,7 @@ function renderPlatePicker() {
 }
 function renderVehicleName() { const s = subRecord(VEHICLE); $('#vehName').textContent = VEHICLE.label; $('#vehSub').textContent = s ? 'Sub-model picked' : subsFor(VEHICLE.make, VEHICLE.model, VEHICLE.year).length ? 'Pick a sub-model' : 'Model level'; }
 renderPlatePicker(); renderVehicleName();
-addEventListener('vehiclechange', () => { renderPlatePicker(); renderVehicleName(); if (VH.r) { renderVehiclePanel(); renderVehicleCallouts(); } if (PL.r && PL.id) renderPlateUI(); });
+addEventListener('vehiclechange', () => { renderPlatePicker(); renderVehicleName(); if (VH.r) { loadVehicleModel(); if (!VH.moved && !VH.sel) { VH.home = VH.homeView(); VH.cam.position.copy(VH.home.p); VH.ctl.target.copy(VH.home.t); } renderVehiclePanel(); renderVehicleCallouts(); } if (PL.r && PL.id) renderPlateUI(); });
 document.addEventListener('change', e => {
   const t = e.target; if (!t.closest || !t.closest('#vPanel')) return;
   if (t.id === 'vpMake') { const g = MODELS[t.value][0]; return setVehicle({ make: t.value, model: g[0], year: yearsFor(g)[0], sub: null, cfg: {} }); }

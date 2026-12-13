@@ -181,6 +181,9 @@ export function materials() {
     ribMat: new THREE.MeshStandardMaterial({ color: '#1b1b1b', roughness: .85, bumpMap: TEX.ribMat(), bumpScale: 2 }),
     wire: new THREE.MeshStandardMaterial({ color: '#111', roughness: .6 }),
     fluid: new THREE.MeshStandardMaterial({ color: '#c8a838', roughness: .3 }),
+    wheelhouse: new THREE.MeshStandardMaterial({ color: '#0b0c0d', roughness: .95, side: THREE.DoubleSide }),
+    bedFloor: new THREE.MeshStandardMaterial({ color: '#1c1d1f', metalness: .3, roughness: .7, roughnessMap: fine }),
+    whiteTop: new THREE.MeshPhysicalMaterial({ color: '#e9e6de', metalness: .1, roughness: .4, clearcoat: .8, side: THREE.DoubleSide }),
   };
   TEX.wood().repeat.set(1, 1);
   return m;
