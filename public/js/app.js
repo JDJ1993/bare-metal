@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { V, IN, materials, studioEnv, blobTex, TEX } from './core.js';
-import { buildTruck, DIM } from './truck.js';
+import { buildTruck, DIM, truckFinish } from './truck.js';
 import { buildVehicle } from './bodies.js';
 import { specFor } from './vehicles.js';
 import { photoFor } from './photos.js';
@@ -70,7 +70,7 @@ function initVehicle() {
   VH.dim = new THREE.MeshStandardMaterial({ color: '#59606a', transparent: true, opacity: .28, depthWrite: false, roughness: .6 });
   VH.xray = false; VH.sel = null;
   VH.homeView = () => { const W = host.clientWidth || 1000, H = host.clientHeight || 700, narrow = W < 640; const aw = Math.max(.6, (W - (narrow ? 0 : 250)) / H);
-    const D = VH.T.dim, R = Math.max(2.1, D.len * .45), t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(R / t, R / (t * aw)), c = V(D.mid, .72, 0);
+    const D = VH.T.dim, R = Math.max(2.1, D.len * .45) * (narrow ? 1.14 : 1), t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(R / t, R / (t * aw)), c = V(D.mid, .72, 0);
     return { p: V(.72, .24, -.66).normalize().multiplyScalar(d).add(c), t: c }; };
   VH.home = VH.homeView(); cam.position.copy(VH.home.p); ctl.target.copy(VH.home.t); ctl.update(); VH.moved = false;
   ctl.addEventListener('start', () => { VH.moved = true; });
@@ -89,6 +89,7 @@ function loadVehicleModel() {
   else T = buildVehicle(M, spec);
   T.key = spec.key; VH.T = T; VH.scene.add(T.root);
   M.paint.color.set(spec.color); M.dash.color.set(spec.color);
+  truckFinish(M, spec.arch === 'step50');
   $$('[data-paint]').forEach(b => b.setAttribute('aria-pressed', 'false'));
   VH.all = []; T.root.traverse(o => { if (o.isMesh) { o.userData.mat = o.material; VH.all.push(o); } });
   if (VH.blob) placeBlobs();
