@@ -455,7 +455,7 @@ export function buildVehicle(M, spec) {
   const wheels = buildChassis(M, P, G);
   // power bulge where the engine stands taller than the hood line
   { const hy = S0.top(P.EX), need = P.airTop + .025 - hy;
-    if (need > 0) { const bl = mesh(new RoundedBoxGeometry(.78, need * 2 + .05, .5, 5, Math.min(.06, need + .02)), M.paint, P.EX, hy - .025, 0); B(G.gBody.add(bl)); } }
+    if (need > 0) { const bl = mesh(new THREE.SphereGeometry(1, 48, 24, 0, TAU, 0, Math.PI / 2), M.paint, P.EX + .02, hy - .03, 0); bl.scale.set(.5, need + .035, .27); B(G.gBody.add(bl)); } }
   // shadow blob sizing and anchors for the callouts
   const { FX, RX, TF, WR, EX, EY, FY } = P;
   sys.body.anchor.set(A.GH[0] ? A.GH[0].F(A.GH[0].yr) - .3 : 0, A.GH[0] ? A.GH[0].yr + .05 : S0.top(0), -.4);
