@@ -32,6 +32,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .nav a:hover{color:#fff}
 .veh{margin-left:auto;font:500 12px/1.2 var(--fm);color:var(--mute);text-align:right;white-space:nowrap}
 .veh b{display:block;color:#dfe3e7;font:600 14px/1.2 var(--fb)}
+a.veh{text-decoration:none}a.veh:hover b{color:#fff}
+.vcard{background:var(--g2);border-radius:8px;padding:14px;margin:0 0 18px}
+.vcard h3{margin:0 0 10px;font:700 13px/1 var(--fc);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.vcard h4{margin:14px 0 6px;font:700 12px/1 var(--fc);letter-spacing:.1em;text-transform:uppercase;color:#c3cad1}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vpick{display:flex;flex-direction:column;gap:4px;font:600 10px/1 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.vpick:nth-child(2),.vpick:nth-child(4){grid-column:1/-1}
+.vpick select,.eqpick{min-height:36px;width:100%;border:1px solid var(--g3);border-radius:6px;background:var(--g1);color:#e6e9ec;font:500 13px/1.2 var(--fb);padding:0 6px}
+.vcard .facts{font-size:13px;color:#dfe3e7}.vcard .facts th{color:#aeb6be;width:30%}.vcard .facts th,.vcard .facts td{border-color:var(--g3)}
+.vcard .facts small{color:var(--mute)}
+.vcard .src{font-size:12px;color:var(--mute);line-height:1.6}.vcard .src a{color:#c3cad1}
+em.maybe{opacity:.7}
 main{height:calc(100% - 56px)}
 .view{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 380px}
 .view[hidden]{display:none}
@@ -194,7 +206,7 @@ h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;mar
   <a href="#manual-brakes" data-r="manual"><span class="lg">Shop </span>manual</a>
   <a href="#planner" data-r="planner"><span class="lg">Upgrade </span>planner</a>
  </nav>
- <div class="veh"><b>1951 Chevrolet 3100</b>½-ton pickup · base layout</div>
+ <a class="veh" href="#vehicle" title="Change vehicle"><b id="vehName">1951 Chevrolet 3100</b><span id="vehSub">½-ton pickup</span></a>
 </header>
 <main>
  <section class="view" id="view-vehicle" aria-label="Vehicle">

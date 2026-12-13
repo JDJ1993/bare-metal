@@ -8,7 +8,8 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { V, IN, materials, studioEnv, blobTex, TEX } from './core.js';
 import { buildTruck, DIM } from './truck.js';
-import { PLATE_LIST, VEHICLE, fitsVehicle, fitLabel } from './plates.js';
+import { PLATE_LIST, VEHICLE, setVehicle, fitLevel, fitsVehicle, fitLabel } from './plates.js';
+import { MODELS, SOURCES as CSRC, EQ, SYSNAMES, subsFor, subRecord, equipped, yearsFor, modelLine } from './catalog.js';
 let DEF, PARTS = [], STEPS = [{ t: '' }], PLATE, SOURCES = [];
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -88,6 +89,36 @@ const SYS = [
   ['body', 'Body', 'Cab, hood, fenders, step-side bed'],
 ];
 const platesFor = sys => PLATE_LIST.filter(p => p.sys === sys && fitsVehicle(p));
+const platesMaybe = sys => PLATE_LIST.filter(p => p.sys === sys && fitLevel(p) === 'some');
+const isArchetype = () => VEHICLE.make === 'Chevrolet' && VEHICLE.model === '3100 pickup · Advance Design';
+const csrc = id => { const x = CSRC[id]; return x ? `<a href="${x.u}" target="_blank" rel="noopener" title="${esc(x.what)}">${esc(x.t)}</a>` : esc(id); };
+const stChip = st => `<span class="chip ${st}">${st === 'sourced' ? 'Sourced' : st === 'draft' ? 'Draft' : 'Not sourced yet'}</span>`;
+/* Vehicle picker card: make, model line, year, sub-model, then the sub-model's factory equipment with option pickers. */
+function vehiclePickerHtml() {
+  const v = VEHICLE, lines = MODELS[v.make] || [], g = modelLine(v.make, v.model, v.year), subs = subsFor(v.make, v.model, v.year), s = subRecord(v);
+  const li = lines.indexOf(g);
+  const sel = (id, label, opts) => `<label class="vpick"><span>${label}</span><select id="${id}">${opts}</select></label>`;
+  let h = `<div class="vcard"><h3>Your vehicle</h3><div class="vgrid">
+    ${sel('vpMake', 'Make', Object.keys(MODELS).map(m => `<option${m === v.make ? ' selected' : ''}>${esc(m)}</option>`).join(''))}
+    ${sel('vpModel', 'Model', lines.map((x, i) => `<option value="${i}"${i === li ? ' selected' : ''}>${esc(x[0])} (${x[1]}–${String(x[2]).slice(2)})</option>`).join(''))}
+    ${sel('vpYear', 'Year', yearsFor(g).map(y => `<option${y === v.year ? ' selected' : ''}>${y}</option>`).join(''))}
+    ${sel('vpSub', 'Sub-model', subs.length ? `<option value="">Any / not sure</option>` + subs.map(x => `<option value="${esc(x.id)}"${s && s.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('') : `<option value="">Not in the catalog yet</option>`)}
+  </div>`;
+  if (s) {
+    const eqd = equipped(v), rows = Object.entries(s.eq || {}).filter(([, ids]) => ids.length);
+    h += `<h4>Factory equipment</h4>`;
+    h += rows.length ? `<table class="facts eqt"><tbody>${rows.map(([sys, ids]) => `<tr><th>${esc(SYSNAMES[sys])}</th><td>${ids.length > 1
+      ? `<select class="eqpick" data-sys="${sys}"><option value="">Not sure (${ids.length} offered)</option>${ids.map(id => `<option value="${id}"${eqd[sys] === id ? ' selected' : ''}>${esc(EQ[id].name)}${s.std && s.std[sys] === id ? ' · standard' : ''}</option>`).join('')}</select>`
+      : `${esc(EQ[ids[0]].name)}${s.std && s.std[sys] === ids[0] ? ' <small>standard</small>' : ''}`}</td></tr>`).join('')}
+      ${s.ratios ? `<tr><th>Axle ratio</th><td>${esc(s.ratios)}</td></tr>` : ''}</tbody></table>`
+      : `<p class="note">No factory equipment for this sub-model has been sourced yet.</p>`;
+    if (s.notes) h += `<p class="note">${esc(s.notes)}</p>`;
+    h += `<div class="src">${stChip(s.st)} ${s.src.map(csrc).join(' · ')}</div>`;
+    h += `<p class="note">Lists only what a source confirms; other factory options are left out until sourced.</p>`;
+  } else if (subs.length) h += `<p class="note">Pick a sub-model to see its factory engine, transmission, axle, brakes and suspension, and the plates that fit it.</p>`;
+  else h += `<p class="note">Sub-models for this vehicle aren't in the catalog yet. Plates listed for the whole model still show.</p>`;
+  return h + `</div>`;
+}
 function setXray(on) {
   VH.xray = on; $('#vXray').setAttribute('aria-pressed', on); applyVehicleMats();
 }
@@ -117,11 +148,12 @@ function renderVehiclePanel() {
   $('#vPanel').innerHTML = info ? `
     <button class="back" data-v="none">All systems</button>
     <h2>${esc(info[1])}</h2><p class="lede">${esc(info[2])}</p>
-    <p class="note">Layout is a generic early-'50s half-ton, not a factory print of one truck.</p>
+    <p class="note">Layout is a generic early-'50s half-ton, not a factory print of ${isArchetype() ? 'one truck' : 'this vehicle'}.</p>
     ${platesFor(s).length ? platesFor(s).map(p => `<div class="plateCard"><div><b>Shop manual · ${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Exploded, numbered, with parts list and teardown order</small></div><a class="btn pri" href="#manual-${p.id}">Open plate</a></div>`).join('')
-      : `<div class="plateCard dim"><div><b>Shop manual plate</b><span>Not drawn yet</span><small>Brakes are first. This system is in the queue.</small></div></div>`}`
-    : `<h2>Systems on this truck</h2><p class="lede">Tap a system to see it through the body. Brakes have a full exploded shop-manual plate.</p>
-    <ol class="sysList">${SYS.map(([k, n, d], i) => `<li><button data-v="${k}"><span class="no">${i + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${platesFor(k).length ? `<em>${platesFor(k).length > 1 ? platesFor(k).length + ' plates' : 'Plate'}</em>` : ''}</button></li>`).join('')}</ol>`;
+      : `<div class="plateCard dim"><div><b>Shop manual plate</b><span>Not drawn yet</span><small>Nothing drawn yet for this system on ${esc(VEHICLE.label)}.</small></div></div>`}
+    ${platesMaybe(s).map(p => `<div class="plateCard dim"><div><b>May fit · ${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Fits some versions of this vehicle. Pick the sub-model and options above the systems list to check.</small></div><a class="btn" href="#manual-${p.id}">Open plate</a></div>`).join('')}`
+    : `${vehiclePickerHtml()}<h2>Systems</h2><p class="lede">Tap a system to see it through the body and open its shop-manual plates.</p>${isArchetype() ? '' : `<p class="note">The 3D model is a generic early-'50s half-ton archetype for every vehicle for now; plates and equipment follow the vehicle you picked.</p>`}
+    <ol class="sysList">${SYS.map(([k, n, d], i) => `<li><button data-v="${k}"><span class="no">${i + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${platesFor(k).length ? `<em>${platesFor(k).length > 1 ? platesFor(k).length + ' plates' : 'Plate'}</em>` : platesMaybe(k).length ? `<em class="maybe">May fit</em>` : ''}</button></li>`).join('')}</ol>`;
 }
 function renderVehicleCallouts() {
   const box = $('#vCallouts');
@@ -433,11 +465,23 @@ document.addEventListener('keydown', e => {
   if (route === 'manual' && !e.target.matches('input,select,textarea')) { if (e.key === 'ArrowRight') setStep(PL.step + 1); if (e.key === 'ArrowLeft') setStep(PL.step - 1); }
 });
 $('#mStep').addEventListener('input', e => setStep(+e.target.value));
-{
-  const opt = p => `<option value="${p.id}">${esc(p.plate)} · ${esc(p.label)}</option>`;
-  const mine = PLATE_LIST.filter(p => fitsVehicle(p)), other = PLATE_LIST.filter(p => !fitsVehicle(p));
-  $('#mPick').innerHTML = `<optgroup label="${esc(VEHICLE.label)}">${mine.map(opt).join('')}</optgroup>` + (other.length ? `<optgroup label="Other vehicles">${other.map(opt).join('')}</optgroup>` : '');
+function renderPlatePicker() {
+  const opt = p => `<option value="${p.id}"${p.id === PL.id ? ' selected' : ''}>${esc(p.plate)} · ${esc(p.label)}</option>`;
+  const grp = (label, list) => list.length ? `<optgroup label="${esc(label)}">${list.map(opt).join('')}</optgroup>` : '';
+  const lv = p => fitLevel(p);
+  $('#mPick').innerHTML = grp('Fits ' + VEHICLE.label, PLATE_LIST.filter(p => lv(p) === 'yes')) + grp('Fits some versions', PLATE_LIST.filter(p => lv(p) === 'some')) + grp('Other vehicles', PLATE_LIST.filter(p => lv(p) === 'no'));
 }
+function renderVehicleName() { const s = subRecord(VEHICLE); $('#vehName').textContent = VEHICLE.label; $('#vehSub').textContent = s ? 'Sub-model picked' : subsFor(VEHICLE.make, VEHICLE.model, VEHICLE.year).length ? 'Pick a sub-model' : 'Model level'; }
+renderPlatePicker(); renderVehicleName();
+addEventListener('vehiclechange', () => { renderPlatePicker(); renderVehicleName(); if (VH.r) { renderVehiclePanel(); renderVehicleCallouts(); } if (PL.r && PL.id) renderPlateUI(); });
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.closest || !t.closest('#vPanel')) return;
+  if (t.id === 'vpMake') { const g = MODELS[t.value][0]; return setVehicle({ make: t.value, model: g[0], year: yearsFor(g)[0], sub: null, cfg: {} }); }
+  if (t.id === 'vpModel') { const g = MODELS[VEHICLE.make][+t.value], ys = yearsFor(g); return setVehicle({ model: g[0], year: ys.includes(VEHICLE.year) ? VEHICLE.year : ys[0], sub: null, cfg: {} }); }
+  if (t.id === 'vpYear') return setVehicle({ year: +t.value, cfg: {} });
+  if (t.id === 'vpSub') return setVehicle({ sub: t.value || null, cfg: {} });
+  if (t.classList.contains('eqpick')) return setVehicle({ cfg: { ...VEHICLE.cfg, [t.dataset.sys]: t.value || null } });
+});
 $('#mPick').addEventListener('change', e => { location.hash = 'manual-' + e.target.value; });
 
 go();
