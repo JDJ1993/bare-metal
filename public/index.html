@@ -3,1388 +3,253 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bare Metal Manual · Interactive shop manual for classic trucks and muscle cars</title>
-<meta name="description" content="A free, interactive 3D shop manual for restoring 1950–1975 Chevy, Ford and Dodge trucks and muscle cars. Explore every system, plan upgrades and follow teardowns bolt by bolt.">
-<meta name="theme-color" content="#efe5cf">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<title>Bare Metal Manual</title>
+<meta name="claude:search" content="Interactive shop manual for restoring an early-1950s pickup. A photoreal 3D truck you can orbit and X-ray by system, and an exploded factory-manual style plate of the front drum brake with numbered callouts, a parts list and a step-by-step teardown. Like an old shop manual exploded diagram, made interactive.">
+<meta name="description" content="Free interactive shop manual for classic American trucks and muscle cars: realistic 3D vehicle, exploded shop-manual plates, parts lists and teardown order.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE: shop-floor plain, confident, teaching
-   IDEA: a factory service-manual plate come to life: the vehicle on a drafting sheet,
-         numbered callout cards with dashed leader lines, a tabbed spec sheet, a step filmstrip
-   COLOUR and TYPE: manila paper, drafting ink, shop orange for selection; red/yellow/green flags;
-         Barlow Condensed (spaced caps) + Barlow + IBM Plex Mono for numbers
-   LAYOUT: icon rail | drafting sheet (3D + callouts + controls) over a filmstrip | spec sheet column.
-           Phones: stacked, callouts collapse to numbered pins. */
-:root{color-scheme:light dark;
- --paper:light-dark(#efe5cf,#17191c);--card:light-dark(#f8f2e3,#202328);--card2:light-dark(#f3ead6,#1b1e22);
- --ink:light-dark(#1d2733,#ece6d8);--mute:light-dark(#5f6670,#a39f96);--line:light-dark(#cfc0a0,#3a3d42);
- --grid:light-dark(rgba(29,39,51,.055),rgba(236,230,216,.04));--grid2:light-dark(rgba(29,39,51,.1),rgba(236,230,216,.07));
- --acc:#cf4a1c;--acc-soft:light-dark(rgba(207,74,28,.14),rgba(207,74,28,.25));
- --red:#d4342c;--yel:#e5a50a;--grn:#2f9e5a;--blu:#2a6fb8;--mono:"IBM Plex Mono",ui-monospace,monospace}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: a working shop tool; plain, exact, no toy colors.
+   IDEA: the factory service manual plate, made interactive; the vehicle shot like a studio restoration photo.
+   PICTURE: photoreal truck on a dark studio floor; exploded brake drawn in ink on manual paper.
+   COLOUR and TYPE: graphite chrome-and-ink, manual paper #f3eee3, shop orange #e2571f; Barlow Condensed, Barlow, IBM Plex Mono.
+   LAYOUT: top bar, full-height stage, spec column right; stacks on phones. */
+:root{--ink:#1d2733;--paper:#f3eee3;--paper2:#fbf8f2;--rule:#d8cfbd;--acc:#e2571f;--acc2:#cf4a1c;--g0:#121417;--g1:#1a1d21;--g2:#262a30;--g3:#3a4048;--mute:#8b939c;--ok:#2f7d4f;--warn:#b7791f;
+ --fc:'Barlow Condensed',system-ui,sans-serif;--fb:'Barlow',system-ui,sans-serif;--fm:'IBM Plex Mono',ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;
- background:var(--paper);
- background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
- background-size:120px 120px,120px 120px,24px 24px,24px 24px}
-h1,h2,h3,h4{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
-button,select,input{font:inherit;color:inherit}
-button{cursor:pointer;text-transform:inherit;letter-spacing:inherit}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.caps{font-family:"Barlow Condensed",Barlow,sans-serif;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
-svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
-/* ---------- shell ---------- */
-.shell{display:grid;grid-template-columns:68px minmax(0,1fr) minmax(360px,430px);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
-.rail{grid-column:1;grid-row:1/4;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0;border-right:1px solid var(--line);background:var(--card2)}
-.rail button{width:46px;height:46px;border:0;border-radius:8px;background:transparent;color:var(--mute);display:grid;place-items:center;position:relative}
-.rail button:hover{color:var(--ink);background:var(--acc-soft)}
-.rail button[aria-pressed=true]{color:var(--ink);background:var(--card);box-shadow:inset 3px 0 0 var(--acc)}
-.rail button[disabled]{opacity:.45;cursor:not-allowed}
-.rail button span{position:absolute;left:54px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--ink);color:var(--paper);font-size:13px;font-weight:600;padding:3px 8px;border-radius:4px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:20}
-.rail button:hover span,.rail button:focus-visible span{opacity:1}
-.rail hr{width:28px;border:0;border-top:1px solid var(--line);margin:6px 0}
-.rail .sig{margin-top:auto;writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;color:var(--mute);letter-spacing:.16em}
-
-.brand{grid-column:2;grid-row:1;display:flex;align-items:center;gap:14px;padding:18px 24px 6px}
-.brand svg{width:54px;height:54px;flex:none}
-.brand h1{font-size:34px;letter-spacing:.12em;font-weight:700;text-transform:uppercase}
-.brand p{margin:2px 0 0;font-family:"Barlow Condensed",sans-serif;letter-spacing:.32em;text-transform:uppercase;font-size:14px;color:var(--mute);font-weight:600}
-.brand p b{color:var(--acc);font-weight:600}
-
-/* ---------- drafting sheet (stage) ---------- */
-.stage{grid-column:2;grid-row:2;position:relative;overflow:hidden;margin:6px 18px 0;border:1px solid var(--line);border-radius:6px;background:radial-gradient(ellipse at 50% 45%,light-dark(rgba(255,252,243,.75),rgba(40,44,50,.6)),transparent 70%)}
-.stage::before,.stage::after{content:"";position:absolute;width:22px;height:22px;border:2px solid var(--ink);opacity:.35;pointer-events:none;z-index:2}
-.stage::before{left:8px;top:8px;border-right:0;border-bottom:0}.stage::after{right:8px;bottom:8px;border-left:0;border-top:0}
-.stage.bp{background:#1d4a73;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:24px 24px}
-.stage.bp::before,.stage.bp::after{border-color:#eaf3ff}
-#view{position:absolute;inset:0}#view canvas{width:100%;height:100%;display:block;touch-action:none}
-#hot{position:absolute;inset:0;pointer-events:none;z-index:3}
-#leaders{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#leaders path{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-dasharray:4 4;opacity:.7}
-#leaders circle{fill:var(--card);stroke:var(--acc);stroke-width:2.2}
-#leaders circle.e{fill:var(--acc);stroke:none}
-#leaders g.hl path{stroke:var(--acc);opacity:1;stroke-width:2}
-.stage.bp #leaders path{stroke:#eaf3ff}
-.co{position:absolute;pointer-events:auto;display:flex;gap:10px;align-items:flex-start;text-align:left;width:var(--cw,220px);padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--card);box-shadow:0 1px 0 var(--line),0 6px 18px -12px rgba(0,0,0,.35);transform:translateY(-50%);transition:top .45s cubic-bezier(.2,.8,.2,1),left .45s cubic-bezier(.2,.8,.2,1),border-color .15s,opacity .2s}
-.co:hover,.co.hl{border-color:var(--acc)}
-.co.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink),0 6px 18px -12px rgba(0,0,0,.35)}
-.co .n{font:600 12px var(--mono);color:var(--paper);background:var(--ink);border-radius:3px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 3px;flex:none;margin-top:1px}
-.co .ic{color:var(--ink);margin-top:1px}
-.co h4{font-size:16px;line-height:1.1;text-transform:uppercase;letter-spacing:.05em;font-weight:700;display:flex;align-items:center;gap:6px}
-.co p{margin:2px 0 0;font-size:13.5px;line-height:1.3;color:var(--mute)}
-.co .fl{width:10px;height:10px;border-radius:50%;flex:none}
-#hot.tight .co p,#hot.tight .co .ic{display:none}
-#hot.tight .co{padding:6px 10px}
-#hot.pins .co{width:auto;padding:0;border:0;background:none;box-shadow:none;transform:translate(-50%,-50%);transition:none}
-#hot.pins .co h4,#hot.pins .co p,#hot.pins .co .ic{display:none}
-#hot.pins .co .n{min-width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;font-size:13px;box-shadow:0 0 0 4px var(--acc-soft)}
-#hot.pins #leaders{display:none}
-
-.crumb{position:absolute;left:38px;top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;z-index:4;font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.08em;font-weight:600;font-size:14px}
-.crumb button{border:0;background:none;padding:2px 4px;color:var(--mute)}
-.crumb button:hover{color:var(--acc)}
-.crumb span{color:var(--mute);opacity:.6}.crumb b{padding:2px 4px}
-.stage.bp .crumb,.stage.bp .crumb button{color:#eaf3ff}
-
-.tools{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--card);box-shadow:0 6px 18px -12px rgba(0,0,0,.4);z-index:5;width:max-content;max-width:calc(100% - 20px);flex-wrap:wrap;justify-content:center}
-.tools button{height:36px;min-width:36px;border:0;border-radius:4px;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;font-weight:600;font-size:14px;color:var(--ink)}
-.tools button:hover{background:var(--acc-soft)}
-.tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.tools svg.i{width:19px;height:19px}
-.tools .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
-.tools label{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;padding:0 8px}
-.tools input[type=range]{width:110px;accent-color:var(--acc)}
-#exw[hidden],#iso[hidden]{display:none}
-
-/* ---------- filmstrip ---------- */
-.strip{grid-column:2;grid-row:3;padding:12px 18px 16px}
-.strip header{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
-.strip h3{font-size:19px;letter-spacing:.08em;text-transform:uppercase}
-.strip header small{font:500 12px var(--mono);color:var(--mute)}
-.reel{position:relative;display:flex;align-items:center;gap:8px}
-.film{display:flex;gap:10px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding:10px 2px 4px;flex:1}
-.film::-webkit-scrollbar{display:none}
-.frame{position:relative;flex:none;display:flex;align-items:center;gap:12px;min-width:190px;max-width:240px;height:76px;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:5px;background:var(--card);text-align:left}
-.frame:hover{border-color:var(--acc)}
-.frame.on{border:2px solid var(--ink);padding:7px 11px 7px 7px}
-.frame .th{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:3px;background:var(--card2);border:1px solid var(--line);color:var(--ink)}
-.frame .th svg.i{width:32px;height:32px;stroke-width:1.5}
-.frame .th b{font:600 22px var(--mono)}
-.frame .t{font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;font-weight:600;font-size:15px;line-height:1.15;flex:1}
-.frame .chev{color:var(--mute)}
-.frame .ck{position:absolute;right:-7px;top:-9px;width:20px;height:20px;border-radius:50%;background:var(--grn);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px var(--paper)}
-.frame .ck svg.i{width:13px;height:13px;stroke-width:3}
-.reel .arr{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
-
-/* ---------- spec sheet (right column) ---------- */
-.side{grid-column:3;grid-row:1/4;display:flex;flex-direction:column;gap:12px;padding:16px 18px 16px 0;overflow:hidden}
-.card{border:1px solid var(--line);border-radius:6px;background:var(--card);box-shadow:0 1px 0 var(--line)}
-.vcard{display:flex;gap:12px;align-items:center;padding:12px 14px}
-.vcard>svg.i{width:36px;height:36px;stroke-width:1.4}
-.vcard .k{font-size:13px;color:var(--mute)}
-.pick{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.pick select{height:32px;border:1px solid var(--line);border-radius:4px;background:var(--card2);padding:0 6px;font-size:14px;font-weight:600;max-width:100%}
-.pick select#md{flex:1 1 100%}
-.prog{display:flex;align-items:center;gap:8px;margin-top:6px;font:500 12px var(--mono);color:var(--mute)}
-.prog .bar{flex:1;height:6px}
-.tabs{display:flex;justify-content:space-between;gap:2px;border-bottom:1px solid var(--line);padding:0 12px}
-.tabs button{border:0;background:none;padding:12px 4px 10px;font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em;font-weight:600;font-size:15.5px;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
-.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
-.tabs button:hover{color:var(--ink)}
-.sheet{flex:1 1 60%;display:flex;flex-direction:column;min-height:0}
-#panel{overflow-y:auto;padding:14px 16px 20px;flex:1;min-height:0}
-.aux{flex:0 1 auto;max-height:38%;display:flex;flex-direction:column;min-height:0}
-.aux[hidden]{display:none}
-.aux h3{font-size:17px;letter-spacing:.08em;text-transform:uppercase;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
-#aux{overflow-y:auto;padding:6px 8px 10px}
-
-/* panel content */
-#panel h2{font-size:30px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
-#panel h3{font-size:19px;letter-spacing:.06em;text-transform:uppercase;margin:20px 0 8px}
-#panel p{margin:6px 0}
-.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--card2);border:1px solid var(--line);color:var(--mute)}
-.tag.ok{background:light-dark(#dcefe2,#1d3526);border-color:transparent;color:var(--grn)}
-.note{font-size:13px;color:var(--mute)}
-.feat{list-style:none;margin:14px 0 0;padding:0}
-.feat li{display:flex;align-items:center;gap:14px;padding:8px 0;border-top:1px dashed var(--line)}
-.feat li:first-child{border-top:0}
-.feat .ib{width:40px;height:40px;border:1px solid var(--line);border-radius:5px;display:grid;place-items:center;flex:none;background:var(--card2)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.chips button,.btn{min-height:40px;border:1px solid var(--line);background:var(--card2);border-radius:4px;padding:6px 12px;font-weight:600;font-size:15px;text-align:left}
-.chips button b{color:var(--acc);margin-right:4px}
-.btn:hover{border-color:var(--acc)}
+body{margin:0;background:var(--g0);color:#e9ecef;font:15px/1.5 var(--fb);overflow:hidden}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{height:56px;display:flex;align-items:center;gap:18px;padding:0 16px;background:var(--g0);border-bottom:1px solid #000}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
+.brand svg{width:28px;height:28px}
+.brand b{font:700 20px/1 var(--fc);letter-spacing:.08em}
+.nav{display:flex;gap:2px;overflow-x:auto}
+.nav a{font:600 15px/1 var(--fc);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:#aab2bb;padding:11px 14px;border-radius:6px;white-space:nowrap}
+.nav a[aria-current=page]{color:#fff;background:var(--g2);box-shadow:inset 0 -2px 0 var(--acc)}
+.nav a:hover{color:#fff}
+.veh{margin-left:auto;font:500 12px/1.2 var(--fm);color:var(--mute);text-align:right;white-space:nowrap}
+.veh b{display:block;color:#dfe3e7;font:600 14px/1.2 var(--fb)}
+main{height:calc(100% - 56px)}
+.view{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+.view[hidden]{display:none}
+.stage{position:relative;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{overflow:auto;padding:20px 20px 40px}
+h2{font:700 28px/1.05 var(--fc);letter-spacing:.03em;margin:0 0 8px;text-transform:uppercase}
+h3{font:700 20px/1.1 var(--fc);letter-spacing:.03em;margin:0;text-transform:uppercase}
+h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;margin:18px 0 8px}
+.lede{margin:0 0 14px;color:#c3cad1}
+.note{font-size:13px;color:var(--mute);margin:10px 0}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--g3);background:var(--g2);text-decoration:none;font:600 14px/1 var(--fc);letter-spacing:.06em;text-transform:uppercase}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn[disabled]{opacity:.45;cursor:default}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
-.seg button{border:0;background:transparent;padding:0 14px;height:38px;font-weight:600}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-table.spec{width:100%;border-collapse:collapse;font-size:15px}
-table.spec td{border-top:1px solid var(--line);padding:7px 0;vertical-align:top}
-table.spec td:first-child{color:var(--mute);width:42%;padding-right:10px}
-.insp{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:4px;padding:12px 14px;margin-top:14px;background:var(--card2)}
-.insp h3{margin:0 0 6px!important}
-.stepbox{border:1px solid var(--line);border-radius:4px;padding:14px;background:var(--card2);margin-top:12px}
-.stepbox .k{font:600 12px var(--mono);color:var(--acc);letter-spacing:.04em}
-.stepbox ul{margin:8px 0;padding-left:20px}
-.nav{display:flex;gap:8px;margin-top:10px}.nav .btn{flex:1;text-align:center}
-ol.steps{padding-left:24px;margin:8px 0}ol.steps li{margin:2px 0}
-ol.steps button{border:0;background:none;padding:4px 0;text-align:left;font-size:15px}
-ol.steps li.on button{font-weight:700;color:var(--acc)}ol.steps li.done button{color:var(--mute)}
-.proc{display:flex;gap:12px;align-items:center;width:100%;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--card2);text-align:left;margin-top:10px}
-.proc:hover{border-color:var(--acc)}
-.proc .ib{width:44px;height:44px;border-radius:4px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);flex:none}
-.proc b{display:block;font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;font-size:17px}
-.proc small{color:var(--mute);font-size:13px}
-.proc.soon{opacity:.55;cursor:default}
-.dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none;margin-top:5px}
-.dot.red{background:var(--red)}.dot.yellow{background:var(--yel)}.dot.ok{background:var(--grn)}.dot.new{background:var(--grn);box-shadow:0 0 0 3px light-dark(#cfe9d8,#1d3526)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}.legend span{display:inline-flex;gap:6px;align-items:center}.legend .dot{margin:0}
-.slot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
-.slot label{font-weight:600}
-.slot select{grid-column:2;height:42px;border:1px solid var(--line);border-radius:4px;background:var(--card2);padding:0 8px;font-size:16px;width:100%}
-.slot .why{grid-column:2;font-size:13px;color:var(--mute)}
-.slot.flash{animation:fl 1.2s}@keyframes fl{0%{background:rgba(207,74,28,.25)}100%{background:transparent}}
-.wf,.wf ul{list-style:none;margin:0;padding:0}
-.wf ul{margin-left:9px;padding-left:14px;border-left:2px solid var(--line)}
-.wf li{margin:6px 0}
-.wf .row{display:flex;gap:8px}
-.wf .root{font-weight:700;font-size:16px}
-.wf .fix{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px 19px}
-.wf .fix button{font-size:13px;min-height:34px;border:1px dashed var(--acc);background:transparent;color:var(--acc);border-radius:4px;padding:4px 9px;font-weight:600}
-.bars{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:6px 10px;align-items:center;font-size:14px}
-.bar{height:12px;border-radius:6px;background:light-dark(#e3d8c0,#2c3036);overflow:hidden}.bar i{display:block;height:100%;border-radius:6px}
-.bars .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.btn[aria-pressed=true]{background:#e9ecef;color:var(--g0);border-color:#e9ecef}
 
-/* aux list (callout-linked) */
-.plist{list-style:none;margin:0;padding:0}
-.plist button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:6px 8px;border-radius:4px;text-align:left;font-size:15px}
-.plist button:hover,.plist button.hl{background:var(--acc-soft)}
-.plist button.on{background:var(--ink);color:var(--paper)}
-.plist button.on .n{background:var(--acc)}
-.plist .n{font:600 12px var(--mono);color:var(--paper);background:var(--ink);border-radius:3px;min-width:22px;height:20px;display:grid;place-items:center;flex:none}
-.plist small{margin-left:auto;color:inherit;opacity:.7;font:500 12px var(--mono)}
-.job{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;padding:8px;font-size:14.5px}
-.job dt{font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em;font-weight:600;color:var(--mute)}
-.job dd{margin:0}
+/* ---------- vehicle ---------- */
+#view-vehicle .stage{background:radial-gradient(120% 90% at 50% 38%,#4a4f56 0%,#2a2e33 45%,#15171a 100%)}
+#view-vehicle .stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:38%;background:linear-gradient(transparent,rgba(0,0,0,.35));pointer-events:none}
+#view-vehicle .panel{background:var(--g1);border-left:1px solid #000}
+#vCallouts{position:absolute;inset:0;pointer-events:none;z-index:2}
+#vCallouts svg{position:absolute;inset:0;width:100%;height:100%}
+#vCallouts path{fill:none;stroke:rgba(255,255,255,.45);stroke-width:1;stroke-dasharray:3 3}
+#vCallouts circle{fill:#fff;stroke:rgba(0,0,0,.5)}
+#vCallouts .on{stroke:var(--acc);fill:var(--acc)}#vCallouts path.on{fill:none;stroke-dasharray:none;stroke-width:1.5}
+.vc{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:8px;height:28px;padding:0 10px 0 4px;border-radius:5px;border:1px solid rgba(255,255,255,.14);background:rgba(18,20,23,.78);backdrop-filter:blur(6px);font:600 13px/1 var(--fc);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;transition:opacity .2s}
+.vc .no{display:grid;place-items:center;width:20px;height:20px;border-radius:3px;background:#e9ecef;color:var(--g0);font:600 11px/1 var(--fm)}
+.vc.on{border-color:var(--acc);background:var(--acc)}.vc.on .no{background:#fff;color:var(--acc)}
+.vc.dim{opacity:.45!important}
+.tools{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:6px;border-radius:8px;background:rgba(18,20,23,.82);border:1px solid rgba(255,255,255,.1);z-index:3;backdrop-filter:blur(6px)}
+.tools .sep{width:1px;height:24px;background:rgba(255,255,255,.15);margin:0 4px}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+.sysList{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sysList button{width:100%;display:flex;gap:12px;align-items:flex-start;text-align:left;padding:10px;border-radius:6px;border:1px solid var(--g2);background:var(--g0)}
+.sysList button:hover{border-color:var(--g3)}
+.sysList .no{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:4px;background:var(--g2);font:500 12px/1 var(--fm)}
+.sysList b{display:block;font:600 16px/1.2 var(--fc);letter-spacing:.04em;text-transform:uppercase}
+.sysList small{color:var(--mute);font-size:13px}
+.sysList em{margin-left:auto;flex:none;font:600 11px/1 var(--fm);font-style:normal;color:var(--acc);border:1px solid var(--acc);padding:4px 6px;border-radius:3px}
+.back{background:none;border:0;padding:6px 0;color:var(--mute);font:500 13px var(--fm);margin-bottom:6px}
+.back::before{content:"← "}
+.plateCard{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px;border-radius:8px;background:var(--paper);color:var(--ink);margin-top:14px}
+.plateCard b{display:block;font:700 13px/1 var(--fc);letter-spacing:.08em;text-transform:uppercase;color:var(--acc2)}
+.plateCard span{display:block;font:700 19px/1.15 var(--fc);text-transform:uppercase;margin:4px 0}
+.plateCard .btn{flex:none}
+.plateCard small{color:#5b6570;font-size:13px}
+.plateCard.dim{background:var(--g2);color:#cfd5da}.plateCard.dim small{color:var(--mute)}
 
-/* ---------- small screens ---------- */
-@media(max-width:1100px){.shell{grid-template-columns:60px minmax(0,1fr) 360px}.brand h1{font-size:28px}.brand p{letter-spacing:.2em}}
-@media(max-width:900px){
+/* ---------- shop manual plate ---------- */
+#view-manual .stage{background:var(--paper);color:var(--ink)}
+#view-manual .stage::before{content:"";position:absolute;inset:14px;border:1.5px solid var(--ink);pointer-events:none;z-index:1;background-image:linear-gradient(rgba(29,39,51,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(29,39,51,.05) 1px,transparent 1px);background-size:24px 24px}
+#view-manual .stage.photo{background:radial-gradient(120% 90% at 50% 40%,#3e4349,#16181b)}
+#view-manual .stage.photo::before{border-color:rgba(255,255,255,.18);background:none}
+#view-manual .stage.photo .co{background:rgba(18,20,23,.85);color:#fff;border-color:#e9ecef}
+#view-manual .stage.photo #mLeaders path{stroke:#e9ecef}#view-manual .stage.photo #mLeaders circle{fill:#e9ecef}
+#view-manual .stage.photo .tblock{color:#e9ecef;border-color:rgba(255,255,255,.3);background:rgba(18,20,23,.6)}#view-manual .stage.photo .mhead{color:#e9ecef}#view-manual .stage.photo .mhead small,#view-manual .stage.photo .mhead p{color:#b9c0c7}
+#view-manual .panel{background:var(--paper2);color:var(--ink);border-left:1.5px solid var(--ink);padding:0}
+.mhead{position:absolute;left:30px;top:26px;z-index:3;max-width:min(560px,70%)}
+.mhead small{font:500 12px/1 var(--fm);letter-spacing:.04em;color:#6a6255}
+.mhead h2{margin:4px 0 2px}
+.mhead p{margin:0;font:500 14px/1.3 var(--fb);color:#4a5360}
+.tblock{position:absolute;right:30px;bottom:92px;z-index:3;border:1.5px solid var(--ink);background:rgba(251,248,242,.9);font:500 11px/1.35 var(--fm);display:grid;grid-template-columns:auto auto}
+.tblock div{padding:4px 8px;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.tblock div:nth-child(2n){border-right:0}.tblock div:nth-last-child(-n+2){border-bottom:0}
+.tblock b{display:block;font-size:9px;letter-spacing:.08em;color:#6a6255;font-weight:500}
+#mCallouts{position:absolute;inset:0;pointer-events:none;z-index:2}
+#mLeaders{position:absolute;inset:0;width:100%;height:100%}
+#mLeaders path{stroke:var(--ink);stroke-width:1;fill:none}
+#mLeaders circle{fill:var(--ink)}
+#mLeaders .on{stroke:var(--acc);fill:var(--acc)}#mLeaders path.on{fill:none;stroke-width:1.6}
+.co{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ink);background:var(--paper2);color:var(--ink);font:600 12px/1 var(--fm);display:grid;place-items:center;padding:0;pointer-events:auto}
+.co:hover,.co.on{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
+.co.cur{box-shadow:0 0 0 3px rgba(226,87,31,.35)}
+#mTip{position:absolute;left:0;top:0;z-index:4;pointer-events:none;background:var(--ink);color:#fff;font:500 12px/1 var(--fm);padding:6px 8px;border-radius:4px;white-space:nowrap}
+.mtools{position:absolute;right:30px;top:26px;z-index:3;display:flex;gap:6px}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--paper2);padding:0 12px;min-height:36px;font:600 13px/1 var(--fc);letter-spacing:.08em;text-transform:uppercase}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.pick{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--rule);font:600 12px/1 var(--fm);letter-spacing:.06em;text-transform:uppercase;color:#6a6255}
+.pick select{flex:1;min-height:40px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper2);color:var(--ink);font:600 13px/1 var(--fc);letter-spacing:.04em;text-transform:uppercase;padding:0 8px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mbtn{border:1.5px solid var(--ink);background:var(--paper2);border-radius:6px;min-height:36px;padding:0 12px;font:600 13px/1 var(--fc);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.mbtn[aria-pressed=true]{background:var(--ink);color:#fff}
+.stepbar{position:absolute;left:30px;right:30px;bottom:28px;z-index:3;display:flex;gap:10px;align-items:center;padding:8px;border:1.5px solid var(--ink);background:var(--paper2);border-radius:8px;color:var(--ink)}
+.stepbar .lbl{flex:none;width:310px}
+.stepbar .lbl small{display:block;font:500 11px/1 var(--fm);color:#6a6255;letter-spacing:.06em;text-transform:uppercase}
+.stepbar .lbl b{display:block;font:700 16px/1.15 var(--fc);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stepbar input{flex:1;accent-color:var(--acc);min-height:32px}
+.stepbar .mbtn{min-width:44px}
+.stepbar .mbtn:disabled{opacity:.35;cursor:default}
+.mtabs{position:sticky;top:0;z-index:2;display:flex;background:var(--paper2);border-bottom:1.5px solid var(--ink)}
+.mtab{flex:1;border:0;background:none;padding:14px 6px 12px;font:700 14px/1 var(--fc);letter-spacing:.08em;text-transform:uppercase;color:#6a6255;border-bottom:3px solid transparent}
+.mtab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#mPanel{padding:16px 18px 40px}
+.hint{color:#5b6570;font-size:14px;margin:0 0 12px}
+.plist,.facts{width:100%;border-collapse:collapse;font-size:14px}
+.plist th{text-align:left;font:600 11px/1 var(--fm);letter-spacing:.06em;text-transform:uppercase;color:#6a6255;padding:6px;border-bottom:1.5px solid var(--ink)}
+.plist td{padding:7px 6px;border-bottom:1px solid var(--rule);vertical-align:top}
+.plist td:first-child{font:600 12px var(--fm);width:34px}
+.plist td:last-child{text-align:right;font:500 13px var(--fm);width:36px}
+.plist tr{cursor:pointer}.plist tbody tr:hover{background:#efe8da}
+.plist tr.on{background:var(--acc);color:#fff}.plist tr.cur:not(.on){box-shadow:inset 3px 0 0 var(--acc)}
+.detail{border:1.5px solid var(--ink);border-radius:8px;padding:12px;margin-bottom:14px;background:#fff}
+.dh{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.badge{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font:600 12px var(--fm)}
+.x{margin-left:auto;border:0;background:none;font-size:22px;line-height:1;width:32px;height:32px}
+.detail p{margin:6px 0;font-size:14px}
+.meta{color:#5b6570;font-size:13px!important}
+.chip{display:inline-block;font:600 10px/1 var(--fm);letter-spacing:.06em;text-transform:uppercase;padding:4px 6px;border-radius:3px;border:1px solid currentColor;vertical-align:1px}
+.chip.sourced{color:var(--ok)}.chip.draft{color:var(--warn)}.chip.missing{color:#b42318}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.steps button{width:100%;display:flex;gap:10px;text-align:left;border:1px solid transparent;background:none;padding:10px 8px;border-radius:6px}
+.steps button:hover{background:#efe8da}
+.steps li.on button{border-color:var(--ink);background:#fff}
+.steps .no{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:4px;background:var(--ink);color:#fff;font:600 11px var(--fm)}
+.steps li.on .no{background:var(--acc)}
+.steps b{display:block;font:700 15px/1.15 var(--fc);letter-spacing:.04em;text-transform:uppercase}
+.steps small{display:block;color:#4a5360;font-size:13px;margin-top:2px}
+.pn{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+.pn i{font:600 10px/1 var(--fm);font-style:normal;border:1px solid var(--ink);border-radius:50%;width:20px;height:20px;display:grid;place-items:center}
+.facts th{text-align:left;vertical-align:top;width:38%;padding:8px 8px 8px 0;font:600 13px/1.2 var(--fb);border-bottom:1px solid var(--rule)}
+.facts td{padding:8px 0;border-bottom:1px solid var(--rule)}
+.src{margin-top:4px;font-size:12px;color:#5b6570}
+.job{border:1.5px solid var(--ink);border-radius:8px;padding:4px 12px 10px;margin-top:16px;background:#fff}
+.job dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}.job dt{font-weight:600}.job dd{margin:0}
+.job ul{margin:0;padding-left:18px;font-size:14px}
+.srcH{margin-top:22px}
+.sources{padding-left:18px;font-size:13px}.sources li{margin-bottom:6px}.sources small{display:block;color:#5b6570}
+#view-planner{display:block}
+#view-planner[hidden]{display:none}
+#planNote{max-width:560px;margin:12vh auto;padding:0 24px;color:#cfd5da}#planNote a{color:var(--acc)}
+#planFrame{width:100%;height:100%;border:0;display:block;background:var(--paper)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font:500 13px var(--fm);color:var(--mute);z-index:0}
+@media (max-width:900px){
  body{overflow:auto}
- .shell{display:flex;flex-direction:column;height:auto}
- .rail{order:0;flex-direction:row;justify-content:center;padding:6px;border-right:0;border-bottom:1px solid var(--line)}
- .rail .sig,.rail hr{display:none}.rail button span{display:none}
- .brand{order:1;padding:12px 14px 4px}.brand svg{width:42px;height:42px}.brand h1{font-size:24px}.brand p{font-size:12px;letter-spacing:.16em}
- .side{display:contents}
- .vcard{order:2;margin:8px 12px 0}
- .stage{order:3;height:60vh;min-height:360px;margin:8px 12px 0}
- .strip{order:4;padding:10px 12px}
- .sheet{order:5;margin:0 12px}
- .aux{order:6;margin:12px 12px 24px;max-height:none}
- #panel,#aux{overflow:visible}
- .tabs{overflow-x:auto;justify-content:flex-start;gap:16px}
- .crumb{left:12px;top:10px}
- .tools{gap:0;padding:3px}.tools button{padding:0 6px;min-width:32px}.tools .sep{margin:0 2px}
+ .top{gap:8px;padding:0 10px}.veh{display:none}.brand b{display:none}
+ main{height:auto}
+ .view{grid-template-columns:minmax(0,1fr);height:auto}
+ .stage{height:68vh;min-height:420px}
+ .panel{border-left:0!important;border-top:1.5px solid #000}
+ #view-manual .panel{border-top-color:var(--ink)}
+ .mhead{left:22px;top:20px;max-width:calc(100% - 44px)}.mhead h2{font-size:22px}
+ .mtools{top:auto;bottom:86px;right:22px}
+ .tblock{display:none}
+ .stepbar{left:20px;right:20px;bottom:20px}
+ .stepbar .lbl{width:auto;flex:1}.stepbar input{display:none}
+ .lg{display:none}.nav a{padding:11px 10px}
+ .mtools{left:22px;right:22px;flex-wrap:wrap}
+ .tools{bottom:10px;gap:4px;padding:4px}.sw{width:24px;height:24px}
+ #view-planner{height:calc(100vh - 56px)}
 }
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="shell">
- <nav class="rail" aria-label="Sections">
-  <button data-act="home" aria-label="Whole vehicle"><svg class="i" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Whole vehicle</span></button>
-  <hr>
-  <button data-act="tab" data-v="overview" id="rBuild" aria-pressed="true" aria-label="Build: explore and take apart"><svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.4 1.4 0 0 0 2 2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.1-.6-.6-2.1z"/></svg><span>Build: explore and take apart</span></button>
-  <button data-act="tab" data-v="upgrades" id="rPlan" aria-pressed="false" aria-label="Plan: upgrade planner"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 4V3h6v1M8.5 10l1.5 1.5 3-3M8.5 16h7"/></svg><span>Plan: upgrade planner</span></button>
-  <button disabled aria-label="Learn: how cars work (coming soon)"><svg class="i" viewBox="0 0 24 24"><path d="M3 5.5C5.5 4.5 9 4.5 12 6c3-1.5 6.5-1.5 9-.5V19c-2.5-1-6-1-9 .5-3-1.5-6.5-1.5-9-.5z"/><path d="M12 6v13.5"/></svg><span>Learn: coming soon</span></button>
-  <div class="sig caps">Free · built by a DIYer</div>
+<header class="top">
+ <a class="brand" href="#vehicle" aria-label="Bare Metal Manual home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 9v14l-12 7L4 23V9z" fill="none" stroke="#e9ecef" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="none" stroke="#e2571f" stroke-width="2.4"/><circle cx="16" cy="16" r="1.6" fill="#e2571f"/></svg><b>BARE METAL MANUAL</b></a>
+ <nav class="nav" aria-label="Sections">
+  <a href="#vehicle" data-r="vehicle">Vehicle</a>
+  <a href="#manual-brakes" data-r="manual"><span class="lg">Shop </span>manual</a>
+  <a href="#planner" data-r="planner"><span class="lg">Upgrade </span>planner</a>
  </nav>
-
- <div class="brand">
-  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 56 18v28L32 60 8 46V18z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#cf4a1c"/></svg>
-  <div><h1>Bare Metal Manual</h1><p>Identify <b>·</b> Understand <b>·</b> Restore</p></div>
- </div>
-
- <section class="stage" id="stage" aria-label="3D vehicle">
-  <div id="view"></div>
-  <div id="hot"><svg id="leaders" aria-hidden="true"></svg></div>
-  <nav class="crumb" id="crumb" aria-label="Breadcrumb"></nav>
-  <div class="tools" role="toolbar" aria-label="View controls">
-   <button id="rl" title="Rotate left" aria-label="Rotate left"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button>
-   <button id="rr" title="Rotate right" aria-label="Rotate right"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg></button>
-   <span class="sep"></span>
-   <button id="zo" title="Zoom out" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-   <button id="zi" title="Zoom in" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
-   <button id="rs" title="Reset view" aria-label="Reset view"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
-   <span class="sep"></span>
-   <button id="iso" aria-pressed="false" title="Pull this system off the vehicle for a close look" hidden><svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg>Isolate</button>
-   <button id="xr" aria-pressed="false" title="See through the body and housings"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>X-ray</button>
-   <button id="sc" aria-pressed="false" title="Blueprint plate view"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M9 4v16"/></svg>Plate</button>
-   <label id="exw" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 3v6M12 15v6M3 12h6M15 12h6M9 9 6 6M15 9l3-3M9 15l-3 3M15 15l3 3"/></svg>Pull apart <input id="ex" type="range" min="0" max="1" step="0.01" value="0"></label>
-  </div>
- </section>
-
- <section class="strip" aria-label="Filmstrip">
-  <header><h3 id="stripT">Systems</h3><small id="stripN"></small></header>
-  <div class="reel">
-   <div class="film" id="film"></div>
-   <button class="arr" id="filmR" aria-label="Scroll filmstrip"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
-  </div>
- </section>
-
- <aside class="side" id="side">
-  <div class="card vcard">
-   <svg class="i" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/></svg>
-   <div style="flex:1">
-    <div class="caps k">Your vehicle</div>
-    <div class="pick">
-     <select id="mk" aria-label="Make"></select>
-     <select id="yr" aria-label="Year"></select>
-     <select id="md" aria-label="Model"></select>
-    </div>
-    <div class="prog"><span>SYSTEMS EXPLORED</span><div class="bar"><i id="progBar" style="width:0;background:var(--acc)"></i></div><b id="progN">0/10</b></div>
+ <div class="veh"><b>1951 Chevrolet 3100</b>½-ton pickup · base layout</div>
+</header>
+<main>
+ <section class="view" id="view-vehicle" aria-label="Vehicle">
+  <div class="stage" id="vStage">
+   <div class="loading">Building the truck…</div>
+   <div id="vCallouts"></div>
+   <div class="tools" role="toolbar" aria-label="Vehicle view tools">
+    <button class="btn" id="vXray" aria-pressed="false" title="See through the body">X-ray</button>
+    <button class="btn" id="vReset" title="Reset view">Reset</button>
+    <span class="sep"></span>
+    <button class="sw" data-paint="#3f5e4b" style="background:#3f5e4b" aria-pressed="true" aria-label="Paint: forest green"></button>
+    <button class="sw" data-paint="#6b1f1b" style="background:#6b1f1b" aria-pressed="false" aria-label="Paint: oxblood"></button>
+    <button class="sw" data-paint="#3c566a" style="background:#3c566a" aria-pressed="false" aria-label="Paint: slate blue"></button>
+    <button class="sw" data-paint="#cfc6ad" style="background:#cfc6ad" aria-pressed="false" aria-label="Paint: putty"></button>
+    <button class="sw" data-paint="#121314" style="background:#121314" aria-pressed="false" aria-label="Paint: black"></button>
    </div>
   </div>
-  <div class="card sheet">
-   <div class="tabs" role="tablist" aria-label="Spec sheet">
-    <button role="tab" data-act="tab" data-v="overview" aria-selected="true">Overview</button>
-    <button role="tab" data-act="tab" data-v="specs" aria-selected="false">Specs</button>
-    <button role="tab" data-act="tab" data-v="upgrades" aria-selected="false">Upgrades</button>
-    <button role="tab" data-act="tab" data-v="procedures" aria-selected="false">Procedures</button>
-   </div>
-   <div id="panel" role="tabpanel"><p>Loading the garage…</p></div>
-  </div>
-  <div class="card aux" id="auxCard"><h3 id="auxT">Systems</h3><div id="aux"></div></div>
- </aside>
-</div>
+  <aside class="panel" id="vPanel" aria-live="polite"></aside>
+ </section>
 
+ <section class="view" id="view-manual" aria-label="Shop manual" hidden>
+  <div class="stage" id="mStage">
+   <div class="loading">Drawing the plate…</div>
+   <div class="mhead" id="mHead"></div>
+   <div class="mtools">
+    <div class="seg" id="mMode" role="group" aria-label="Render style"><button data-mode="plate" aria-pressed="true">Plate</button><button data-mode="photo" aria-pressed="false">Photo</button></div>
+    <button class="mbtn" id="mLabels" aria-pressed="true">Numbers</button>
+    <button class="mbtn" id="mReset">Reset view</button>
+   </div>
+   <div id="mCallouts"></div><svg id="mLeaders" aria-hidden="true"></svg>
+   <div id="mTip" hidden></div>
+   <div class="tblock" id="mBlock" aria-hidden="true"></div>
+   <div class="stepbar">
+    <button class="mbtn" id="mPrev" aria-label="Previous step">‹</button>
+    <div class="lbl"><small id="mStepT"></small><b id="mStepD"></b></div>
+    <input type="range" id="mStep" min="0" max="11" step="1" value="11" aria-label="Teardown step">
+    <button class="mbtn" id="mNext" aria-label="Next step">›</button>
+    <button class="mbtn" id="mAll"><span class="lg">Full </span>blowout</button>
+   </div>
+  </div>
+  <aside class="panel">
+   <label class="pick"><span>Plate</span><select id="mPick" aria-label="Choose a plate"></select></label>
+   <div class="mtabs" role="tablist"><button class="mtab" data-tab="parts" role="tab" aria-selected="true">Parts list</button><button class="mtab" data-tab="proc" role="tab" aria-selected="false">Teardown</button><button class="mtab" data-tab="spec" role="tab" aria-selected="false">Specs &amp; sources</button></div>
+   <div id="mPanel" aria-live="polite"></div>
+  </aside>
+ </section>
+
+ <section class="view" id="view-planner" aria-label="Upgrade planner" hidden>
+  <iframe id="planFrame" title="Upgrade planner"></iframe>
+  <div id="planNote" class="planNote" hidden><h2>Upgrade planner</h2><p>The planner is unchanged in this preview: it keeps the whole-vehicle view with swap flags and the swap waterfall. Open the live version at <a href="https://baremetalmanual.com" target="_blank" rel="noopener">baremetalmanual.com</a>.</p></div>
+ </section>
+</main>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
-<script type="module">
-import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-{
-/* ================= DATA ================= */
-const CAT={
- Chevrolet:[['3100 pickup · Advance Design',1950,1955,'truck'],['3100 pickup · Task Force',1955,1959,'truck'],['C10 pickup',1960,1966,'truck'],['C10 pickup',1967,1972,'truck'],['C10 pickup · Square Body',1973,1975,'truck'],['K5 Blazer',1969,1975,'truck'],['Bel Air',1950,1975,'car'],['Corvette',1953,1975,'car'],['Impala',1958,1975,'car'],['El Camino',1959,1975,'car',[1961,1962,1963]],['Chevelle',1964,1975,'car'],['Nova / Chevy II',1962,1975,'car'],['Camaro',1967,1975,'car']],
- Ford:[['F-1 / F-100 pickup',1950,1956,'truck'],['F-100 pickup',1957,1966,'truck'],['F-100 pickup',1967,1975,'truck'],['Bronco',1966,1975,'truck'],['Ranchero',1957,1975,'car'],['Thunderbird',1955,1975,'car'],['Fairlane',1955,1970,'car'],['Galaxie',1959,1974,'car'],['Falcon',1960,1970,'car'],['Mustang',1965,1973,'car'],['Torino',1968,1975,'car']],
- Dodge:[['B / C-series pickup',1950,1960,'truck'],['D100 Sweptline pickup',1961,1971,'truck'],['D100 pickup',1972,1975,'truck'],['Power Wagon',1950,1968,'truck'],['Coronet',1950,1975,'car',[1960,1961,1962,1963,1964]],['Dart',1960,1975,'car'],['Polara',1960,1973,'car'],['Charger',1966,1975,'car'],['Super Bee',1968,1971,'car'],['Challenger',1970,1974,'car']]
-};
-const SLOTS=[['engine','Engine'],['mounts','Engine mounts'],['trans','Transmission'],['driveshaft','Driveshaft'],['rear','Rear axle'],['ecu','Engine management'],['fuel','Fuel delivery'],['cooling','Cooling'],['electrical','Charging & voltage'],['gauges','Gauges'],['brakes','Brakes'],['frontsusp','Front suspension'],['steering','Steering'],['exhaust','Exhaust']];
-const SL=Object.fromEntries(SLOTS);
-const P3100={detail:true,tankIn:'cab',slots:{
- engine:{name:'216 cu in "Stovebolt" inline-6',fam:'chevy-i6',bell:'gm-stovebolt',layout:'I6',hp:92,tq:176,efi:false},
- mounts:{name:'Factory inline-6 mounts',fam:'chevy-i6'},
- trans:{name:'3-speed manual, floor shift',bells:['gm-stovebolt'],maxTq:200,electronic:false,kind:'manual'},
- driveshaft:{name:'Enclosed torque-tube driveshaft',custom:false},
- rear:{name:'Torque-tube rear axle',maxTq:200,torqueTube:true},
- ecu:{name:'Points ignition, no computer',efi:false,trans:false},
- fuel:{name:'Mechanical pump, tank behind the seat',psi:4,electric:false,fam:'chevy-i6'},
- cooling:{name:'Copper/brass radiator, belt fan',hp:120,electricFan:false,alu:false},
- electrical:{name:'6-volt system with generator',volts:6,amps:30,alt:false},
- gauges:{name:'6-volt factory gauges',volts:6},
- brakes:{name:'4-wheel drums, single master cylinder',front:'drum',power:false,dual:false},
- frontsusp:{name:'Solid I-beam axle on leaf springs',type:'axle'},
- steering:{name:'Manual steering box',type:'box'},
- exhaust:{name:'Single exhaust, cast manifold',fam:'chevy-i6'}}};
-const PCAM={detail:true,tankIn:'rear',slots:{
- engine:{name:'230 cu in inline-6',fam:'chevy-i6',bell:'gm-v8',layout:'I6',hp:140,tq:220,efi:false},
- mounts:{name:'Factory inline-6 mounts',fam:'chevy-i6'},
- trans:{name:'3-speed manual',bells:['gm-v8'],maxTq:280,electronic:false,kind:'manual'},
- driveshaft:{name:'Open driveshaft, factory length',custom:false},
- rear:{name:'GM 10-bolt rear',maxTq:330,torqueTube:false},
- ecu:{name:'Points ignition, no computer',efi:false,trans:false},
- fuel:{name:'Mechanical pump, rear tank',psi:5,electric:false,fam:'chevy-i6'},
- cooling:{name:'Copper/brass radiator, belt fan',hp:200,electricFan:false,alu:false},
- electrical:{name:'12-volt, small alternator',volts:12,amps:37,alt:true},
- gauges:{name:'12-volt factory gauges',volts:12},
- brakes:{name:'4-wheel manual drums, dual master',front:'drum',power:false,dual:true},
- frontsusp:{name:'Coil-spring A-arm independent front',type:'aarm'},
- steering:{name:'Manual steering box',type:'box'},
- exhaust:{name:'Single exhaust, cast manifold',fam:'chevy-i6'}}};
-function template(make,year,type,model){
- const fam={Chevrolet:'chevy-i6',Ford:'ford-i6',Dodge:'mopar-i6'}[make];
- const six={Chevrolet:'Chevy inline-6',Ford:'Ford inline-6',Dodge:year>=1960?'Slant-6':'Flathead inline-6'}[make];
- const bell=make==='Chevrolet'?(year>=1963?'gm-v8':'gm-stovebolt'):make==='Ford'?'ford-6':'mopar-6';
- const v=(make==='Chevrolet'&&year<1955)||(make!=='Chevrolet'&&year<1956)?6:12;
- const alt=v===12&&year>=1965;
- const tt=make==='Chevrolet'&&year<1955;
- let fs='aarm',fsn=make==='Dodge'?'Torsion-bar independent front':'Coil-spring A-arm independent front';
- if(type==='truck'){ if(make==='Chevrolet'&&year>=1960&&!/Blazer/.test(model)){fs='aarm';fsn='Independent front'} else if(make==='Ford'&&year>=1965&&!/Bronco/.test(model)){fs='axle';fsn='Twin I-Beam front'} else {fs='axle';fsn='Solid front axle on leaf springs'} }
- return {detail:false,tankIn:type==='truck'?'bed':'rear',slots:{
-  engine:{name:'Base '+six,fam,bell,layout:'I6',hp:null,tq:null,efi:false},
-  mounts:{name:'Factory inline-6 mounts',fam},
-  trans:{name:'3-speed manual',bells:[bell],maxTq:230,electronic:false,kind:'manual'},
-  driveshaft:{name:tt?'Enclosed torque-tube driveshaft':'Open driveshaft, factory length',custom:false},
-  rear:{name:tt?'Torque-tube rear axle':'Factory rear axle',maxTq:tt?200:260,torqueTube:tt},
-  ecu:{name:'Points ignition, no computer',efi:false,trans:false},
-  fuel:{name:'Mechanical fuel pump',psi:5,electric:false,fam},
-  cooling:{name:'Copper/brass radiator, belt fan',hp:150,electricFan:false,alu:false},
-  electrical:{name:v+'-volt system with '+(alt?'alternator':'generator'),volts:v,amps:alt?37:30,alt},
-  gauges:{name:v+'-volt factory gauges',volts:v},
-  brakes:{name:'4-wheel drums, '+(year>=1967?'dual':'single')+' master cylinder',front:'drum',power:false,dual:year>=1967},
-  frontsusp:{name:fsn,type:fs},
-  steering:{name:'Manual steering box',type:'box'},
-  exhaust:{name:'Single exhaust, cast manifold',fam}}};
-}
-const OPT={
- engine:[{id:'sbc350',name:'Chevy small-block 350 crate (carb)',fam:'sbc',bell:'gm-v8',layout:'V8',hp:290,tq:326,efi:false},
-  {id:'ls3',name:'LS3 6.2L crate (fuel-injected)',fam:'ls',bell:'gm-v8',layout:'LS',hp:430,tq:425,efi:true},
-  {id:'coyote',name:'Ford Coyote 5.0L crate (fuel-injected)',fam:'coyote',bell:'ford-mod',layout:'DOHC',hp:460,tq:420,efi:true}],
- mounts:[{id:'mnt_sbc',name:'Swap mounts & crossmember: small-block Chevy',fam:'sbc'},{id:'mnt_ls',name:'Swap mounts & crossmember: LS',fam:'ls'},{id:'mnt_coyote',name:'Swap mounts & crossmember: Coyote',fam:'coyote'}],
- trans:[{id:'th350',name:'TH350 3-speed automatic',bells:['gm-v8'],maxTq:450,electronic:false,kind:'auto'},
-  {id:'4l60e',name:'4L60E 4-speed overdrive automatic',bells:['gm-v8'],maxTq:360,electronic:true,kind:'auto'},
-  {id:'t56',name:'T56 Magnum 6-speed manual',bells:['gm-v8','ford-mod'],maxTq:700,electronic:false,kind:'six'},
-  {id:'4r70w',name:'Ford 4R70W 4-speed overdrive automatic',bells:['ford-mod'],maxTq:400,electronic:true,kind:'auto'}],
- driveshaft:[{id:'ds_custom',name:'Custom-length open driveshaft + yokes',custom:true}],
- rear:[{id:'9in',name:'Ford 9-inch rear, open driveshaft',maxTq:700,torqueTube:false},{id:'12bolt',name:'GM 12-bolt rear, open driveshaft',maxTq:550,torqueTube:false}],
- ecu:[{id:'efi_ecu',name:'EFI harness + ECU (with trans control)',efi:true,trans:true}],
- fuel:[{id:'efi_pump',name:'New tank with in-tank EFI pump (~58 psi)',psi:58,electric:true,fam:'any'},{id:'carb_elec',name:'Electric carb pump + regulator (~7 psi)',psi:7,electric:true,fam:'any'}],
- cooling:[{id:'alu2',name:'Aluminum 2-row radiator + electric fans',hp:550,electricFan:true,alu:true},{id:'alu_mech',name:'Aluminum 2-row radiator, belt fan + shroud',hp:450,electricFan:false,alu:true}],
- electrical:[{id:'12v',name:'12-volt conversion, 100A alternator',volts:12,amps:100,alt:true},{id:'12v_hi',name:'12-volt, 140A alternator + new harness',volts:12,amps:140,alt:true}],
- gauges:[{id:'reducer',name:'Keep factory gauges + voltage reducer',volts:12},{id:'g_modern',name:'Modern 12-volt gauge cluster',volts:12}],
- brakes:[{id:'disc_man',name:'Front disc conversion, manual',front:'disc',power:false,dual:true},{id:'disc_pwr',name:'Front disc conversion, power booster + dual master',front:'disc',power:true,dual:true}],
- frontsusp:[{id:'ifs',name:'Bolt-in IFS crossmember (Mustang II style)',type:'ifs'},{id:'aarm',name:'Tubular A-arms + coilovers',type:'aarm2'}],
- steering:[{id:'rack',name:'Manual rack and pinion',type:'rack'},{id:'prack',name:'Power rack and pinion',type:'rack'}],
- exhaust:[{id:'hdr_sbc',name:'Headers + dual exhaust: small-block Chevy',fam:'sbc'},{id:'hdr_ls',name:'Headers + dual exhaust: LS',fam:'ls'},{id:'hdr_coyote',name:'Headers + dual exhaust: Coyote',fam:'coyote'}]
-};
-const FAMN={sbc:'small-block Chevy',ls:'LS',coyote:'Coyote','chevy-i6':'inline-6','ford-i6':'inline-6','mopar-i6':'inline-6'};
-const optById=(slot,id)=>OPT[slot].find(o=>o.id===id);
-
-/* compatibility rules: what each upgraded part needs from the rest of the vehicle */
-const RULES={
- engine:e=>{const t=eff('trans'),out=[];
-  out.push({slot:'mounts',ok:eff('mounts').fam===e.fam,level:'red',msg:'Factory mounts and crossmember won\'t locate a '+FAMN[e.fam],fixes:['mnt_'+e.fam]});
-  const bellOk=t.bells.includes(e.bell),tqOk=t.maxTq>=e.tq;
-  out.push({slot:'trans',ok:bellOk&&tqOk,level:!bellOk||t.maxTq<e.tq*.8?'red':'yellow',msg:!bellOk?'Bellhousing pattern won\'t bolt to the '+FAMN[e.fam]:'Trans is rated well under '+e.tq+' lb-ft',fixes:OPT.trans.filter(o=>o.bells.includes(e.bell)&&o.maxTq>=e.tq*.8).map(o=>o.id)});
-  out.push({slot:'exhaust',ok:eff('exhaust').fam===e.fam,level:'red',msg:'Old manifold and pipe don\'t fit the new heads',fixes:['hdr_'+e.fam]});
-  const c=eff('cooling');out.push({slot:'cooling',ok:c.hp>=e.hp,level:e.hp>c.hp*1.4?'red':'yellow',msg:'Radiator sized for ~'+c.hp+' hp, engine makes ~'+e.hp,fixes:['alu2','alu_mech']});
-  const f=eff('fuel');
-  if(e.efi)out.push({slot:'fuel',ok:f.psi>=50,level:'red',msg:'Fuel injection needs ~58 psi; a carb pump makes a few psi',fixes:['efi_pump']});
-  else out.push({slot:'fuel',ok:f.electric||f.fam===e.fam,level:'yellow',msg:'Old mechanical pump bolts to the old block, not this one',fixes:['carb_elec']});
-  if(e.efi)out.push({slot:'ecu',ok:eff('ecu').efi,level:'red',msg:'Needs an ECU and harness to run',fixes:['efi_ecu']});
-  out.push({slot:'electrical',ok:eff('electrical').volts===12,level:'red',msg:'Modern starter and ignition need 12 volts',fixes:['12v','12v_hi']});
-  const r=eff('rear');out.push({slot:'rear',ok:r.maxTq>=e.tq,level:r.maxTq<e.tq*.7?'red':'yellow',msg:'Rear axle is light for ~'+e.tq+' lb-ft',fixes:['9in','12bolt']});
-  out.push({slot:'brakes',ok:eff('brakes').front==='disc'||e.hp<200,level:'yellow',msg:'Much more power on factory drums; front discs strongly advised',fixes:['disc_pwr','disc_man']});
-  return out},
- trans:t=>{const out=[];
-  out.push({slot:'rear',ok:!eff('rear').torqueTube,level:'red',msg:'Torque-tube rear can\'t take an open driveshaft',fixes:['9in','12bolt']});
-  out.push({slot:'driveshaft',ok:eff('driveshaft').custom,level:'yellow',msg:'New trans changes driveshaft length and yoke',fixes:['ds_custom']});
-  if(t.electronic){out.push({slot:'ecu',ok:eff('ecu').trans,level:'red',msg:'Electronic trans needs a controller to shift',fixes:['efi_ecu']});
-   out.push({slot:'electrical',ok:eff('electrical').volts===12,level:'red',msg:'Trans controller needs 12 volts',fixes:['12v']});}
-  return out},
- rear:()=>[{slot:'driveshaft',ok:eff('driveshaft').custom||!veh.slots.rear.torqueTube,level:'red',msg:'Open rear needs an open driveshaft',fixes:['ds_custom']}],
- ecu:()=>[{slot:'electrical',ok:eff('electrical').volts===12,level:'red',msg:'ECU needs 12 volts',fixes:['12v','12v_hi']}],
- fuel:f=>{const o=[{slot:'electrical',ok:eff('electrical').volts===12,level:'red',msg:'Electric pumps are 12-volt',fixes:['12v','12v_hi']}];
-  if(f.psi>=50&&!eff('engine').efi)o.push({slot:'engine',ok:false,level:'yellow',msg:'58 psi will flood a carburetor; only use with fuel injection',fixes:[]});return o},
- cooling:c=>c.electricFan?[{slot:'electrical',ok:eff('electrical').amps>=100,level:eff('electrical').volts===6?'red':'yellow',msg:'Electric fans pull 20–30+ amps; need a big alternator',fixes:['12v','12v_hi']}]:[],
- electrical:el=>[{slot:'gauges',ok:eff('gauges').volts===el.volts,level:'yellow',msg:'6-volt gauges read wrong or burn out on 12 volts',fixes:['reducer','g_modern']}],
- brakes:b=>b.front==='disc'&&eff('frontsusp').type==='axle'?[{slot:'frontsusp',ok:false,level:'yellow',msg:'Disc kits for solid axles are spindle-specific; match the kit to your spindles',fixes:[]}]:[],
- frontsusp:s=>s.type==='ifs'?[{slot:'steering',ok:eff('steering').type==='rack',level:'red',msg:'IFS kits steer with a rack; the old box won\'t connect',fixes:['rack','prack']},{slot:'brakes',ok:eff('brakes').front==='disc',level:'yellow',msg:'Most IFS kits are built around disc brakes',fixes:['disc_pwr','disc_man']}]:[],
- steering:()=>[{slot:'frontsusp',ok:eff('frontsusp').type!=='axle',level:'red',msg:'Rack and pinion needs independent front suspension',fixes:['ifs']}]
-};
-
-const SYS={
- engine:['Engine','Burns fuel and air to spin the crankshaft. Everything else either feeds it (fuel, air, spark, coolant) or carries its power to the wheels.'],
- cooling:['Cooling','Coolant picks up heat in the block and heads. The water pump pushes it to the radiator, where air through the fins carries the heat away. Blue dots show the loop.'],
- fuel:['Fuel','Fuel leaves the tank, the pump pushes it up the line, and the carburetor (or injectors) meters it into the air headed for the cylinders. Amber dots show the path.'],
- electrical:['Electrical','The battery cranks the starter. Once running, the generator or alternator recharges it and feeds ignition, lights and gauges. Yellow dots show current.'],
- drivetrain:['Drivetrain','Power path: engine → clutch → transmission → driveshaft → differential → axle shafts → rear wheels. Orange dots follow the power.'],
- brakes:['Brakes & wheels','Your foot pushes fluid out of the master cylinder through steel lines. That pressure forces shoes into drums (or pads onto rotors) at each wheel. Red dots show the fluid.'],
- suspension:['Suspension & steering','Springs carry the weight, shocks control the bounce, and the steering box turns the front wheels through the linkage.'],
- exhaust:['Exhaust','Spent gas leaves the cylinders through the manifold, runs back through the pipe and muffler, and exits at the tailpipe.'],
- frame:['Frame','The ladder frame is the backbone: two steel rails tied together by crossmembers. Every other system bolts to it.'],
- body:['Body','Cab or body shell, front sheet metal and bed. On a restoration this is usually the longest stretch: rust repair, panel fit, then paint.']
-};
-const SYSORD=['engine','cooling','fuel','electrical','drivetrain','brakes','suspension','exhaust','frame','body'];
-const KI={
- block:['Engine block','Holds the cylinders and crankshaft. Pistons slide in the bores and spin the crank.','Cylinder head, oil pan, bellhousing, mounts'],
- head:['Cylinder head','Seals the top of the cylinders and holds the valves that let air-fuel in and exhaust out.','Block, manifolds, valve cover'],
- vcover:['Valve cover','Keeps oil in around the rocker arms and valve springs. A classic oil-drip source when the gasket ages.','Cylinder head'],
- pan:['Oil pan','The oil reservoir under the crank. The oil pump pulls from here.','Block'],
- intake:['Intake manifold','Carries air (and fuel, on a carb engine) to each cylinder port.','Carburetor or throttle body, cylinder head'],
- carb:['Carburetor','Mixes fuel into incoming air using engine vacuum and jets — no computer.','Fuel line, air cleaner, intake, throttle linkage'],
- aircleaner:['Air cleaner','Filters incoming air before the carburetor.','Carburetor'],
- tb:['Throttle body','On fuel-injected engines it only meters air. Injectors add fuel based on what the ECU calculates.','Intake, ECU'],
- coils:['Coil packs','One coil per cylinder makes the spark. No distributor needed.','ECU, spark plugs'],
- mount:['Engine & trans mounts','Rubber-isolated brackets that hold the engine and transmission to the frame. Swaps live or die on these.','Frame, block, transmission'],
- radiator:['Radiator','Hot coolant runs through thin tubes; air across the fins pulls the heat out.','Hoses, fan'],
- fan:['Belt-driven fan','Pulls air through the radiator, mostly needed at idle and low speed.','Water pump pulley'],
- efan:['Electric fans','Switched fans that run only when needed. They free up power but pull a lot of current.','Radiator, wiring, alternator'],
- waterpump:['Water pump','Belt-driven impeller that keeps coolant moving.','Block, lower hose, fan'],
- uhose:['Upper radiator hose','Carries hot coolant from the thermostat to the radiator.','Thermostat housing, radiator'],
- lhose:['Lower radiator hose','Returns cooled coolant from the radiator to the water pump.','Radiator, water pump'],
- tank:['Fuel tank','Stores fuel. Old tanks rust inside and send flakes downstream, so they are usually replaced or sealed.','Fuel line, sending unit, filler neck'],
- mpump:['Mechanical fuel pump','Driven by a lever off the camshaft. Low pressure, right for a carburetor.','Fuel line, engine block'],
- epump:['Electric fuel pump','Runs off the battery. Fuel-injection pumps make far more pressure than carb pumps.','Tank, fuel line, wiring'],
- fline:['Fuel line','Steel line along the frame from tank to pump to carb or fuel rail.','Tank, pump, carburetor'],
- battery:['Battery','Stores energy for starting. 6-volt and 12-volt systems are not interchangeable without changes.','Starter, charging, ignition'],
- charging:['Charging','The generator or alternator recharges the battery and runs everything once the engine is going.','Battery, regulator, belt'],
- starter:['Starter','A strong electric motor that spins the flywheel to start the engine.','Battery cable, flywheel'],
- dist:['Distributor','Spinning rotor and points that send spark to each cylinder at the right moment.','Coil, plug wires, camshaft'],
- harness:['Wiring harness','The bundle tying battery, ignition, lights and gauges together. Old cloth harnesses are a fire risk.','Everything electrical'],
- gauges:['Gauge cluster','Speed, fuel, temperature, oil and charge readouts. Sensitive to system voltage.','Senders, harness'],
- ecu:['ECU','The computer that runs fuel injection and spark, and sometimes the transmission.','Harness, sensors, injectors, coils'],
- bell:['Bellhousing','Covers the flywheel and clutch and joins engine to transmission. Its bolt pattern decides what fits.','Block, transmission'],
- trans:['Transmission','Gear sets that trade speed for pulling power so the engine can launch and still cruise.','Bellhousing, driveshaft, crossmember'],
- dshaft:['Driveshaft','Carries power from the transmission back to the rear axle.','Transmission, differential'],
- rear:['Rear axle','The differential splits power to both wheels and lets them turn at different speeds in corners.','Driveshaft, springs, brakes'],
- frame:['Frame','Ladder frame that everything bolts to.','Everything'],
- cab:['Cab','The cab shell. Check floors, cab corners and door bottoms for rust first.','Frame (cab mounts), front sheet metal'],
- hood:['Hood','Hinged panel over the engine bay.','Cowl, hinges, latch'],
- fender:['Fenders','Bolt-on panels over the wheels.','Inner fender, cab, radiator support'],
- grille:['Grille','Front grille and radiator support area.','Radiator support, fenders'],
- bed:['Bed','The cargo box. Wood floors on many older trucks.','Frame (bed bolts)'],
- bumper:['Bumper','Bolted to brackets off the frame.','Frame'],
- shell:['Body shell','The main body. Rust repair and panel fit come before any paint.','Frame or unibody'],
- glass:['Glass','Windshield and windows; new rubber seals are a must on any resto.','Body'],
- seat:['Seat','Bench seat frame and springs.','Floor'],
- axle:['Front axle','Solid beam carrying both front wheels. Rugged and simple, rides stiff.','Leaf springs, spindles, steering linkage'],
- leaf:['Leaf springs','Stacked steel leaves that flex to carry weight and locate the axle.','Axle, frame hangers, shackles'],
- shock:['Shock absorbers','Damp spring motion so the vehicle doesn\'t keep bouncing.','Axle or arms, frame'],
- aarm:['Control arms','Upper and lower arms let each front wheel move on its own.','Crossmember, spindle, spring'],
- coil:['Coil springs','Carry the weight on an independent front end.','Lower control arm, frame pocket'],
- kingpin:['Spindle','The hub rides on it, and it pivots when you steer.','Axle or arms, hub, steering arm'],
- steerbox:['Steering box','Turns steering-wheel rotation into a push-pull on the linkage.','Column, frame, drag link'],
- rack:['Rack and pinion','A direct gear rack that steers the wheels with fewer joints and a tighter feel.','Column, tie rods, crossmember'],
- master:['Master cylinder','The pedal pushes pistons here, building hydraulic pressure for all four wheels.','Pedal, brake lines'],
- booster:['Brake booster','Uses engine vacuum to multiply your foot pressure.','Firewall, master cylinder'],
- bline:['Brake lines','Steel lines carrying fluid pressure to each wheel.','Master cylinder, wheel cylinders or calipers'],
- pvalve:['Proportioning valve','Balances pressure front to rear so the rear doesn\'t lock first.','Master cylinder, lines'],
- tire:['Wheel & tire','Steel wheel and tire.','Hub studs'],
- lug:['Lug nut','Holds the wheel to the hub studs.','Wheel studs'],
- hubcap:['Hubcap','Snap-on cover over the hub.','Wheel'],
- drum:['Brake drum & hub','Spins with the wheel; the shoes push out against its inside to slow it.','Spindle bearings, shoes'],
- shoe:['Brake shoe','Curved shoe with a friction lining. The wheel cylinder pushes it into the drum.','Wheel cylinder, springs, backing plate'],
- rspring:['Return springs','Pull the shoes back off the drum when you let off the pedal.','Shoes, anchor pin'],
- wcyl:['Wheel cylinder','Two small pistons push the shoes out when fluid pressure arrives.','Brake line, shoes, backing plate'],
- backing:['Backing plate','Mounting plate for the whole drum brake.','Spindle'],
- bolt:['Bolt','Fastener.','—'],
- dustcap:['Dust cap','Keeps grease in and dirt out of the wheel bearing.','Hub'],
- cotter:['Cotter pin','Locks the spindle nut so it can\'t back off. Always use a new one.','Spindle nut'],
- spnut:['Spindle nut & washer','Sets wheel-bearing preload. Too tight cooks the bearing; too loose and the wheel wobbles.','Spindle, bearing'],
- bearing:['Outer wheel bearing','Tapered rollers the hub spins on. Clean, inspect and repack with grease.','Hub, spindle'],
- rotor:['Brake rotor','Disc that spins with the wheel; the pads clamp it to stop.','Hub, caliper'],
- caliper:['Caliper','Hydraulic clamp that squeezes the pads onto the rotor.','Bracket, brake hose, pads'],
- bracket:['Caliper bracket','Locates the caliper on the spindle.','Spindle, caliper'],
- pad:['Brake pad','Friction pad inside the caliper.','Caliper, rotor'],
- manifold:['Exhaust manifold','Cast collector gathering exhaust from each port.','Cylinder head, exhaust pipe'],
- headers:['Headers','Steel tubes that let exhaust flow out faster than a cast manifold.','Cylinder heads, pipes'],
- epipe:['Exhaust pipe','Carries exhaust from the manifold to the muffler.','Manifold, muffler'],
- muffler:['Muffler','Chambers and baffles that knock down the noise.','Pipes'],
- tail:['Tailpipe','Routes exhaust out past the rear axle.','Muffler'],
- crank:['Crankshaft','Turns the pistons\' up-and-down motion into rotation. Rides in main bearings at the bottom of the block.','Rods, main bearings, flywheel, balancer'],
- piston:['Piston & rod','The piston takes the push of the burning fuel and the connecting rod passes it to the crankshaft.','Cylinder bore, crankshaft'],
- cam:['Camshaft','Its lobes open each valve at the right moment. It turns at half crank speed.','Timing set, lifters or followers'],
- valvetrain:['Valvetrain','Valves and springs, plus lifters, pushrods and rocker arms on a cam-in-block engine, that open and close the ports.','Camshaft, cylinder head'],
- timing:['Timing set','Gears or a chain that keep the camshaft in step with the crankshaft.','Crankshaft, camshaft, timing cover'],
- tcover:['Timing cover','Seals the front of the engine over the timing set.','Block, balancer'],
- flywheel:['Flywheel / flexplate','Bolts to the back of the crank. Its ring gear is what the starter turns.','Crankshaft, clutch or torque converter, starter'],
- clutch:['Clutch','A friction disc clamped to the flywheel by the pressure plate. The pedal releases it so you can shift.','Flywheel, input shaft, release bearing'],
- converter:['Torque converter','Fluid coupling between engine and automatic transmission that lets the car sit at idle in gear.','Flexplate, transmission pump'],
- gearset:['Mainshaft & gears','Gears riding on the output shaft. Sliding sleeves lock one gear at a time to the shaft.','Input shaft, countershaft, shift forks'],
- countershaft:['Countershaft','The cluster gear under the mainshaft that turns every gear at once.','Input gear, mainshaft gears'],
- shiftfork:['Shift forks','Slide the sleeves to pick a gear when you move the shifter.','Shifter, synchronizer sleeves'],
- tpump:['Front pump','Makes the fluid pressure that applies the clutches and fills the converter.','Torque converter, valve body'],
- clutchpack:['Clutch packs','Stacks of friction and steel plates that fluid pressure clamps to pick a gear.','Pump, valve body, planetary gears'],
- planetary:['Planetary gearsets','Sun, planet and ring gears. Holding different members still gives different ratios.','Clutch packs, bands, output shaft'],
- valvebody:['Valve body','A maze of passages and valves that decides when the transmission shifts.','Pump, clutch packs, pan'],
- ringpinion:['Ring & pinion','The pinion from the driveshaft turns the ring gear 90°. Spider gears in the carrier let the wheels turn at different speeds.','Driveshaft, carrier, axle shafts'],
- axleshaft:['Axle shafts','Carry power from the differential out to each rear wheel.','Differential side gears, wheel bearings']
-};
-const ENGCOL={'chevy-i6':'#5d7c8e','ford-i6':'#3f5f8a','mopar-i6':'#4a6f8a',sbc:'#c2532b',ls:'#8b9198',coyote:'#2b2d31'};
-const C={steel:'#9aa0a6',cast:'#4b4f55',black:'#1c1d20',rubber:'#141416',chrome:'#e6e8ea',copper:'#b8733f',alu:'#c9ccd0',brass:'#b89448',glass:'#23323d',hose:'#212326',line:'#8d939a'};
-const FLAG={red:'#d4342c',yellow:'#e5a50a',new:'#2f9e5a'};
-
-/* ================= STATE ================= */
-let veh=null, sel={}, picked=new Set(), mode='oem';
-let level='vehicle', cur={sys:null,part:null,step:0};
-let xray=false, schem=false, iso=false, isoUnit=null, explode=0, flags={}, reqsAll=[];
-const eff=slot=>{const id=sel[slot];if(id&&id!=='oem'){return {...optById(slot,id),oem:false}}return {...veh.slots[slot],oem:true}};
-
-/* ================= 3D SETUP ================= */
-const $=s=>document.querySelector(s);
-const view=$('#view'),panel=$('#panel'),hot=$('#hot'),crumb=$('#crumb'),stage=$('#stage'),aux=$('#aux'),film=$('#film');
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;
-view.appendChild(renderer.domElement);
-const scene=new THREE.Scene();
-const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
-const camera=new THREE.PerspectiveCamera(35,1,0.05,80);camera.position.set(5.6,2.5,5.6);
-const controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;controls.target.set(0,.75,0);controls.maxPolarAngle=Math.PI*.49;controls.minDistance=.4;controls.maxDistance=16;
-scene.add(new THREE.HemisphereLight(0xffffff,0x8a8070,.75));
-const sun=new THREE.DirectionalLight(0xffffff,1.7);sun.position.set(4,8,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:24});sun.shadow.bias=-.0004;scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:.22}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-const grid=new THREE.GridHelper(14,28,0x1d2733,0x1d2733);grid.material.transparent=true;grid.material.opacity=.07;scene.add(grid);
-let root=new THREE.Group();scene.add(root);
-const flowGroup=new THREE.Group();scene.add(flowGroup);
-const resizeObs=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()});
-resizeObs.observe(view);
-
-/* geometry helpers */
-const V=(x,y,z)=>new THREE.Vector3(x,y,z);
-const mat=(c,m=.2,r=.6)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
-const M=(g,c,m,r,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,mat(c,m,r));o.position.set(x,y,z);return o};
-const BX=(w,h,d,r=0)=>r?new RoundedBoxGeometry(w,h,d,3,r):new THREE.BoxGeometry(w,h,d);
-const CY=(a,b,h,s=24)=>new THREE.CylinderGeometry(a,b,h,s);
-const G=(...k)=>{const g=new THREE.Group();k.forEach(o=>g.add(o));return g};
-const rx=(o,a=Math.PI/2)=>{o.rotation.x=a;return o};
-const rz=(o,a=Math.PI/2)=>{o.rotation.z=a;return o};
-function rod(p1,p2,r,c,m=.5,ro=.5,seg=12){const d=p2.clone().sub(p1);const o=M(CY(r,r,d.length(),seg),c,m,ro);o.position.copy(p1).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o}
-function tube(pts,r,c,m=.3,ro=.6){const cv=new THREE.CatmullRomCurve3(pts);return M(new THREE.TubeGeometry(cv,Math.max(24,pts.length*14),r,8),c,m,ro)}
-
-/* realism helpers: procedural textures (no downloads) + lathe/extrude parts */
-const TX={};let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-function ctex(key,w,h,draw){if(TX[key])return TX[key];const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return TX[key]=t}
-function speckle(g,w,h,base,amp,n,sz){g.fillStyle=`rgb(${base},${base},${base})`;g.fillRect(0,0,w,h);for(let i=0;i<n;i++){const v=Math.max(0,Math.min(255,base+(rnd()-.5)*2*amp))|0;g.fillStyle=`rgba(${v},${v},${v},.55)`;g.fillRect(rnd()*w,rnd()*h,sz*(1+rnd()*2),sz*(1+rnd()*2))}}
-const TEX={
- cast:()=>ctex('cast',256,256,(g,w,h)=>speckle(g,w,h,150,100,12000,1)),
- grit:()=>ctex('grit',128,128,(g,w,h)=>speckle(g,w,h,190,60,5000,1)),
- machined:()=>ctex('mach',64,512,(g,w,h)=>{for(let y=0;y<h;y++){const v=120+rnd()*90|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(0,y,w,1)}}),
- tread:()=>ctex('tread',1024,256,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);
-  for(let y=0;y<h;y+=8){g.fillStyle='#868686';g.fillRect(0,y,w,3)}
-  const y0=h*.3,y1=h*.7,tw=y1-y0;g.fillStyle='#d0d0d0';g.fillRect(0,y0,w,tw);g.fillStyle='#1a1a1a';
-  for(const f of[.27,.5,.73])g.fillRect(0,y0+tw*f-4,w,8);
-  for(let i=0;i<72;i++){const x=i/72*w;g.fillRect(x,y0,5,tw*.2);g.fillRect(x+7,y1-tw*.2,5,tw*.2);g.fillRect(x+3,y0+tw*.33,3,tw*.1);g.fillRect(x+9,y0+tw*.57,3,tw*.1)}})
-};
-const TM=(o,p)=>{o.traverse(m=>{if(m.isMesh){Object.assign(m.material,p);m.material.needsUpdate=true}});return o};
-const castT=o=>TM(o,{roughnessMap:TEX.cast(),bumpMap:TEX.cast(),bumpScale:.5});
-const lathe=(pts,seg=48)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg);
-/* lathe mesh at p, axis along the axle, +y of the profile pointing outboard */
-const LZ=(pts,s,c,m,r,p,sg,seg)=>{const o=M(lathe(pts.map(([a,b])=>[a*s,b*s]),seg),c,m,r,p.x,p.y,p.z);o.rotation.x=sg*Math.PI/2;o.material.side=THREE.DoubleSide;return o};
-/* flat ring sector in the wheel plane, thickness along the axle */
-function sector(r0,r1,a0,a1,d,bev=0){const s=new THREE.Shape();s.absarc(0,0,r1,a0,a1,false);s.absarc(0,0,r0,a1,a0,true);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:32});g.translate(0,0,-d/2);return g}
-const ry=(o,a=Math.PI/2)=>{o.rotation.y=a;return o};
-/* spur gear, axis along z */
-function gearGeo(r,n,w,hole=0){const s=new THREE.Shape(),td=Math.min(.006,r*.09),P=(a,rr)=>[Math.cos(a)*rr,Math.sin(a)*rr];
- for(let i=0;i<n;i++){const a=i/n*Math.PI*2,da=Math.PI*2/n;[P(a,r-td),P(a+da*.2,r+td),P(a+da*.5,r+td),P(a+da*.7,r-td)].forEach(([x,y],j)=>i===0&&j===0?s.moveTo(x,y):s.lineTo(x,y))}
- s.closePath();if(hole){const h=new THREE.Path();h.absarc(0,0,hole,0,Math.PI*2,true);s.holes.push(h)}
- const g=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:false,curveSegments:8});g.translate(0,0,-w/2);return g}
-/* engine motion: crank turns, rods and pistons follow, cams at half speed */
-function engAnim(t){const E=A.eng;if(!E)return;E.crank.rotation.x=t;for(const c of E.cams)c.rotation.x=t/2;
- const cp=V(),pw=V(),dir=V();for(const p of E.pins){const ph=p.ph+t,al=ph-p.b;const sl=E.thr*Math.cos(al)+Math.sqrt(E.rodL**2-(E.thr*Math.sin(al))**2);
-  cp.set(p.x,E.cy+E.thr*Math.cos(ph),E.thr*Math.sin(ph));pw.set(p.x,E.cy+sl*Math.cos(p.b),sl*Math.sin(p.b));
-  p.pm.position.copy(pw);p.rg.position.copy(cp).add(pw).multiplyScalar(.5);dir.copy(pw).sub(cp).normalize();p.rg.quaternion.setFromUnitVectors(V(0,1,0),dir)}}
-/* coil spring between two points */
-function spring(p1,p2,R,turns,wire,c){const d=p2.clone().sub(p1),L=d.length(),q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize()),pts=[],n=turns*14;
- for(let i=0;i<=n;i++){const t=i/n,a=t*turns*Math.PI*2;pts.push(V(Math.cos(a)*R,t*L,Math.sin(a)*R).applyQuaternion(q).add(p1))}
- return M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),n*2,wire,6),c,.7,.35)}
-
-let parts=[],byId={},A={},flows=[],fanObj=null;
-function reg(id,kind,sys,slot,obj,o={}){
- obj.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.userData.part=id;
-  m.userData.base={c:m.material.color.clone(),m:m.material.metalness,r:m.material.roughness};
-  const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,28),new THREE.LineBasicMaterial({color:0xeaf3ff,transparent:true,opacity:.9}));e.visible=false;m.add(e);m.userData.edge=e;}});
- root.add(obj);
- const r={id,kind,sys,slot,obj,home:obj.position.clone(),cur:V(0,0,0),tgt:V(0,0,0),ex:o.ex||null,asm:o.asm||null,spin:!!o.spin,rad:o.rad||null,label:o.label||null,internal:!!o.internal,housing:!!o.housing};
- parts.push(r);byId[id]=r;return r;
-}
-
-/* ================= BUILD ================= */
-function build(){
- root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});
- scene.remove(root);root=new THREE.Group();scene.add(root);
- flowGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});flowGroup.clear();
- parts=[];byId={};A={wheel:{},wc:{},hs:{}};flows=[];fanObj=null;
- const T=veh.type, truck=T==='truck';
- const D=truck?{fx:1.45,rx:-1.5,tr:.8,wr:.39,fy:.52,ex:1.55}:{fx:1.38,rx:-1.38,tr:.78,wr:.36,fy:.44,ex:1.3};
- const {fx,tr,wr,fy,ex}=D, rX=D.rx, ey=fy+(truck?.32:.3), k=wr/.39;
- const E=eff('engine'),L=E.layout,col=ENGCOL[E.fam]||'#5d7c8e';
- A.D=D;A.ey=ey;
-
- /* frame */
- reg('frame','frame','frame',null,G(M(BX(4.6,.14,.07),C.black,.3,.6,-.05,fy,.42),M(BX(4.6,.14,.07),C.black,.3,.6,-.05,fy,-.42),
-  ...[2.05,.9,-.35,-2.2].map(x=>M(BX(.08,.1,.84),C.black,.3,.6,x,fy,0))));
- A.hs.frame=V(-1.9,fy+.1,.42);
-
- /* engine: real layout inside the block (crank, pistons and rods, cam, valvetrain, timing) so the
-    Isolate view and X-ray can show the guts. Proportions are generic, not to any one engine's print. */
- const EP=(kind,obj,ex_,o={})=>reg('eng_'+(o.n||kind),kind,'engine','engine',obj,{ex:ex_,...o});
- const V8L=L!=='I6',OHC=L==='DOHC',PUSH=!OHC;
- const cy=ey-.06,thr=.05,rodL=.16,DECK=.245,bore=V8L?.1:.092;
- const len=V8L?.62:.78,front=ex+len/2,rear=ex-len/2;
- const banks=V8L?[1,-1]:[0];const bet=s=>s*Math.PI/4;
- const BP3=(s,x,a,l)=>{const b=bet(s),c=Math.cos(b),n=Math.sin(b);return V(x,cy+a*c-l*n,a*n+l*c)};/* point in a bank's frame */
- const cylX=V8L?[-.2,-.07,.06,.19]:[-.3,-.18,-.06,.06,.18,.3];
- const cyls=[];banks.forEach(s=>cylX.forEach((dx,i)=>cyls.push({s,i,x:ex+dx+(s<0?.023:0)})));
- const iron=col,ironT=o=>castT(o);
- /* block */
- const blk=[M(BX(len,.16,V8L?.34:.26,.02),iron,.3,.55,ex,cy+.01,0)];
- if(V8L)for(const s of banks){const m=M(BX(len,.19,.15,.02),iron,.3,.55);m.position.copy(BP3(s,ex,.15,0));m.rotation.x=bet(s);blk.push(m)}
- else blk.push(M(BX(len,.19,.2,.02),iron,.3,.55,ex,cy+.15,0));
- EP('block',ironT(G(...blk)),V(0,0,0),{housing:true});
- /* heads, valve covers */
- for(const s of banks){const sd=banks.length>1?(s>0?'L':'R'):'';
-  const h=M(BX(len-.02,.09,V8L?.16:.2,.015),iron,.3,.55);h.position.copy(BP3(s,ex,DECK+.045,0));h.rotation.x=bet(s);
-  EP('head',ironT(G(h)),BP3(s,0,.55,0).sub(V(0,cy,0)),{n:'head'+sd});
-  const vcCol=L==='V8'?C.chrome:L==='LS'?'#3a3d42':L==='DOHC'?'#202226':col;
-  const vc=M(BX(len-.06,OHC?.1:.07,V8L?.13:.17,.03),vcCol,L==='V8'?.9:.4,L==='V8'?.2:.5);vc.position.copy(BP3(s,ex,DECK+.09+(OHC?.05:.035),0));vc.rotation.x=bet(s);
-  EP('vcover',G(vc),BP3(s,0,.95,0).sub(V(0,cy,0)),{n:'vcover'+sd,housing:true});}
- /* induction */
- if(L==='I6'){
-  EP('intake',G(M(BX(.5,.07,.07),C.cast,.5,.6,ex,ey+.2,-.19)),V(0,.15,-.55));
-  EP('carb',G(M(CY(.045,.05,.1),C.alu,.6,.4,ex,ey+.27,-.24)),V(0,.35,-.6));
-  EP('aircleaner',G(M(CY(.11,.11,.1),'#2b2d30',.5,.45,ex,ey+.36,-.24)),V(0,.6,-.6));
-  A.meter=V(ex,ey+.27,-.24);
- } else if(L==='V8'){
-  EP('intake',G(M(BX(.48,.09,.2,.02),C.alu,.6,.4,ex,ey+.21,0)),V(0,.75,0));
-  EP('carb',G(M(CY(.06,.06,.08),C.alu,.6,.4,ex,ey+.3,0)),V(0,1.0,0));
-  EP('aircleaner',G(M(CY(.17,.17,.06),C.chrome,.9,.2,ex,ey+.37,0)),V(0,1.2,0));A.meter=V(ex,ey+.3,0);
- } else {
-  EP('intake',G(M(BX(.52,.13,.22,.04),'#1f2124',.2,.6,ex,ey+.25,0)),V(0,.75,0));
-  EP('tb',G(rz(M(CY(.05,.05,.08),C.alu,.6,.4,ex+.31,ey+.25,0))),V(.35,.75,0));
-  const cl=[];for(const c of cyls){const m=M(BX(.05,.06,.05),'#151618',.2,.6);m.position.copy(BP3(c.s,c.x,DECK+.2+(OHC?.03:0),.03*c.s));m.rotation.x=bet(c.s);cl.push(m)}
-  EP('coils',G(...cl),V(0,1.25,0));A.meter=V(ex,ey+.25,.12);
- }
- EP('pan',G(M(BX(len-.04,.13,V8L?.28:.24,.02),col,.3,.6,ex-.02,cy-.135,0)),V(0,-.75,0));
- /* crankshaft: main journals, cheeks, counterweights, one throw per crank pin */
- const pinAng=V8L?[0,Math.PI/2,Math.PI*1.5,Math.PI]:[0,Math.PI*4/3,Math.PI*2/3,Math.PI*2/3,Math.PI*4/3,0];
- const crank=new THREE.Group();crank.position.set(ex,cy,0);const stl='#8d9298';
- crank.add(rz(M(CY(.022,.022,len+.16,16),stl,.85,.3,-.04,0,0)));
- cylX.forEach((dx,i)=>{const t=new THREE.Group();t.position.x=dx+(V8L?.0115:0);t.rotation.x=pinAng[i];
-  t.add(rz(M(CY(.02,.02,V8L?.05:.03,14),stl,.9,.25,0,thr,0)));
-  for(const e of[-1,1]){const w=V8L?.03:.02;t.add(M(BX(.012,.11,.065,.006),stl,.8,.35,e*w,.01,0));t.add(M(BX(.014,.045,.1,.01),stl,.8,.35,e*w,-.06,0));}
-  crank.add(t)});
- crank.add(rz(M(CY(.07,.07,.04,32),'#2a2c30',.5,.5,len/2+.07,0,0)));/* balancer */
- EP('crank',G(crank),V(0,-.4,0),{internal:true});
- /* pistons and rods */
- A.eng={crank,pins:[],cams:[],t:0};
- cyls.forEach(c=>{const b=bet(c.s),pg=new THREE.Group(),rg=new THREE.Group(),pm=new THREE.Group();
-  pm.add(M(CY(bore/2,bore/2,.07,24),'#b9bcc0',.7,.35),...[.028,.018,.008].map(o=>M(CY(bore/2+.001,bore/2+.001,.004,24),'#55595e',.8,.3,0,o,0)),rz(M(CY(.009,.009,bore*.9,10),stl,.9,.25)));pm.rotation.x=b;
-  rg.add(M(BX(.016,rodL,.01),'#7d8287',.85,.35),rz(M(CY(.022,.022,.018,16),'#7d8287',.85,.35,0,-rodL/2,0)),rz(M(CY(.013,.013,.018,12),'#7d8287',.85,.35,0,rodL/2,0)));
-  pg.add(pm,rg);EP('piston',pg,BP3(c.s,0,.3,0).sub(V(0,cy,0)),{n:'piston'+c.s+'_'+c.i,internal:true});
-  A.eng.pins.push({pm,rg,b,x:c.x,ph:pinAng[c.i]})});
- A.eng.cy=cy;A.eng.thr=thr;A.eng.rodL=rodL;engAnim(0);
- /* camshaft(s) and valvetrain */
- const vt=[];const valve=(c,dx,lat)=>{const b=bet(c.s),p0=BP3(c.s,c.x+dx,DECK+.005,lat),p1=BP3(c.s,c.x+dx,DECK+.085,lat);
-  const st=rod(p0,p1,.004,'#a9adb2',.85,.3,8);const hd=M(CY(.018,.016,.004,16),'#a9adb2',.85,.3);hd.position.copy(p0);hd.rotation.x=b;
-  vt.push(st,hd,spring(BP3(c.s,c.x+dx,DECK+.03,lat),BP3(c.s,c.x+dx,DECK+.07,lat),.011,5,.0018,'#3c6e9e'));return p1};
- if(PUSH){const camP=V8L?V(0,cy+.2,0):V(0,cy+.12,.075);const cam=new THREE.Group();cam.position.set(ex,camP.y,camP.z);
-  cam.add(rz(M(CY(.016,.016,len+.04,12),stl,.85,.3)));
-  cyls.forEach(c=>{for(const e of[-1,1]){const a=e*1.3+c.i*2.1;cam.add(rz(M(CY(.022,.022,.012,16),stl,.85,.3,c.x-ex+e*.018,.008*Math.cos(a),.008*Math.sin(a))))}});
-  cam.add(rz(M(CY(.05,.05,.012,28),'#5a5e63',.6,.45,len/2+.01,0,0)));
-  EP('cam',G(cam),V(.6,0,0),{internal:true});A.eng.cams.push(cam);
-  for(const c of cyls){const vl=V8L?-c.s:1;
-   for(const e of[-1,1]){const tip=valve(c,e*.024,0);
-    const lift=V(c.x+e*.018,camP.y+.03,camP.z+(V8L?c.s*.03:0));const rk=BP3(c.s,c.x+e*.024,DECK+.1,.045*vl);
-    vt.push(rod(lift,rk,.0035,'#c9cdd1',.85,.3,6),rod(lift,lift.clone().add(V(0,-.03,0)),.008,'#7d8287',.8,.35,10));
-    const ra=rod(tip.clone().add(BP3(c.s,0,.012,0).sub(V(0,cy,0))),rk.clone(),.006,'#8d9298',.85,.35,8);vt.push(ra);}}
- } else {
-  for(const s of banks)for(const e of[-1,1]){const cam=new THREE.Group();const p=BP3(s,ex,DECK+.1,e*.03);cam.position.copy(p);
-   cam.add(rz(M(CY(.013,.013,len-.04,12),stl,.85,.3)));cylX.forEach((dx,i)=>{for(const f of[-1,1]){const a=f+i*2.1;cam.add(rz(M(CY(.018,.018,.01,16),stl,.85,.3,dx+(s<0?.023:0)+f*.02,.006*Math.cos(a),.006*Math.sin(a))))}});
-   cam.add(rz(M(CY(.045,.045,.01,28),'#5a5e63',.6,.45,len/2,0,0)));
-   EP('cam',G(cam),V(.6,0,0).add(BP3(s,0,.2,0).sub(V(0,cy,0))),{n:'cam'+(s>0?'L':'R')+(e>0?'i':'e'),internal:true});A.eng.cams.push(cam)}
-  for(const c of cyls)for(const e of[-1,1])for(const f of[-1,1]){valve(c,e*.02,f*.03);const bk=M(CY(.012,.012,.012,12),'#8d9298',.85,.3);bk.position.copy(BP3(c.s,c.x+e*.02,DECK+.088,f*.03));bk.rotation.x=bet(c.s);vt.push(bk)}
- }
- EP('valvetrain',G(...vt),V(0,.62,0),{internal:true});
- /* timing set at the front: crank and cam sprockets with the drive between them */
- const tz=front+.02,ts=[rz(M(CY(.03,.03,.014,20),'#5a5e63',.7,.4,tz,cy,0))];
- if(PUSH){const camP=V8L?V(0,cy+.2,0):V(0,cy+.12,.075);ts.push(rz(M(CY(.055,.055,.014,28),'#5a5e63',.7,.4,tz,camP.y,camP.z)));
-  if(V8L)ts.push(tube([V(tz,cy-.032,0),V(tz,cy,.033),V(tz,camP.y,.057),V(tz,camP.y+.057,0),V(tz,camP.y,-.057),V(tz,cy,-.033),V(tz,cy-.032,0)],.006,'#3a3d40',.7,.45));}
- else for(const s of banks){const t=BP3(s,tz,DECK+.1,0);ts.push(rz(M(CY(.05,.05,.012,28),'#5a5e63',.7,.4,tz,t.y,t.z)),tube([V(tz,cy-.032,0),V(tz,cy,.03*s),t.clone().add(V(0,.05,0)),t.clone().add(V(0,-.02,-.05*s)),V(tz,cy-.032,0)],.005,'#3a3d40',.7,.45))}
- EP('timing',G(...ts),V(.35,0,0),{internal:true});
- EP('tcover',G(M(BX(.03,V8L?.32:.28,V8L?.3:.22,.02),col,.3,.55,front+.04,cy+.1,0)),V(.65,0,0),{housing:true});
- reg('mounts','mount','engine','mounts',G(M(BX(.08,.07,.07),C.black,.1,.8,ex+.2,ey-.2,.19),M(BX(.08,.07,.07),C.black,.1,.8,ex+.2,ey-.2,-.19),M(BX(.07,.06,.14),C.black,.1,.8,ex-1.0,ey-.2,0)),{ex:V(0,-.5,.5)});
- A.hs.engine=V(ex,ey+.55,0);
-
- /* cooling */
- const C2=eff('cooling'),radX=ex+.6;
- reg('radiator','radiator','cooling','cooling',G(M(BX(.06,.48,.7),C2.alu?C.alu:C.copper,.6,.45,radX,ey+.05,0),M(BX(.08,.06,.74),C2.alu?C.alu:C.brass,.6,.4,radX,ey+.31,0),M(BX(.08,.06,.74),C2.alu?C.alu:C.brass,.6,.4,radX,ey-.21,0)));
- reg('waterpump','waterpump','cooling','cooling',G(rz(M(CY(.06,.06,.08),C.cast,.5,.5,ex+.42,ey-.02,0))));
- if(C2.electricFan){reg('efan','efan','cooling','cooling',G(rz(M(CY(.15,.15,.05),C.black,.3,.5,radX-.07,ey+.05,.17)),rz(M(CY(.15,.15,.05),C.black,.3,.5,radX-.07,ey+.05,-.17))));}
- else{const f=new THREE.Group();f.add(rz(M(CY(.04,.04,.04),C.black,.3,.5)));for(let i=0;i<4;i++){const p=new THREE.Group();const b=M(BX(.015,.17,.06),'#2a2c30',.4,.5,0,.1,0);b.rotation.y=.4;p.add(b);p.rotation.x=i*Math.PI/2;f.add(p)}f.position.set(ex+.5,ey+.02,0);reg('fan','fan','cooling','cooling',f);fanObj=f;}
- reg('uhose','uhose','cooling','cooling',tube([V(radX-.03,ey+.22,.2),V(ex+.52,ey+.26,.14),V(ex+.38,ey+.24,.04)],.024,C.hose,.1,.7));
- reg('lhose','lhose','cooling','cooling',tube([V(radX-.03,ey-.15,-.24),V(ex+.55,ey-.12,-.12),V(ex+.44,ey-.04,-.02)],.024,C.hose,.1,.7));
- A.hs.cooling=V(radX,ey+.4,.3);
- flows.push({sys:'cooling',c:'#2f8cff',pts:[V(radX-.03,ey+.22,.2),V(ex+.38,ey+.24,.04),V(ex-.1,ey+.12,0),V(ex+.42,ey-.02,0),V(ex+.55,ey-.12,-.12),V(radX-.03,ey-.15,-.24),V(radX,ey+.05,0),V(radX-.03,ey+.2,.18)]});
-
- /* fuel */
- const F=eff('fuel');let tankP;
- if(veh.tankIn==='cab'&&F.psi<50){tankP=V(-.2,1.18,0);reg('tank','tank','fuel','fuel',G(M(BX(.2,.36,1.0,.04),'#55595f',.4,.5,tankP.x,tankP.y,0),M(CY(.03,.03,.12),C.chrome,.8,.3,-.2,1.4,-.45)));tankP=V(-.2,1.0,.3);}
- else if(truck){reg('tank','tank','fuel','fuel',G(M(BX(.62,.24,.7,.05),'#55595f',.4,.5,-.85,fy-.05,0)));tankP=V(-.6,fy-.12,.3);}
- else{reg('tank','tank','fuel','fuel',G(M(BX(.5,.2,1.0,.05),'#55595f',.4,.5,-1.95,fy+.05,0)));tankP=V(-1.75,fy-.02,.3);}
- let pumpP;
- if(!F.electric){pumpP=V(ex+.08,ey-.1,.19);reg('pump','mpump','fuel','fuel',G(M(BX(.08,.09,.07,.015),C.cast,.5,.5,pumpP.x,pumpP.y,pumpP.z)));}
- else{pumpP=tankP.clone().add(V(.18,.05,0));reg('pump','epump','fuel','fuel',G(rz(M(CY(.035,.035,.18),C.alu,.6,.4,pumpP.x,pumpP.y,pumpP.z))));}
- const fl=[tankP,V(tankP.x+.15,fy-.08,.33),V(ex-.6,fy-.08,.33),pumpP,V(ex+.1,ey+.3,.12),A.meter];
- if(F.electric)fl.splice(3,1);
- reg('fline','fline','fuel','fuel',tube(fl,.009,C.line,.7,.35));
- flows.push({sys:'fuel',c:'#f0a020',pts:fl});
- A.hs.fuel=tankP.clone().add(V(0,.3,0));
-
- /* electrical */
- const EL=eff('electrical');
- const batP=truck?V(.5,fy+.02,-.28):V(ex+.45,ey+.05,-.52);
- reg('battery','battery','electrical','electrical',G(M(BX(.26,.2,.17,.02),'#202226',.2,.6,batP.x,batP.y,batP.z),M(CY(.015,.015,.03),C.brass,.8,.3,batP.x+.08,batP.y+.11,batP.z),M(CY(.015,.015,.03),C.brass,.8,.3,batP.x-.08,batP.y+.11,batP.z)));
- const chP=V(ex+.3,ey+.06,.24);
- reg('charging','charging','electrical','electrical',G(rz(M(CY(EL.alt?.075:.065,EL.alt?.075:.065,EL.alt?.13:.24),EL.alt?C.alu:'#2a2c30',.6,.4,chP.x,chP.y,chP.z))),{label:EL.alt?'Alternator':'Generator'});
- const stP=V(ex-.36,ey-.12,.2);
- reg('starter','starter','electrical','electrical',G(rz(M(CY(.055,.055,.2),'#2a2c30',.5,.5,stP.x,stP.y,stP.z))));
- let distP=null;if(L==='I6')distP=V(ex+.05,ey+.2,.19);else if(L==='V8')distP=V(ex-.3,ey+.26,0);
- if(distP)reg('dist','dist','electrical','electrical',G(M(CY(.04,.035,.13),'#2a2c30',.4,.5,distP.x,distP.y,distP.z)));
- const ignP=distP||A.meter;
- reg('harness','harness','electrical','electrical',tube([batP.clone().add(V(0,.12,0)),V(ex-.55,ey+.3,-.3),V(ex-.55,ey+.32,.3),ignP.clone().add(V(0,.08,0))],.012,'#3b2f26',.1,.8));
- const gx=truck?.74:.25;reg('gauges','gauges','electrical','gauges',G(M(BX(.04,.12,.3,.01),'#202226',.2,.5,gx,truck?1.33:1.05,.32)));
- if(eff('ecu').efi)reg('ecu','ecu','electrical','ecu',G(M(BX(.06,.18,.14,.01),C.alu,.6,.4,ex-.62,ey+.22,-.32)));
- A.hs.electrical=batP.clone().add(V(0,.25,0));
- flows.push({sys:'electrical',c:'#ffd23f',pts:[batP.clone().add(V(0,.12,0)),V(batP.x+.3,fy-.05,.1),stP]});
- flows.push({sys:'electrical',c:'#ffd23f',pts:[chP,V(ex-.2,ey+.1,0),batP.clone().add(V(0,.12,0))]});
- flows.push({sys:'electrical',c:'#ffd23f',pts:[batP.clone().add(V(0,.12,0)),V(ex-.55,ey+.3,-.3),V(ex-.55,ey+.32,.3),ignP.clone().add(V(0,.08,0))]});
-
- /* drivetrain: housings plus what's inside them (clutch or converter, gears, differential) */
- const TR=eff('trans'),y0=ey-.06,auto=TR.kind==='auto';
- reg('bell','bell','drivetrain','trans',castT(G(rz(M(CY(.2,.24,.14,40),C.cast,.5,.5,ex-.46,y0+.02,0)))),{housing:true,ex:V(0,0,0)});
- const tl=TR.kind==='manual'?.46:.6,tx=ex-.53-tl/2,tf=tx+tl/2,trr=tx-tl/2;
- const DR=(id,kind,obj,ex_)=>reg(id,kind,'drivetrain','trans',obj,{ex:ex_,internal:true});
- if(auto){
-  DR('flexplate','flywheel',G(rz(M(CY(.165,.165,.006,48),'#7d8287',.75,.4,ex-.41,y0,0)),ry(M(new THREE.TorusGeometry(.165,.006,6,64),'#5a5e63',.8,.35,ex-.41,y0,0))),V(.35,0,0));
-  const tc=M(lathe([[.03,-.05],[.1,-.055],[.145,-.04],[.155,0],[.145,.035],[.1,.05],[.04,.05],[.03,.07]],48),'#9aa0a6',.75,.35,ex-.47,y0,0);tc.rotation.z=Math.PI/2;tc.material.side=THREE.DoubleSide;
-  DR('converter','converter',G(tc),V(.15,.3,0));
-  DR('tpump','tpump',G(rz(M(CY(.11,.11,.035,36),'#8a8f95',.6,.45,tf-.03,y0,0))),V(0,.25,0));
-  const cp=[];for(const x0 of[tf-.1,tf-.25])for(let i=0;i<9;i++)cp.push(rz(M(CY(.09,.09,.004,36),i%2?'#8d9298':'#5d5246',i%2?.8:.1,i%2?.35:.85,x0-i*.008,y0,0)));
-  DR('clutchpack','clutchpack',G(...cp),V(0,.42,0));
-  const pl=[];for(const x0 of[tx-.03,tx-.13]){pl.push(rz(M(CY(.085,.085,.03,40,1,true),'#6f747a',.75,.4,x0,y0,0)),ry(M(gearGeo(.03,14,.028),'#a9adb2',.85,.3,x0,y0,0)));
-   for(let i=0;i<3;i++){const a=i/3*Math.PI*2;pl.push(ry(M(gearGeo(.024,11,.026),'#a9adb2',.85,.3,x0,y0+Math.cos(a)*.055,Math.sin(a)*.055)))}}
-  DR('planetary','planetary',G(...pl),V(0,-.42,0));
-  DR('valvebody','valvebody',castT(G(M(BX(tl*.55,.035,.16,.006),'#8a8f95',.6,.5,tx,y0-.12,0))),V(0,-.6,0));
- } else {
-  DR('flywheel','flywheel',G(rz(M(CY(.155,.155,.03,48),'#6a6f76',.7,.45,ex-.415,y0,0)),ry(M(gearGeo(.165,60,.012),'#7d8287',.8,.35,ex-.405,y0,0))),V(.4,0,0));
-  DR('clutch','clutch',G(rz(M(CY(.115,.115,.012,40),'#5d5246',.1,.85,ex-.44,y0,0)),rz(M(CY(.035,.035,.03,16),'#7d8287',.8,.35,ex-.44,y0,0)),rz(M(CY(.13,.13,.035,40),'#8a8f95',.7,.4,ex-.47,y0,0)),rz(M(CY(.05,.05,.03,20),'#3a3d40',.6,.45,ex-.5,y0,0))),V(.15,.35,0));
-  const pairs=TR.kind==='six'?[[.026,.039],[.03,.035],[.034,.031],[.038,.027],[.042,.023],[.046,.019]]:[[.028,.037],[.036,.029],[.045,.02]];
-  const cd=.065,step=(tl-.08)/(pairs.length+1),ms=[rz(M(CY(.014,.014,tl+.12,12),'#a9adb2',.85,.3,tx-.05,y0,0))],cs=[rz(M(CY(.012,.012,tl-.06,12),'#a9adb2',.85,.3,tx,y0-cd,0))],fk=[];
-  fk.push(rz(M(CY(.006,.006,tl-.06,8),'#8d9298',.8,.35,tx,y0+.075,.04)));
-  pairs.forEach(([a,b],i)=>{const x=tf-.05-i*step;ms.push(ry(M(gearGeo(a,Math.round(a*560),.022),'#b9bcc0',.85,.3,x,y0,0)));cs.push(ry(M(gearGeo(b,Math.round(b*560),.022),'#a9adb2',.85,.3,x,y0-cd,0)));
-   if(i%2===0){const sx=x-step/2;ms.push(rz(M(CY(.034,.034,.02,28),'#7d8287',.85,.35,sx,y0,0)));fk.push(M(BX(.008,.07,.05),'#c9b23a',.6,.45,sx,y0+.04,.02))}});
-  DR('gearset','gearset',G(...ms),V(0,.35,0));
-  DR('countershaft','countershaft',G(...cs),V(0,-.4,0));
-  DR('forks','shiftfork',G(...fk),V(0,.65,0));
- }
- reg('trans','trans','drivetrain','trans',castT(G(TR.kind==='six'?M(BX(tl,.22,.22,.04),C.alu,.6,.4,tx,y0,0):rz(M(CY(auto?.12:.1,auto?.16:.12,tl,40),auto?C.alu:C.cast,.5,.5,tx,y0,0)))),{housing:true,ex:V(0,0,0)});
- const te=V(trr,ey-.08,0),pk=V(rX+.16,wr+.02,0);
- const DS=eff('driveshaft'),RR=eff('rear'),tt=RR.torqueTube&&!DS.custom;
- reg('dshaft','dshaft','drivetrain','driveshaft',G(rod(te,pk,tt?.065:.035,tt?C.cast:C.steel,.5,.5),...(tt?[]:[M(BX(.06,.06,.06),C.cast,.5,.5,te.x-.03,te.y,0),M(BX(.06,.06,.06),C.cast,.5,.5,pk.x+.03,pk.y,0)])),{ex:V(0,-.25,0)});
- reg('rear','rear','drivetrain','rear',castT(G(rod(V(rX,wr,-tr+.12),V(rX,wr,tr-.12),.055,C.cast,.5,.5,20),M(new THREE.SphereGeometry(.15,32,20),C.cast,.5,.5,rX+.04,wr,0))),{housing:true,ex:V(0,0,0)});
- const ring=M(gearGeo(.11,41,.025,.06),'#b9bcc0',.85,.3,rX+.04,wr,-.05);
- reg('diff','ringpinion','drivetrain','rear',G(ring,ry(M(gearGeo(.032,11,.04),'#b9bcc0',.85,.3,rX+.13,wr,-.005)),rz(M(CY(.014,.014,.1,10),'#a9adb2',.85,.3,rX+.19,wr+.01,0)),
-  rx(M(CY(.06,.06,.1,28),'#6f747a',.75,.4,rX+.04,wr,0)),...[1,-1].map(s=>(M(gearGeo(.025,10,.016),'#a9adb2',.85,.3,rX+.04,wr,s*.035))),...[1,-1].map(s=>ry(M(gearGeo(.02,9,.014),'#a9adb2',.85,.3,rX+.04+s*.035,wr,0)))),{ex:V(.15,.45,0),internal:true});
- reg('axleshafts','axleshaft','drivetrain','rear',G(rod(V(rX,wr,-tr+.08),V(rX,wr,tr-.08),.016,'#a9adb2',.85,.3,10)),{ex:V(0,-.35,0),internal:true});
- A.hs.drivetrain=V(tx-.5,fy+.05,.5);
- flows.push({sys:'drivetrain',c:'#ff6a1a',pts:[V(ex,ey,0),V(ex-.46,ey-.04,0),te,pk]});
- for(const s of[1,-1])flows.push({sys:'drivetrain',c:'#ff6a1a',pts:[pk,V(rX,wr,s*(tr-.1))]});
-
- /* suspension & steering */
- const FS=eff('frontsusp');
- const SP=(id,kind,slot,obj)=>reg(id,kind,'suspension',slot,obj);
- if(FS.type==='axle'){
-  SP('axle','axle','frontsusp',G(M(BX(.08,.1,(tr-.14)*2),C.black,.3,.6,fx,wr,0)));
-  for(const s of[1,-1]){const lv=[];for(let i=0;i<3;i++)lv.push(M(BX(1.0-i*.18,.014,.06),C.black,.4,.5,fx,wr+.07+i*.016,s*.42));SP('fleaf'+(s>0?'L':'R'),'leaf','frontsusp',G(...lv));}
- } else {
-  SP('xmember','aarm','frontsusp',G(M(BX(.16,.12,.84),C.black,.3,.6,fx,fy-.06,0)));
-  for(const s of[1,-1]){const sd=s>0?'L':'R';
-   SP('arms'+sd,'aarm','frontsusp',G(M(BX(.26,.03,.34),FS.type==='aarm2'?'#b02a2a':C.black,.4,.5,fx,wr-.09,s*.6),M(BX(.2,.03,.24),FS.type==='aarm2'?'#b02a2a':C.black,.4,.5,fx,wr+.16,s*.56)));
-   const hp=[];for(let i=0;i<=72;i++){const a=i/72*6*2*Math.PI;hp.push(V(fx+Math.cos(a)*.055,wr-.07+i/72*(fy-wr+.03),s*.55+Math.sin(a)*.055))}
-   SP('coil'+sd,'coil','frontsusp',tube(hp,.009,'#33373c',.5,.4));}
- }
- for(const s of[1,-1]){const sd=s>0?'L':'R';SP('spindle'+sd,'kingpin','frontsusp',G(M(CY(.025,.025,.2),C.steel,.6,.4,fx,wr,s*(tr-.17))));
-  SP('fshock'+sd,'shock','frontsusp',G(rod(V(fx-.14,wr,s*.5),V(fx-.06,fy+.06,s*.38),.02,'#2b2d31')));
-  const lv=[];for(let i=0;i<4;i++)lv.push(M(BX(1.25-i*.2,.014,.06),C.black,.4,.5,rX,wr+.08+i*.016,s*.48));SP('rleaf'+sd,'leaf',null,G(...lv));
-  SP('rshock'+sd,'shock',null,G(rod(V(rX+.12,wr,s*.52),V(rX+.24,fy+.06,s*.38),.02,'#2b2d31')));}
- const ST=eff('steering');
- if(ST.type==='rack'){SP('rack','rack','steering',G(rod(V(fx-.15,wr+.06,-.5),V(fx-.15,wr+.06,.5),.028,C.alu,.6,.4),rod(V(fx-.15,wr+.06,.5),V(fx-.08,wr+.04,tr-.2),.012,C.steel),rod(V(fx-.15,wr+.06,-.5),V(fx-.08,wr+.04,-tr+.2),.012,C.steel)));}
- else{SP('steerbox','steerbox','steering',G(M(BX(.13,.13,.11,.02),C.cast,.5,.5,fx+.32,fy+.04,.47),rod(V(fx+.32,fy-.06,.5),V(fx+.03,wr+.04,tr-.19),.014,C.steel)));}
- A.hs.suspension=V(fx,wr+.35,.45);
-
- /* brakes & wheels */
- const BR=eff('brakes');
- const mP=BR.power?V(ex-.47,ey+.15,.36):(truck?V(.6,fy-.03,.3):V(ex-.6,ey+.15,.38));
- reg('master','master','brakes','brakes',G(rz(M(CY(.04,.045,.16),C.cast,.5,.5,mP.x,mP.y,mP.z))));
- if(BR.power)reg('booster','booster','brakes','brakes',G(rz(M(CY(.13,.13,.08),'#2a2c30',.5,.4,ex-.6,ey+.15,.36))));
- if(BR.dual)reg('pvalve','pvalve','brakes','brakes',G(M(BX(.06,.04,.04),C.brass,.7,.4,mP.x-.05,mP.y-.08,mP.z-.12)));
- const corner=(tag,x,z,front)=>{
-  const sg=Math.sign(z),disc=front&&BR.front==='disc',as=tag==='fl'?'fl':null;
-  const at=(o)=>z+sg*o*k, P=o=>V(x,wr,at(o)), pol=(a,r)=>[x+Math.cos(a)*r*k,wr+Math.sin(a)*r*k];
-  const W=(kind,obj,o,opt={})=>reg(tag+'_'+(opt.n||kind),kind,'brakes','brakes',obj,{asm:as,ex:V(0,0,sg*(.12+(o+.12)*2.4)),...opt});
-  const lugN=truck?6:5, D2R=Math.PI/180;
-  const hex=(r,h,p)=>{const o=LZ([[0,-h/2],[r,-h/2],[r,h*.25],[r*.62,h/2],[0,h/2]],1,C.steel,.8,.35,p,sg,6);return o};
-  if(!disc){
-   /* backing plate: pressed steel dish with a lip that tucks inside the drum, anchor pin riveted at the top */
-   const bp=castT(LZ([[.03,-.004],[.05,0],[.15,0],[.165,.006],[.185,.01],[.197,.02],[.197,.026]],k,'#2a2c2f',.4,.6,P(-.1),sg,56));
-   const [ax,ay]=pol(90*D2R,.158);
-   W('backing',G(bp,rx(M(CY(.013*k,.013*k,.06*k,16),C.steel,.8,.35,ax,ay,at(-.07))),rx(M(CY(.022*k,.022*k,.006*k,16),C.steel,.8,.35,ax,ay,at(-.045)))),-.1);
-   for(let i=0;i<4;i++){const a=(i+.5)/4*Math.PI*2;W('bolt',hex(.014,.022,V(x+Math.cos(a)*.07*k,wr+Math.sin(a)*.07*k,at(-.115))),-.11,{n:'bpb'+i,label:'Backing plate bolt'});}
-   /* wheel cylinder: cast body, rubber boots each end, push rods to the shoes, bleeder on top */
-   const wy=wr+.12*k,wz=at(-.055);
-   W('wcyl',castT(G(rz(M(CY(.016*k,.016*k,.07*k,20),'#62666b',.45,.7,x,wy,wz)),M(BX(.03*k,.03*k,.03*k,.005),'#62666b',.45,.7,x,wy,at(-.075)),
-     ...[1,-1].map(s=>rz(M(CY(.014*k,.018*k,.014*k,16),C.rubber,0,.85,x+s*.042*k,wy,wz))),
-     ...[1,-1].map(s=>rz(M(CY(.004*k,.004*k,.03*k,8),C.steel,.8,.35,x+s*.062*k,wy,wz))),
-     M(CY(.005*k,.006*k,.025*k,6),C.steel,.8,.35,x+.012*k,wy+.022*k,wz))),-.07);
-   for(let i=0;i<2;i++)W('bolt',hex(.012,.02,V(x+(i?.02:-.02)*k,wy,at(-.112))),-.105,{n:'wcb'+i,label:'Wheel cylinder bolt'});
-   /* shoes: friction lining on a steel table and web, hold-down pin and cup on each */
-   const shoe=(n,a0,a1,l0,l1)=>{const z0=at(-.055),mid=(a0+a1)/2*D2R,[hx,hy]=pol(mid,.125);
-    const lin=M(sector(.149*k,.164*k,l0*D2R,l1*D2R,.038*k,.002*k),'#5d5246',.05,.9,x,wr,z0);TM(lin,{roughnessMap:TEX.grit(),bumpMap:TEX.grit(),bumpScale:2});
-    const g=G(lin,M(sector(.142*k,.149*k,a0*D2R,a1*D2R,.044*k),'#3a3d40',.6,.5,x,wr,z0),M(sector(.105*k,.142*k,a0*D2R,a1*D2R,.006*k),'#3a3d40',.6,.5,x,wr,z0),
-     rx(M(CY(.012*k,.012*k,.006*k,16),C.steel,.8,.35,hx,hy,at(-.048))),rx(M(CY(.003*k,.003*k,.04*k,8),C.steel,.8,.35,hx,hy,at(-.07))));
-    if(n==='shoeB'){const by=wr-.12*k;g.add(rz(M(CY(.007*k,.007*k,.1*k,10),C.steel,.8,.35,x,by,z0)),rz(M(CY(.018*k,.018*k,.01*k,12),'#b8b2a4',.8,.4,x+.012*k,by,z0)));}
-    return W('shoe',g,-.055,{n})};
-   shoe('shoeA',-72,76,-45,62);shoe('shoeB',104,252,118,238);
-   /* return springs from each shoe top to the anchor pin, adjuster spring across the bottom */
-   const sz=at(-.042),an=V(ax,ay-.004*k,sz);
-   W('rspring',G(spring(an,V(...pol(66*D2R,.128),sz),.008*k,9,.0022*k,'#c9b23a'),spring(an,V(...pol(114*D2R,.128),sz),.008*k,9,.0022*k,'#c9b23a'),
-     spring(V(...pol(-62*D2R,.12),sz),V(...pol(242*D2R,.12),sz),.007*k,14,.002*k,'#c9b23a')),-.045,{n:'springs'});
-   /* drum and hub: machined friction surface inside, cooling ribs and a flange lip outside */
-   const dr=LZ([[.178,.046],[.178,-.05],[.199,-.05],[.199,-.04],[.19,-.036],[.19,-.022],[.196,-.019],[.196,-.013],[.19,-.01],[.19,.004],[.196,.007],[.196,.013],[.19,.016],[.19,.04],[.184,.05],[.085,.052],[.078,.062],[.05,.066],[.045,.058]],k,'#62666b',.45,.7,P(-.035),sg,64);
-   W('drum',G(castT(dr)),-.035);
-   A.wc[tag]=V(x,wy,wz);
-  } else {
-   /* vented rotor: two machined plates with cooling vanes between, hat to the hub */
-   const rc=at(-.035),plate=o=>{const m=LZ([[.085,o-.004],[.15,o-.004],[.15,o+.004],[.085,o+.004],[.085,o-.004]],k,'#8a8f95',.85,.32,V(x,wr,rc),sg,72);return TM(m,{roughnessMap:TEX.machined(),bumpMap:TEX.machined(),bumpScale:.6})};
-   const vanes=[];for(let i=0;i<36;i++){const a=i/36*Math.PI*2,r=.118*k,v=M(BX(.06*k,.006*k,.009*k),'#62666b',.45,.7,x+Math.cos(a)*r,wr+Math.sin(a)*r,rc);v.rotation.z=a;vanes.push(v)}
-   const hat=LZ([[.085,.008],[.078,.012],[.072,.05],[.066,.056],[.035,.058],[.032,.05]],k,'#6a6f76',.75,.45,V(x,wr,rc),sg,48);
-   W('rotor',G(plate(-.0085),plate(.0085),...vanes,castT(hat)),-.035);
-   const ca=Math.atan2(.05,-.135),cx=x-.135*k,cy=wr+.05*k;
-   W('bracket',castT(G(M(BX(.03*k,.19*k,.022*k,.006),'#62666b',.45,.7,x-.1*k,wr+.05*k,at(-.075)))),-.07);
-   for(let i=0;i<2;i++)W('bolt',hex(.013,.024,V(x-.1*k,wr+(i?.13:-.03)*k,at(-.095))),-.09,{n:'bb'+i,label:'Caliper bracket bolt'});
-   /* pads: arc-shaped lining on a steel backing plate, one each side of the rotor */
-   for(let i=0;i<2;i++){const s=i?1:-1,a0=ca-.36,a1=ca+.36,lz=rc+sg*s*.0185*k,bz=rc+sg*s*.0265*k;
-    const lin=TM(M(sector(.093*k,.148*k,a0,a1,.009*k,.0015*k),'#55493e',.05,.9,x,wr,lz),{roughnessMap:TEX.grit(),bumpMap:TEX.grit(),bumpScale:2});
-    W('pad',G(lin,M(sector(.09*k,.15*k,a0-.04,a1+.04,.004*k),'#3a3d40',.6,.5,x,wr,bz)),-.035,{n:'pad'+i});}
-   /* single-piston floating caliper: piston housing inboard, bridge over the rotor, fingers outboard */
-   const cal=new THREE.Group();cal.position.set(cx,cy,rc);cal.rotation.z=ca-Math.PI;
-   const cp=(o,px,py,pz)=>{o.position.set(px*k,py*k,pz*k);cal.add(o);return o};
-   cp(M(BX(.062*k,.15*k,.034*k,.012*k),'#b23a2a',.35,.45),.004,0,-sg*.046);
-   cp(rx(M(CY(.034*k,.034*k,.03*k,28),'#b23a2a',.35,.45)),.012,0,-sg*.062);
-   cp(M(BX(.03*k,.12*k,.1*k,.008*k),'#b23a2a',.35,.45),-.028,0,0);
-   cp(M(BX(.05*k,.13*k,.018*k,.008*k),'#b23a2a',.35,.45),0,0,sg*.039);
-   cp(M(CY(.005*k,.006*k,.024*k,6),C.steel,.8,.35),.012,.07,-sg*.05);
-   W('caliper',cal,-.03);
-   for(let i=0;i<2;i++)W('bolt',hex(.012,.03,V(x-.15*k,wr+(i?.12:-.02)*k,at(-.08))),-.08,{n:'cb'+i,label:'Caliper bolt'});
-   A.wc[tag]=V(cx,cy,rc);
-  }
-  if(front){
-   W('bearing',G(LZ([[.018,-.012],[.04,-.012],[.035,.012],[.018,.012]],k,C.steel,.85,.3,P(.035),sg,24)),.035);
-   W('spnut',G(hex(.03*k,.018*k,P(.055))),.055);
-   W('cotter',G(M(BX(.004,.06*k,.004),C.steel,.8,.3,x,wr,at(.062))),.062);
-   W('dustcap',G(LZ([[.04,-.02],[.044,-.012],[.042,.012],[.034,.02],[0,.022]],k,C.chrome,.95,.12,P(.08),sg,32)),.08);
-  }
-  /* tire (bias-ply style rib tread, no lettering), stamped steel wheel, dog-dish hubcap */
-  const prof=[],N=44,bt=.62,sp=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e);
-  for(let i=0;i<=N;i++){const f=Math.PI+bt-i/N*(Math.PI+2*bt);prof.push([.302+.098*sp(Math.sin(f),.55),.093*sp(Math.cos(f),.6)])}
-  const tire=TM(LZ(prof,k,C.rubber,0,.88,P(.02),sg,96),{bumpMap:TEX.tread(),bumpScale:4});
-  const rim=LZ([[.226,-.088],[.242,-.084],[.236,-.07],[.226,-.064],[.226,-.03],[.202,-.02],[.202,.024],[.226,.034],[.226,.064],[.236,.07],[.242,.084],[.226,.088]],k,truck?'#2f3a33':'#8c9196',.45,.42,P(.02),sg,72);
-  const dsk=LZ([[.204,-.01],[.19,.0],[.15,.05],[.13,.068],[.07,.072],[.062,.066],[.055,.066]],k,truck?'#2f3a33':'#8c9196',.45,.42,P(.02),sg,72);
-  W('tire',G(tire,rim,dsk),.02,{n:'wheel'});
-  for(let i=0;i<lugN;i++){const a=i/lugN*Math.PI*2,dx=Math.cos(a)*.1*k,dy=Math.sin(a)*.1*k;W('lug',TM(hex(.017*k,.028*k,V(x+dx,wr+dy,at(.105))),{color:new THREE.Color(C.chrome),metalness:.9,roughness:.2}),.11,{n:'lug'+i,spin:true,rad:V(dx,dy,0)});}
-  W('hubcap',G(LZ([[0,.034],[.05,.031],[.1,.022],[.132,.01],[.146,.0],[.148,-.008],[.142,-.01]],k,C.chrome,.95,.1,P(.12),sg,64)),.13);
-  A.wheel[tag]=V(x,wr,z);A.sg=A.sg||{};A.sg[tag]=sg;
- };
- corner('fl',fx,tr,true);corner('fr',fx,-tr,true);corner('rl',rX,tr,false);corner('rr',rX,-tr,false);
- const lines=[];for(const t of['fl','fr','rl','rr']){const w=A.wc[t];const p=t[0]==='f'?[mP,V(fx+.1,fy-.05,Math.sign(w.z)*.35),w]:[mP,V(mP.x-.3,fy-.08,.3),V(rX+.25,wr+.1,0),V(rX,wr+.08,Math.sign(w.z)*.4),w];lines.push(tube(p,.006,C.line,.7,.35));flows.push({sys:'brakes',c:'#e0332b',pts:p});}
- reg('blines','bline','brakes','brakes',G(...lines));
- A.hs.brakes=V(fx,wr+.15,tr+.3);
-
- /* exhaust */
- const X=eff('exhaust'),duals=X.fam!==E.fam?false:!['chevy-i6','ford-i6','mopar-i6'].includes(X.fam);
- const XP=(id,kind,obj)=>reg(id,kind,'exhaust','exhaust',obj);
- const tailX=truck?-2.35:-2.4;
- if(!duals){
-  XP('manifold','manifold',G(M(BX(.6,.07,.07),C.cast,.5,.6,ex,ey+.05,-.21)));
-  const p=[V(ex-.1,ey,-.25),V(ex-.35,fy-.17,-.28),V(-.2,fy-.18,-.28)];
-  XP('epipe','epipe',tube(p,.03,'#6e6259',.5,.6));
-  XP('muffler','muffler',G(rz(M(CY(.09,.09,.6),'#6e6259',.5,.6,-.52,fy-.18,-.28))));
-  const t=[V(-.82,fy-.18,-.28),V(rX+.4,fy-.18,-.3),V(rX,wr+.22,-.32),V(tailX,fy-.12,-.4)];
-  XP('tail','tail',tube(t,.028,'#6e6259',.5,.6));
-  flows.push({sys:'exhaust',c:'#8d8f93',pts:[V(ex+.2,ey+.05,-.21),...p,V(-.52,fy-.18,-.28),...t]});
- } else {
-  const hd=[];for(const s of[1,-1])for(let i=0;i<4;i++)hd.push(tube([V(ex+.2-i*.13,ey+.04,s*.26),V(ex+.15-i*.12,ey-.1,s*.32),V(ex-.32,fy-.12,s*.3)],.016,C.alu,.7,.4));
-  XP('headers','headers',G(...hd));
-  for(const s of[1,-1]){const sd=s>0?'L':'R';const p=[V(ex-.32,fy-.12,s*.3),V(-.2,fy-.18,s*.3)];XP('epipe'+sd,'epipe',tube(p,.03,'#6e6259',.5,.6));
-   XP('muffler'+sd,'muffler',G(rz(M(CY(.085,.085,.55),'#6e6259',.5,.6,-.5,fy-.18,s*.3))));
-   const t=[V(-.78,fy-.18,s*.3),V(rX+.4,fy-.18,s*.32),V(rX,wr+.22,s*.33),V(tailX,fy-.12,s*.45)];XP('tail'+sd,'tail',tube(t,.028,'#6e6259',.5,.6));
-   flows.push({sys:'exhaust',c:'#8d8f93',pts:[V(ex+.1,ey,s*.28),...p,...t]});}
- }
- A.hs.exhaust=V(-.52,fy+.05,-.55);
-
- /* body */
- const BP=(id,kind,obj)=>reg(id,kind,'body',null,obj);
- if(truck){const pc='#6f8c74';
-  BP('cab','cab',G(M(BX(1.15,1.0,1.5,.12),pc,.35,.45,.25,1.32,0),M(BX(1.17,.34,1.36,.05),C.glass,.2,.15,.25,1.58,0)));
-  BP('seat','seat',G(M(BX(.4,.22,1.3,.05),'#4a3b30',.1,.8,.0,1.0,0)));
-  BP('hood','hood',G(M(BX(1.35,.32,.95,.1),pc,.35,.45,1.5,ey+.28,0)));
-  BP('fenders','fender',G(...[1,-1].map(s=>M(BX(1.25,.34,.36,.12),pc,.35,.45,fx+.05,wr+.56,s*.7)),...[1,-1].map(s=>M(BX(.9,.3,.25,.1),pc,.35,.45,rX,wr+.53,s*.79)),...[1,-1].map(s=>M(BX(1.0,.04,.22),C.black,.2,.7,.3,fy+.08,s*.72))));
-  BP('grille','grille',G(M(BX(.06,.5,.95,.02),C.chrome,.9,.2,ex+.72,ey+.08,0),...[1,-1].map(s=>rz(M(CY(.09,.09,.06,24),C.chrome,.9,.15,fx+.62,wr+.72,s*.7)))));
-  BP('bed','bed',G(M(BX(1.95,.05,1.25),'#6b5038',.1,.8,-1.35,fy+.26,0),...[1,-1].map(s=>M(BX(1.95,.45,.05),pc,.35,.45,-1.35,fy+.5,s*.62)),M(BX(.05,.45,1.25),pc,.35,.45,-.37,fy+.5,0),M(BX(.05,.45,1.25),pc,.35,.45,-2.32,fy+.5,0)));
-  BP('bumpers','bumper',G(M(BX(.12,.12,1.75,.03),C.chrome,.9,.2,ex+.85,fy+.06,0),M(BX(.12,.12,1.6,.03),C.chrome,.9,.2,-2.42,fy+.06,0)));
-  A.hs.body=V(.25,1.95,0);
- } else {const pc='#2e4f7a';
-  BP('shell','shell',G(M(BX(4.75,.66,1.85,.18),pc,.4,.4,0,fy+.42,0)));
-  BP('glass','glass',G(M(BX(1.7,.42,1.45,.14),C.glass,.2,.15,-.2,fy+.95,0)));
-  BP('seat','seat',G(M(BX(.45,.25,1.3,.05),'#3a2c24',.1,.8,-.2,fy+.55,0)));
-  BP('bumpers','bumper',G(M(BX(.12,.12,1.8,.04),C.chrome,.9,.2,2.4,fy+.18,0),M(BX(.12,.12,1.8,.04),C.chrome,.9,.2,-2.4,fy+.18,0),...[1,-1].map(s=>rz(M(CY(.08,.08,.05,24),C.chrome,.9,.15,2.36,fy+.5,s*.62)))));
-  A.hs.body=V(-.2,fy+1.35,0);
- }
-
- /* explode vectors: auto from system centroid unless set */
- root.updateMatrixWorld(true);
- const box=new THREE.Box3(),cen={},cnt={};
- for(const r of parts){box.setFromObject(r.obj);r.center=box.getCenter(V());r.box=box.clone();cen[r.sys]=(cen[r.sys]||V(0,0,0)).add(r.center);cnt[r.sys]=(cnt[r.sys]||0)+1}
- for(const r of parts)if(!r.ex){const c=cen[r.sys].clone().divideScalar(cnt[r.sys]);r.ex=r.center.clone().sub(c).multiplyScalar(cnt[r.sys]>1?.9:0)}
-
- /* flows */
- const dotG=new THREE.SphereGeometry(.018,10,8);
- for(const f of flows){f.curve=new THREE.CatmullRomCurve3(f.pts);const g=new THREE.Group();
-  const line=new THREE.Mesh(new THREE.TubeGeometry(f.curve,64,.005,6),new THREE.MeshBasicMaterial({color:f.c,transparent:true,opacity:.35,depthTest:false}));line.renderOrder=5;g.add(line);
-  f.dots=[];for(let i=0;i<10;i++){const d=new THREE.Mesh(dotG,new THREE.MeshBasicMaterial({color:f.c,depthTest:false}));d.renderOrder=6;g.add(d);f.dots.push(d)}
-  f.g=g;g.visible=false;flowGroup.add(g)}
-}
-
-/* ================= TEARDOWN STEPS ================= */
-function steps(){
- const disc=eff('brakes').front==='disc',lugs=parts.filter(r=>r.kind==='lug'&&r.asm).map(r=>r.id);
- const lugT=veh.make==='Dodge'?' Older Mopars often have left-hand threads on the driver side (marked "L"), so turn those clockwise to loosen.':'';
- const s=[{t:'Get it in the air safely',d:'Break the lug nuts loose with the tire on the ground, then lift and set the axle on jack stands. Never work under a vehicle held only by a jack.',ids:[]},
-  {t:'Pop off the hubcap',d:'Pry evenly around the edge with a flat bar so you don\'t dent it.',ids:['fl_hubcap']},
-  {t:'Remove the lug nuts',d:'Work in a star pattern and bag the nuts.'+lugT,ids:lugs},
-  {t:'Pull the wheel and tire',d:'Lift it straight off the studs. Check the studs for stripped threads while you\'re here.',ids:['fl_wheel']}];
- const hub={t:'Dust cap, cotter pin, spindle nut',d:'Tap off the dust cap, straighten and pull the cotter pin, then back off the spindle nut and washer. The outer bearing slides out next, so catch it.',ids:['fl_dustcap','fl_cotter','fl_spnut','fl_bearing']};
- if(!disc)s.push(hub,
-  {t:'Slide off the drum',d:'Drum and hub come off together. If a rust lip catches it, back off the shoe adjuster through the slot in the backing plate.',ids:['fl_drum']},
-  {t:'Unhook the return springs',d:'Use a brake spring tool. Take a photo first: spring placement is the most common reassembly mix-up.',ids:['fl_springs']},
-  {t:'Remove the shoes',d:'Release the hold-downs and lift both shoes off with the adjuster.',ids:['fl_shoeA','fl_shoeB']},
-  {t:'Unbolt the wheel cylinder',d:'Use a line wrench on the brake line so you don\'t round the fitting, cap it, then remove the two bolts behind the backing plate.',ids:['fl_wcyl','fl_wcb0','fl_wcb1']},
-  {t:'Backing plate (disc swaps only)',d:'Only needed for a disc conversion: these bolts hold the backing plate to the spindle.',ids:['fl_backing','fl_bpb0','fl_bpb1','fl_bpb2','fl_bpb3']});
- else s.push(
-  {t:'Remove the caliper bolts',d:'Two bolts on the back side hold the caliper to its bracket.',ids:['fl_cb0','fl_cb1']},
-  {t:'Hang the caliper',d:'Lift the caliper off the rotor and hang it with wire. Never let it dangle by the brake hose.',ids:['fl_caliper']},
-  {t:'Pull the pads',d:'Note which pad has the wear indicator so they go back on the same side.',ids:['fl_pad0','fl_pad1']},
-  {t:'Unbolt the caliper bracket',d:'Two larger bolts hold the bracket to the spindle. These usually take thread locker on reassembly.',ids:['fl_bb0','fl_bb1','fl_bracket']},
-  hub,
-  {t:'Slide off the rotor',d:'On this style the rotor and hub come off as one piece.',ids:['fl_rotor']});
- return s;
-}
-let STEPS=[],stepOf={};
-
-/* ================= LOGIC ================= */
-const RANK={ok:0,new:1,yellow:2,red:3};
-function evaluate(){
- flags={};reqsAll=[];
- for(const[s]of SLOTS)flags[s]=eff(s).oem?'ok':'new';
- for(const[s]of SLOTS){const e=eff(s);if(e.oem||!RULES[s])continue;for(const r of RULES[s](e)){reqsAll.push({...r,from:s});if(!r.ok&&RANK[r.level]>RANK[flags[r.slot]])flags[r.slot]=r.level}}
-}
-const isoOff=V(0,0,0);
-const UNITS={drivetrain:[['trans','Transmission'],['driveshaft','Driveshaft'],['rear','Rear axle']]};
-const focusOf=r=>level==='system'?r.sys===cur.sys&&!(iso&&isoUnit&&r.slot!==isoUnit):level==='assembly'?r.asm==='fl':true;
-const cutOn=()=>level==='system'&&(iso||xray);
-function computeIso(){isoOff.set(0,0,0);if(!iso||level==='vehicle')return;const b=new THREE.Box3();for(const r of parts)if(focusOf(r))b.union(r.box);if(b.isEmpty())return;const c=b.getCenter(V());isoOff.set(-c.x,Math.max(0,.3-b.min.y),-c.z)}
-function setTargets(){
- computeIso();flowGroup.position.copy(level==='system'?isoOff:V(0,0,0));
- for(const r of parts)r.tgt.set(0,0,0);
- if(level==='system')for(const r of parts)if(r.sys===cur.sys)r.tgt.copy(r.ex).multiplyScalar(explode);
- if(level==='assembly'){const sg=A.sg.fl;for(const r of parts){const s=stepOf[r.id];if(r.asm&&s&&s<=cur.step){r.tgt.set(0,0,sg*(.3+s*.13));if(r.rad)r.tgt.addScaledVector(r.rad,1.4)}}}
- if(iso)for(const r of parts)if(focusOf(r))r.tgt.add(isoOff);
-}
-function applyLook(){
- const stepIds=new Set(level==='assembly'?(STEPS[cur.step]||{ids:[]}).ids:[]);
- stage.classList.toggle('bp',schem);
- grid.visible=!schem;ground.visible=!schem;
- const cut=cutOn();
- for(const r of parts){
-  const focus=focusOf(r);
-  r.obj.visible=!(iso&&level!=='vehicle'&&!focus);
-  const shell=cut&&focus&&r.housing;
-  const ghostBody=r.sys==='body'&&(xray||(level!=='vehicle'&&cur.sys!=='body'));
-  const ghost=!focus||ghostBody;
-  const isSel=cur.part===r.id||stepIds.has(r.id);
-  let tint=null;if(mode==='up'&&r.slot){const f=flags[r.slot];if(f!=='ok')tint=FLAG[f]}
-  r.obj.traverse(m=>{if(!m.isMesh)return;const b=m.userData.base,mt=m.material;
-   if(schem){mt.color.set(tint||'#3d74a8');mt.metalness=0;mt.roughness=1;mt.emissive.set(isSel?'#7cc4ff':(tint||'#0d2a47'));mt.emissiveIntensity=isSel?.8:(tint?.35:.55)}
-   else{mt.color.copy(b.c);mt.metalness=b.m;mt.roughness=b.r;if(tint)mt.color.lerp(new THREE.Color(tint),.6);mt.emissive.set(isSel?'#ff7a1a':(tint||'#000000'));mt.emissiveIntensity=isSel?.6:(tint?.3:0)}
-   const op=ghost?(r.sys==='body'?.09:.05):shell?.14:(schem?.6:1);
-   const tr=op<1;if(mt.transparent!==tr){mt.transparent=tr;mt.needsUpdate=true}
-   mt.opacity=op;mt.depthWrite=!tr;m.castShadow=!ghost&&!shell;m.userData.pick=!ghost&&!shell;
-   const e=m.userData.edge;if(e){e.visible=schem;e.material.opacity=ghost?.1:.85}});
- }
- for(const f of flows)f.g.visible=level==='system'&&f.sys===cur.sys&&mode==='oem'&&!isoUnit;
- $('#exw').hidden=level!=='system';$('#iso').hidden=level==='vehicle';$('#iso').setAttribute('aria-pressed',iso);
-}
-
-/* camera */
-let fly=null;
-const aspectK=()=>{const W=stage.clientWidth||1,f=coMode()==='cards'?Math.max(.45,(W-2*(cwOf()+60))/W):.82;return 1/Math.min(1,camera.aspect*f*1.05)};
-function flyTo(pos,tgt){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt,t:0}}
-function viewVehicle(){const d=7.2*aspectK();flyTo(V(.75,.36,.78).normalize().multiplyScalar(d).add(V(0,.7,0)),V(0,.75,0))}
-const VD={engine:V(.7,.8,1),cooling:V(1,.6,.7),fuel:V(-.3,.8,1),electrical:V(.4,.8,1),drivetrain:V(.15,.35,1),brakes:V(.5,.45,1),suspension:V(.55,.35,1),exhaust:V(.15,.35,-1),frame:V(.4,.7,1),body:V(.8,.5,1)};
-function viewIso(){const b=new THREE.Box3();for(const r of parts)if(focusOf(r))b.union(r.box.clone().translate(r.tgt));const c=b.getCenter(V()),s=b.getSize(V()).length();const d=Math.max(1.1,s*1.3)*aspectK();
- const dir=level==='assembly'?V(2.9,.9,A.sg.fl*.7):VD[cur.sys].clone();flyTo(c.clone().add(dir.normalize().multiplyScalar(d)),c)}
-function viewSys(sys){if(iso){setTargets();return viewIso()}const b=new THREE.Box3();for(const r of parts)if(r.sys===sys)b.union(r.box);const c=b.getCenter(V()),s=b.getSize(V()).length();const d=Math.max(2.4,s*1.4)*aspectK();const p=c.clone().add(VD[sys].clone().normalize().multiplyScalar(d));p.y=Math.max(p.y,.3);flyTo(p,c)}
-function viewAsm(){if(iso){setTargets();return viewIso()}const c=A.wheel.fl,sg=A.sg.fl;const t=c.clone().add(V(0,.05,sg*(.2+cur.step*.06)));flyTo(t.clone().add(V(2.9,.9,sg*.7).multiplyScalar(aspectK())),t)}
-controls.addEventListener('start',()=>{fly=null});
-
-/* ================= NAV ================= */
-let tab='overview';const visited=new Set();
-function go(lv,o={}){
- level=lv;Object.assign(cur,o);
- if(lv==='vehicle'){cur.sys=null;cur.part=null;iso=false;isoUnit=null;viewVehicle()}
- if(lv==='system'&&iso)isoUnit=UNITS[cur.sys]?UNITS[cur.sys][0][0]:null;
- if(lv==='system'){visited.add(cur.sys);if(tab==='procedures')tab='overview';explode=0;$('#ex').value=0;if(!o.keepCam)viewSys(cur.sys)}
- if(lv==='assembly'){cur.sys='brakes';visited.add('brakes');if(tab!=='upgrades')tab='procedures';STEPS=steps();stepOf={};STEPS.forEach((s,i)=>s.ids.forEach(id=>stepOf[id]=i));if(o.step==null)cur.step=0;viewAsm()}
- refresh();
-}
-function refresh(){setTargets();applyLook();renderCrumb();renderPanel();renderCallouts()}
-function update(){evaluate();build();if(level==='assembly'){STEPS=steps();stepOf={};STEPS.forEach((s,i)=>s.ids.forEach(id=>stepOf[id]=i));cur.step=Math.min(cur.step,STEPS.length-1)}refresh();snapParts()}
-function snapParts(){for(const r of parts){r.cur.copy(r.tgt);r.obj.position.copy(r.home).add(r.cur)}}
-function setTab(t){tab=t;mode=t==='upgrades'?'up':'oem';if(t==='procedures'&&level==='system'&&cur.sys!=='brakes'){}refresh()}
-
-/* ================= ICONS ================= */
-const ic=(d,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const IC={
- engine:ic('<rect x="7" y="3" width="10" height="9" rx="1"/><path d="M7 6h10M7 8.5h10M12 12v3.5"/><circle cx="12" cy="18.5" r="2.5"/>'),
- cooling:ic('<rect x="4" y="4" width="16" height="13" rx="1"/><path d="M8 4v13M12 4v13M16 4v13M8 20.5h8"/>'),
- fuel:ic('<path d="M12 3s6 6.8 6 11a6 6 0 0 1-12 0c0-4.2 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>'),
- electrical:ic('<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>'),
- drivetrain:ic('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
- brakes:ic('<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="2.5"/><path d="M15 3.5h3.5a2 2 0 0 1 2 2V10l-3 1.2"/>'),
- suspension:ic('<path d="M7 3h10M7 21h10M8 6l8 1.8-8 1.8 8 1.8-8 1.8 8 1.8-8 1.8 8 1.4"/>'),
- exhaust:ic('<path d="M2 8h6c2 0 3 1 3 3v1c0 2 1 3 3 3h1"/><rect x="15" y="12" width="7" height="6" rx="1.5"/><path d="M5 4.5c1 .8 1 1.7 0 2.5"/>'),
- frame:ic('<path d="M3 7h18M3 17h18M6 7v10M12 7v10M18 7v10"/>'),
- body:ic('<path d="M2.5 15.5v-3l3.5-1.2L9 7.5h6.5l3 3.8 3 1.2v3z"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/>'),
- part:ic('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="3"/>'),
- wrench:ic('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.4 1.4 0 0 0 2 2l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.1-.6-.6-2.1z"/>'),
- plan:ic('<rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 4V3h6v1M8.5 10l1.5 1.5 3-3M8.5 16h7"/>'),
- check:ic('<path d="m5 12 5 5 9-10"/>'),
- chev:ic('<path d="m9 6 6 6-6 6"/>')
-};
-
-/* ================= PANEL ================= */
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const vname=()=>`${veh.year} ${veh.make} ${veh.model}`;
-const pname=r=>r.label||KI[r.kind][0];
-const SYSSLOTS={engine:['engine','mounts','ecu'],cooling:['cooling'],fuel:['fuel'],electrical:['electrical','gauges'],drivetrain:['trans','driveshaft','rear'],brakes:['brakes'],suspension:['frontsusp','steering'],exhaust:['exhaust'],frame:[],body:[]};
-function sysSub(s){
- if(s==='frame')return 'The backbone every other system bolts to';
- if(s==='body')return veh.type==='truck'?'Cab, front sheet metal and bed':'Body shell, glass and interior';
- return eff({drivetrain:'trans',suspension:'frontsusp'}[s]||s).name;
-}
-function sysFlag(s){let w='ok';for(const sl of SYSSLOTS[s])if(RANK[flags[sl]]>RANK[w])w=flags[sl];return w}
-function partsOf(sys){const seen=new Map();for(const r of parts)if(r.sys===sys){const n=pname(r);if(!seen.has(n))seen.set(n,{r,c:0});seen.get(n).c++}return [...seen.values()]}
-function stepParts(){const s=STEPS[cur.step];const seen=new Map();if(!s)return[];for(const id of s.ids){const r=byId[id];if(!r)continue;const n=pname(r);if(!seen.has(n))seen.set(n,{r,c:0});seen.get(n).c++}return [...seen.values()]}
-const firstSentence=t=>{const m=t.match(/^.*?[.!?](\s|$)/);return (m?m[0]:t).trim()};
-const isOn=r=>{const P=cur.part&&byId[cur.part];return !!P&&pname(P)===pname(r)};
-
-function renderCrumb(){
- let h=`<button data-act="home">${esc(vname())}</button>`;
- if(level!=='vehicle')h+=`<span>›</span>${level==='system'?`<b>${SYS[cur.sys][0]}</b>`:`<button data-act="sys" data-v="${cur.sys}">${SYS[cur.sys][0]}</button>`}`;
- if(level==='assembly')h+=`<span>›</span><b>Front brake teardown</b>`;
- crumb.innerHTML=h;
-}
-function badge(){return veh.detail?'<span class="tag ok">Base OEM layout · draft specs</span>':'<span class="tag">Era template, not model-specific yet</span>'}
-function renderPanel(){
- const st=panel.scrollTop;
- document.querySelectorAll('.tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===tab));
- $('#rBuild').setAttribute('aria-pressed',tab!=='upgrades');$('#rPlan').setAttribute('aria-pressed',tab==='upgrades');
- panel.innerHTML=tab==='upgrades'?planner():tab==='specs'?specsPanel():tab==='procedures'?(level==='assembly'?asmPanel():procPanel()):level==='vehicle'?overview():level==='system'?sysPanel():asmPanel();
- panel.scrollTop=tab==='upgrades'?st:0;
- renderAux();renderStrip();renderProg();
-}
-function overview(){
- return `<h2>${esc(vname())}</h2>${badge()}
- <p style="margin-top:12px">The factory base layout, system by system. Tap a numbered callout on the drawing or a system in the filmstrip to zoom in. Drag to orbit, scroll to zoom.</p>
- <ul class="feat">
-  <li><span class="ib">${IC.frame}</span><span>10 systems mapped, from the frame up</span></li>
-  <li><span class="ib">${IC.brakes}</span><span>Front brake teardown, bolt by bolt (factory drum or disc conversion)</span></li>
-  <li><span class="ib">${IC.plan}</span><span>Upgrade planner with red, yellow and green fitment flags</span></li>
- </ul>
- <p class="note" style="margin-top:12px">Draft data. Every spec needs checking against factory literature before anyone buys parts.</p>`;
-}
-function specsPanel(){
- const row=([s,l])=>`<tr><td>${l}</td><td>${esc(veh.slots[s].name)}${s==='engine'&&veh.slots.engine.hp?` · ~${veh.slots.engine.hp} hp`:''}</td></tr>`;
- const sys=level==='vehicle'?null:cur.sys,mine=sys?SLOTS.filter(([s])=>SYSSLOTS[sys].includes(s)):[];
- return `<h2>${sys?SYS[sys][0]:'Factory base'}</h2>${badge()}
- ${mine.length?`<h3>This system, factory</h3><table class="spec">${mine.map(row).join('')}</table>`:''}
- <h3>${sys?'Whole vehicle, factory':'Base configuration'}</h3>
- <table class="spec">${SLOTS.map(row).join('')}</table>
- <p class="note" style="margin-top:10px">Status: <b>draft</b>. One base package per year for now. Torque values and part numbers will only appear once sourced from the factory shop manual.</p>`;
-}
-function sysPanel(){
- const s=cur.sys,P=cur.part&&byId[cur.part];
- let insp='';
- if(P){const ki=KI[P.kind];const slot=P.slot?eff(P.slot):null;
-  insp=`<div class="insp"><h3>${esc(pname(P))}</h3><p>${ki[1]}</p><p><b>Connects to:</b> ${ki[2]}</p>${slot?`<p><b>On this vehicle:</b> ${esc(slot.name)}</p>`:''}${P.asm?`<button class="btn pri" data-act="asm" style="margin-top:6px">Take this brake apart, bolt by bolt →</button>`:''}</div>`}
- return `<h2>${SYS[s][0]}</h2><p>${SYS[s][1]}</p>
- ${iso&&UNITS[s]?`<div class="seg" style="margin:8px 0" role="group" aria-label="Which part">${UNITS[s].map(([k,n])=>`<button data-act="unit" data-v="${k}" aria-pressed="${isoUnit===k}">${n}</button>`).join('')}</div>`:''}
- <button class="btn" data-act="iso" style="margin-top:8px">${iso?'← Put it back on the '+(veh.type==='truck'?'truck':'car'):'Examine it on its own →'}</button>
- ${s==='brakes'?`<button class="btn pri" data-act="asm" style="margin-top:8px">Take apart the driver-side front brake →</button>`:''}
- ${insp||`<p class="note" style="margin-top:10px">Tap a numbered part on the drawing or in the parts list. Use “Pull apart” in the toolbar to explode this system.</p>`}`;
-}
-function asmPanel(){
- const s=STEPS[cur.step],disc=eff('brakes').front==='disc';
- const names=stepParts();
- return `<h2>Front brake, driver side</h2>
- <div class="seg" style="margin:8px 0" role="group" aria-label="Brake type"><button data-act="brk" data-v="oem" aria-pressed="${!disc}">Factory drum</button><button data-act="brk" data-v="disc_man" aria-pressed="${disc}">Disc conversion</button></div>
- <div class="stepbox"><div class="k">STEP ${cur.step+1} / ${STEPS.length}</div><h3 style="margin:4px 0 6px">${s.t}</h3><p>${s.d}</p>
- ${names.length?`<ul>${names.map(({r,c})=>`<li>${esc(pname(r))}${c>1?` ×${c}`:''}</li>`).join('')}</ul>`:''}
- <p class="note">Torque specs come from the factory shop manual for your year; not loaded in this draft.</p>
- <div class="nav"><button class="btn" data-act="step" data-v="-1" ${cur.step===0?'disabled':''}>← Back</button><button class="btn pri" data-act="step" data-v="1" ${cur.step===STEPS.length-1?'disabled':''}>Next step →</button></div></div>
- <h3>All steps</h3><ol class="steps">${STEPS.map((x,i)=>`<li class="${i===cur.step?'on':i<cur.step?'done':''}"><button data-act="goto" data-v="${i}">${x.t}</button></li>`).join('')}</ol>
- <p class="note">General procedure. Confirm against the shop manual for your exact year and axle.</p>`;
-}
-function procPanel(){
- const n=steps().length,disc=eff('brakes').front==='disc';
- return `<h2>Procedures</h2><p>Step-by-step jobs on this vehicle. The parts for each step are called out on the drawing as you go.</p>
- <button class="proc" data-act="asm"><span class="ib">${IC.brakes}</span><span><b>Front brake teardown, driver side</b><small>${disc?'Disc conversion':'Factory drum'} · ${n} steps · Driveway job</small></span>${IC.chev}</button>
- <div class="proc soon" aria-disabled="true"><span class="ib">${IC.wrench}</span><span><b>More jobs on the way</b><small>Each one is added once it's checked against the factory manual.</small></span></div>`;
-}
-function planner(){
- const E0=veh.slots.engine,E=eff('engine');
- const bars=E0.hp?`<div class="bars"><span>Horsepower</span><div class="bar"><i style="width:${E0.hp/5}%;background:var(--mute)"></i></div><span class="n">${E0.hp} stock</span>
-  <span></span><div class="bar"><i style="width:${Math.min(100,E.hp/5)}%;background:var(--acc)"></i></div><span class="n">${E.hp} build</span>
-  <span>Torque</span><div class="bar"><i style="width:${E0.tq/5}%;background:var(--mute)"></i></div><span class="n">${E0.tq} stock</span>
-  <span></span><div class="bar"><i style="width:${Math.min(100,E.tq/5)}%;background:var(--acc)"></i></div><span class="n">${E.tq} build</span></div><p class="note">Approximate crate and factory ratings (gross vs. net not normalized).</p>`
-  :`<p class="note">Factory output for this model isn't loaded yet.${E.oem?'':` Build engine: ~${E.hp} hp / ${E.tq} lb-ft.`}</p>`;
- const tops=[...picked].filter(s=>!eff(s).oem);
- const seen=new Set();
- const node=(slot)=>{seen.add(slot);const e=eff(slot);const rs=RULES[slot]?RULES[slot](e):[];
-  return `<li><div class="row root"><span class="dot ${flags[slot]==='ok'?'ok':flags[slot]}"></span><span>${esc(e.name)}</span></div>${rs.length?`<ul>${rs.map(r=>{const t=eff(r.slot);
-   return `<li><div class="row"><span class="dot ${r.ok?'ok':r.level}"></span><span><b>${SL[r.slot]}:</b> ${r.ok?esc(t.name):esc(r.msg)}</span></div>${!r.ok&&r.fixes.length?`<div class="fix">${r.fixes.map(id=>`<button data-act="fix" data-s="${r.slot}" data-v="${id}">+ ${esc(optById(r.slot,id).name)}</button>`).join('')}</div>`:''}${r.ok&&!t.oem&&!seen.has(r.slot)?`<ul>${node(r.slot)}</ul>`:''}</li>`}).join('')}</ul>`:''}</li>`};
- const tree=tops.length?`<ul class="wf">${tops.map(s=>seen.has(s)?'':node(s)).join('')}</ul>`:'<p class="note">Pick an upgrade below (try a new engine) to see every swap it drags in.</p>';
- const reds=Object.values(flags).filter(f=>f==='red').length,yel=Object.values(flags).filter(f=>f==='yellow').length;
- const fsOpts=OPT.frontsusp.filter(o=>veh.slots.frontsusp.type==='axle'?o.type==='ifs':o.type!=='ifs');
- return `<h2>Build planner</h2><p>${esc(vname())}. Start from the factory base, then swap parts. Flags update across the whole vehicle as you go.</p>
- <div class="legend" style="margin-top:8px"><span><i class="dot ok"></i>Compatible</span><span><i class="dot new"></i>New part, fits</span><span><i class="dot yellow"></i>Works with changes</span><span><i class="dot red"></i>Won't work as is</span></div>
- <p style="margin-top:10px"><b>${reds} red · ${yel} yellow</b>${tops.length?` · <button class="btn" data-act="reset" style="min-height:32px;padding:2px 10px">Reset to factory</button>`:''}</p>
- <h3>Swap waterfall</h3>${tree}
- <h3>Power</h3>${bars}
- <h3>Parts</h3>${SLOTS.map(([s,l])=>{const e=eff(s),opts=s==='frontsusp'?fsOpts:OPT[s];const bad=reqsAll.find(r=>r.slot===s&&!r.ok);
-  return `<div class="slot" id="slot-${s}"><span class="dot ${flags[s]==='ok'?'ok':flags[s]}"></span><label for="sel-${s}">${l}</label>
-  <select id="sel-${s}" data-slot="${s}"><option value="oem">Factory: ${esc(veh.slots[s].name)}</option>${opts.map(o=>`<option value="${o.id}" ${sel[s]===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select>
-  ${bad?`<span class="why">${esc(bad.msg)}</span>`:''}</div>`}).join('')}
- <p class="note" style="margin-top:12px">Compatibility rules are general shop knowledge for a first draft, not a guarantee of fitment. Verify with the parts maker before buying.</p>`;
-}
-
-/* aux card: the numbered list tied to the callouts */
-function renderAux(){
- const card=$('#auxCard'),T=$('#auxT');
- if(tab==='upgrades'){card.hidden=true;return}card.hidden=false;
- if(level==='assembly'){
-  const disc=eff('brakes').front==='disc';
-  T.textContent='Job card';
-  aux.innerHTML=`<dl class="job">
-   <dt>Where</dt><dd>Driveway job. Floor jack and jack stands, no hoist needed.</dd>
-   <dt>Tools</dt><dd>Lug wrench, jack stands, flat pry bar, pliers, socket set${disc?', wire to hang the caliper':', brake spring tool, line wrench'}</dd>
-   <dt>Torque</dt><dd>Not loaded yet. Use the factory shop manual for your year.</dd>
-   <dt>Status</dt><dd>Draft procedure</dd></dl>`;
-  return;
- }
- if(level==='system'){
-  T.textContent='Parts · '+SYS[cur.sys][0];
-  aux.innerHTML=`<ol class="plist">${partsOf(cur.sys).filter(({r})=>focusOf(r)).map(({r,c},i)=>`<li><button data-act="part" data-v="${r.id}" data-key="p:${r.id}" class="${isOn(r)?'on':''}"><span class="n">${i+1}</span>${esc(pname(r))}${c>1?`<small>×${c}</small>`:''}</button></li>`).join('')}</ol>`;
-  return;
- }
- T.textContent=(veh.type==='truck'?'Systems on this truck':'Systems on this car');
- aux.innerHTML=`<ol class="plist">${SYSORD.map((s,i)=>`<li><button data-act="sys" data-v="${s}" data-key="s:${s}"><span class="n">${i+1}</span>${SYS[s][0]}${mode==='up'?`<small><i class="dot ${sysFlag(s)}" style="margin:0"></i></small>`:visited.has(s)?`<small>✓</small>`:''}</button></li>`).join('')}</ol>`;
-}
-function renderStrip(){
- if(level==='assembly'){
-  $('#stripT').textContent='Front brake teardown · driver side';$('#stripN').textContent=`STEP ${cur.step+1} / ${STEPS.length}`;
-  film.innerHTML=STEPS.map((s,i)=>`<button class="frame ${i===cur.step?'on':''}" data-act="goto" data-v="${i}"><span class="th"><b>${i+1}</b></span><span class="t">${esc(s.t)}</span>${i<cur.step?`<span class="ck">${IC.check}</span>`:''}<span class="chev">${IC.chev}</span></button>`).join('');
- } else {
-  $('#stripT').textContent='Systems';$('#stripN').textContent=`${SYSORD.length} SYSTEMS · TAP TO ZOOM IN`;
-  film.innerHTML=SYSORD.map((s,i)=>`<button class="frame ${cur.sys===s&&level==='system'?'on':''}" data-act="sys" data-v="${s}" data-key="s:${s}"><span class="th">${IC[s]}</span><span class="t">${i+1}. ${SYS[s][0]}</span>${visited.has(s)?`<span class="ck">${IC.check}</span>`:''}<span class="chev">${IC.chev}</span></button>`).join('');
- }
- const on=film.querySelector('.on');
- if(on){const l=on.offsetLeft-film.offsetLeft,r=l+on.offsetWidth;if(l<film.scrollLeft||r>film.scrollLeft+film.clientWidth)film.scrollLeft=l-film.clientWidth/2+on.offsetWidth/2}
-}
-function renderProg(){$('#progN').textContent=`${visited.size}/${SYSORD.length}`;$('#progBar').style.width=(visited.size/SYSORD.length*100)+'%'}
-
-/* ================= CALLOUTS (cards + dashed leader lines) ================= */
-let coList=[];
-const cwOf=()=>Math.round(Math.max(170,Math.min(230,stage.clientWidth*.19)));
-const coMode=()=>stage.clientWidth<720?'pins':'cards';
-function calloutItems(){
- const live=r=>{const v=V();return ()=>v.copy(r.center).add(r.cur)};
- if(level==='vehicle')return SYSORD.map((s,i)=>({key:'s:'+s,num:i+1,title:SYS[s][0],sub:sysSub(s),icon:IC[s],pt:()=>A.hs[s],act:'sys',v:s,flag:mode==='up'?sysFlag(s):null}));
- if(level==='system')return partsOf(cur.sys).filter(({r})=>focusOf(r)&&(cutOn()||!r.internal)).sort((a,b)=>cutOn()?(b.r.internal-a.r.internal):0).slice(0,10).map(({r,c},i)=>({key:'p:'+r.id,num:i+1,title:pname(r)+(c>1?' ×'+c:''),sub:'',icon:null,pt:live(r),act:'part',v:r.id,on:isOn(r),flag:mode==='up'&&r.slot&&flags[r.slot]!=='ok'?flags[r.slot]:null}));
- if(level==='assembly')return stepParts().map(({r,c},i)=>({key:'a:'+r.id,num:i+1,title:pname(r)+(c>1?' ×'+c:''),sub:firstSentence(KI[r.kind][1]),icon:null,pt:live(r),act:null,v:r.id}));
- return [];
-}
-const FLC={red:'var(--red)',yellow:'var(--yel)',new:'var(--grn)',ok:'var(--grn)'};
-function renderCallouts(){
- coList=calloutItems();
- const svg=$('#leaders');
- svg.innerHTML=coList.map(it=>`<g data-key="${it.key}"><path/><circle class="e" r="3"/><circle r="4.5"/></g>`).join('');
- [...hot.querySelectorAll('.co')].forEach(e=>e.remove());
- coList.forEach((it,i)=>{
-  const b=document.createElement('button');b.className='co'+(it.on?' on':'');b.dataset.key=it.key;
-  if(it.act){b.dataset.act=it.act;b.dataset.v=it.v}else b.tabIndex=-1;
-  b.setAttribute('aria-label',`${it.num}. ${it.title}`);
-  b.innerHTML=`<span class="n">${it.num}</span>${it.icon?`<span class="ic">${it.icon}</span>`:''}<span><h4>${esc(it.title)}${it.flag?`<i class="fl" style="background:${FLC[it.flag]}"></i>`:''}</h4>${it.sub?`<p>${esc(it.sub)}</p>`:''}</span>`;
-  hot.appendChild(b);it.el=b;it.g=svg.children[i];it.path=it.g.querySelector('path');it.c1=it.g.querySelector('.e');it.c2=it.g.querySelector('circle:not(.e)');
- });
- layoutCallouts();
-}
-const pv=V(0,0,0);
-function proj(p){if(!p)return null;pv.copy(p).project(camera);return {x:(pv.x+1)/2*stage.clientWidth,y:(1-pv.y)/2*stage.clientHeight,vis:pv.z<1&&pv.z>-1}}
-function layoutCallouts(){
- const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;
- const pins=coMode()==='pins';hot.classList.toggle('pins',pins);
- if(pins){updateLeaders();return}
- const cw=cwOf();hot.style.setProperty('--cw',cw+'px');
- const P=coList.map(it=>({it,p:proj(it.pt())||{x:W/2,y:H/2}}));
- P.sort((a,b)=>a.p.x-b.p.x);
- const half=Math.ceil(P.length/2),top=52,bot=H-64,sides=[[P.slice(0,half),'L'],[P.slice(half),'R']];
- const fits=()=>sides.every(([sd])=>sd.reduce((a,o)=>a+o.it.el.offsetHeight+8,0)<=bot-top);
- hot.classList.remove('tight');if(!fits())hot.classList.add('tight');
- for(const [side,S] of sides){
-  side.sort((a,b)=>a.p.y-b.p.y);
-  const hs=side.map(o=>o.it.el.offsetHeight),n=side.length,gap=8;
-  const ys=side.map((o,i)=>Math.min(bot-hs[i]/2,Math.max(top+hs[i]/2,o.p.y)));
-  for(let i=1;i<n;i++)ys[i]=Math.max(ys[i],ys[i-1]+(hs[i-1]+hs[i])/2+gap);
-  for(let i=n-1;i>=0;i--)ys[i]=Math.min(ys[i],i===n-1?bot-hs[i]/2:ys[i+1]-(hs[i]+hs[i+1])/2-gap);
-  if(n&&ys[0]<top+hs[0]/2){const d=top+hs[0]/2-ys[0];for(let i=0;i<n;i++)ys[i]+=d}
-  side.forEach((o,i)=>{o.it.side=S;o.it.cy=ys[i];o.it.cx=S==='L'?24:W-24-cw;o.it.el.style.left=o.it.cx+'px';o.it.el.style.top=ys[i]+'px'});
- }
- updateLeaders();
-}
-function updateLeaders(){
- const pins=hot.classList.contains('pins'),cw=cwOf();
- for(const it of coList){const p=proj(it.pt());
-  if(!p||!p.vis){it.el.style.opacity=0;it.g.style.display='none';continue}
-  it.el.style.opacity=1;
-  if(pins){it.el.style.left=p.x+'px';it.el.style.top=p.y+'px';continue}
-  it.g.style.display='';
-  const ex=it.side==='L'?it.cx+cw:it.cx,ey=it.cy,mx=ex+(it.side==='L'?18:-18);
-  it.path.setAttribute('d',`M${ex} ${ey}H${mx}L${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
-  it.c1.setAttribute('cx',ex);it.c1.setAttribute('cy',ey);it.c2.setAttribute('cx',p.x);it.c2.setAttribute('cy',p.y);
- }
-}
-function setHL(k){document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));if(k)document.querySelectorAll(`[data-key="${CSS.escape(k)}"]`).forEach(e=>e.classList.add('hl'))}
-for(const el of [hot,aux,film]){el.addEventListener('mouseover',e=>{const t=e.target.closest('[data-key]');setHL(t?t.dataset.key:null)});el.addEventListener('mouseleave',()=>setHL(null))}
-let lastSz='';new ResizeObserver(()=>{const sz=stage.clientWidth+'x'+stage.clientHeight;if(sz===lastSz)return;lastSz=sz;if(veh)$('#rs').click();layoutCallouts()}).observe(stage);
-controls.addEventListener('end',()=>layoutCallouts());
-
-/* ================= EVENTS ================= */
-function onAct(e){
- const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,v=b.dataset.v;
- if(a==='tab')setTab(v);
- else if(a==='home')go('vehicle');
- else if(a==='iso')toggleIso();
- else if(a==='unit'){isoUnit=v;explode=0;$('#ex').value=0;cur.part=null;setTargets();applyLook();renderPanel();renderCallouts();viewSys(cur.sys)}
- else if(a==='sys')go('system',{sys:v,part:null});
- else if(a==='part'){const r=byId[v];cur.part=v;if(level!=='system'||cur.sys!==r.sys){go('system',{sys:r.sys,part:v})}else refresh();}
- else if(a==='asm')go('assembly',{step:0});
- else if(a==='step'){cur.step=Math.max(0,Math.min(STEPS.length-1,cur.step+ +v));refresh();viewAsm()}
- else if(a==='goto'){cur.step=+v;refresh();viewAsm()}
- else if(a==='brk'){if(v==='oem'){delete sel.brakes;picked.delete('brakes')}else{sel.brakes=v;picked.add('brakes')}cur.step=0;update()}
- else if(a==='fix'){sel[b.dataset.s]=v;update()}
- else if(a==='reset'){sel={};picked.clear();update()}
-}
-for(const el of [$('#side'),hot,crumb,film,$('.rail')])el.addEventListener('click',onAct);
-$('#side').addEventListener('change',e=>{const s=e.target.dataset.slot;if(!s)return;const v=e.target.value;if(v==='oem'){delete sel[s];picked.delete(s)}else{sel[s]=v;picked.add(s)}update()});
-$('#filmR').addEventListener('click',()=>{film.scrollLeft+=film.clientWidth*.7});
-/* tools */
-$('#ex').addEventListener('input',e=>{explode=+e.target.value;setTargets()});
-$('#ex').addEventListener('change',()=>{if(iso)viewIso()});
-$('#xr').addEventListener('click',e=>{xray=!xray;e.currentTarget.setAttribute('aria-pressed',xray);applyLook();renderCallouts()});
-function toggleIso(){iso=!iso;isoUnit=iso&&UNITS[cur.sys]?UNITS[cur.sys][0][0]:null;setTargets();applyLook();renderPanel();renderCallouts();if(level==='system')viewSys(cur.sys);else viewAsm()}
-$('#iso').addEventListener('click',toggleIso);
-$('#sc').addEventListener('click',e=>{schem=!schem;e.currentTarget.setAttribute('aria-pressed',schem);applyLook()});
-$('#rs').addEventListener('click',()=>{if(level==='vehicle')viewVehicle();else if(level==='system')viewSys(cur.sys);else viewAsm()});
-function orbitBy(da){const off=camera.position.clone().sub(controls.target);const s=new THREE.Spherical().setFromVector3(off);s.theta+=da;off.setFromSpherical(s);flyTo(controls.target.clone().add(off),controls.target.clone())}
-function zoomBy(f){const off=camera.position.clone().sub(controls.target);const d=THREE.MathUtils.clamp(off.length()*f,controls.minDistance,controls.maxDistance);off.setLength(d);flyTo(controls.target.clone().add(off),controls.target.clone())}
-$('#rl').addEventListener('click',()=>orbitBy(-Math.PI/6));$('#rr').addEventListener('click',()=>orbitBy(Math.PI/6));
-$('#zi').addEventListener('click',()=>zoomBy(.8));$('#zo').addEventListener('click',()=>zoomBy(1.25));
-/* picking */
-const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
-renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
-renderer.domElement.addEventListener('pointerup',e=>{
- if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;down=null;
- const rc=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);
- ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(root.children,true).find(h=>h.object.isMesh&&h.object.userData.pick);
- if(!hit)return;const r=byId[hit.object.userData.part];if(!r)return;
- if(mode==='up'&&r.slot){const el=document.getElementById('slot-'+r.slot);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return}
- if(level==='vehicle')go('system',{sys:r.sys,part:r.id});
- else if(level==='system'){cur.part=r.id;refresh()}
- else if(level==='assembly'){const s=stepOf[r.id];if(s!=null){cur.step=s;refresh()}}
-});
-
-/* picker */
-const mk=$('#mk'),md=$('#md'),yr=$('#yr');
-mk.innerHTML=Object.keys(CAT).map(m=>`<option>${m}</option>`).join('');
-function fillModels(){md.innerHTML=CAT[mk.value].map((g,i)=>`<option value="${i}">${esc(g[0])} (${g[1]}–${String(g[2]).slice(2)})</option>`).join('');fillYears()}
-function fillYears(){const g=CAT[mk.value][+md.value],ys=[];for(let y=g[1];y<=g[2];y++)if(!(g[4]||[]).includes(y))ys.push(y);yr.innerHTML=ys.map(y=>`<option>${y}</option>`).join('')}
-function load(){const g=CAT[mk.value][+md.value],y=+yr.value,make=mk.value;
- let p=null;if(make==='Chevrolet'&&g[0].includes('Advance')&&y<=1953)p=P3100;else if(make==='Chevrolet'&&g[0]==='Camaro'&&y<=1969)p=PCAM;
- const base=p||template(make,y,g[3],g[0]);
- veh={...base,make,model:g[0].replace(' · ',' '),year:y,type:g[3]};sel={};picked.clear();evaluate();build();snapParts();visited.clear();go('vehicle')}
-mk.addEventListener('change',()=>{fillModels();load()});md.addEventListener('change',()=>{fillYears();load()});yr.addEventListener('change',load);
-
-/* loop */
-const clock=new THREE.Clock();
-function loop(){
- const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
- if(fly){fly.t=Math.min(1,fly.t+dt/.9);const e=1-Math.pow(1-fly.t,3);camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);if(fly.t>=1){fly=null;controls.update();layoutCallouts()}}
- controls.update();
- const kk=1-Math.exp(-dt*6);
- for(const r of parts){const d=r.cur.distanceTo(r.tgt);if(d>.0005){r.cur.lerp(r.tgt,kk);r.obj.position.copy(r.home).add(r.cur);if(r.spin)r.obj.rotation.y+=dt*12}}
- for(const f of flows)if(f.g.visible)f.dots.forEach((d,i)=>{d.position.copy(f.curve.getPointAt((t*.25+i/10)%1))});
- if(A.eng&&level==='system'&&cur.sys==='engine'&&cutOn()){A.eng.t+=dt*2;engAnim(A.eng.t)}
- if(fanObj&&level==='system'&&(cur.sys==='cooling'||cur.sys==='engine'))fanObj.rotation.x+=dt*14;
- updateLeaders();
- renderer.render(scene,camera);
- requestAnimationFrame(loop);
-}
-fillModels();load();loop();
-}
-</script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
