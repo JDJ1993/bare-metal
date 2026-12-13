@@ -4,20 +4,25 @@
 
    Plates are per ASSEMBLY, not per vehicle: one plate lists every vehicle that used that assembly in `fits`.
    fits: [{ make, model, from, to, note?, st, src }]
-     make/model match the planner catalog (planner.html CAT), e.g. 'Chevrolet', '3100 pickup · Advance Design'.
+     make/model match the catalog (js/catalog.js MODELS), e.g. 'Chevrolet', '3100 pickup · Advance Design'.
      from/to are model years (inclusive). st is 'sourced' or 'draft'. src lists source ids from the plate's SOURCES.
+   Optional, to narrow a row below model level (both are ids from catalog.js):
+     sub: ['boss302', 'mach1']  only these sub-models (SUBS ids for that make|model)
+     eq:  ['ford-9in']          only vehicles with this factory equipment (EQ ids, all from one system: engine,
+                                trans, axle, brakes or susp). Use eq for "where equipped" rows.
+   A row without sub/eq fits every version of the model in those years, as before.
    Only list a vehicle when a source says it used this assembly. Leave it out if unsure. */
 export const PLATE_LIST = [
   { id: 'brakes-front', sys: 'brakes', plate: 'Plate 5-1', label: 'Front wheel brake, driver side', load: () => import('./plates/brakes-front.js'),
-    fits: [{ make: 'Chevrolet', model: '3100 pickup · Advance Design', from: 1951, to: 1951, note: '½-ton', st: 'sourced', src: ['s6', 's1', 's2', 's3'] }] },
+    fits: [{ make: 'Chevrolet', model: '3100 pickup · Advance Design', from: 1951, to: 1951, sub: ['3100'], st: 'sourced', src: ['s6', 's1', 's2', 's3'] }] },
   { id: 'front-susp', sys: 'suspension', plate: 'Plate 3-1', label: 'Front axle end and steering knuckle', load: () => import('./plates/front-susp.js'),
-    fits: [{ make: 'Chevrolet', model: '3100 pickup · Advance Design', from: 1951, to: 1951, note: '½-ton', st: 'sourced', src: ['s6', 's8', 's2', 's4'] }] },
+    fits: [{ make: 'Chevrolet', model: '3100 pickup · Advance Design', from: 1951, to: 1951, sub: ['3100'], st: 'sourced', src: ['s6', 's8', 's2', 's4'] }] },
   { id: 'brakes-rear', sys: 'brakes', plate: 'Plate 5-2', label: 'Rear wheel brake and axle end, driver side', load: () => import('./plates/brakes-rear.js'),
-    fits: [{ make: 'Chevrolet', model: '3100 pickup · Advance Design', from: 1951, to: 1951, note: '½-ton', st: 'sourced', src: ['s7', 's8', 's11'] }] },
+    fits: [{ make: 'Chevrolet', model: '3100 pickup · Advance Design', from: 1951, to: 1951, sub: ['3100'], st: 'sourced', src: ['s7', 's8', 's11'] }] },
   { id: 'master-cyl', sys: 'brakes', plate: 'Plate 5-3', label: 'Brake master cylinder', load: () => import('./plates/master-cyl.js'),
-    fits: [{ make: 'Chevrolet', model: '3100 pickup · Advance Design', from: 1951, to: 1951, note: '½-ton', st: 'sourced', src: ['s1', 's9'] }] },
+    fits: [{ make: 'Chevrolet', model: '3100 pickup · Advance Design', from: 1951, to: 1951, sub: ['3100'], st: 'sourced', src: ['s1', 's9'] }] },
   { id: 'carburetor', sys: 'fuel', plate: 'Plate 6-1', label: 'Carburetor, Rochester B', load: () => import('./plates/carburetor.js'),
-    fits: [{ make: 'Chevrolet', model: '3100 pickup · Advance Design', from: 1951, to: 1951, note: '½-ton', st: 'sourced', src: ['s8', 's1'] }] },
+    fits: [{ make: 'Chevrolet', model: '3100 pickup · Advance Design', from: 1951, to: 1951, sub: ['3100'], st: 'sourced', src: ['s8', 's1'] }] },
   { id: 'gm-10-12-bolt', sys: 'drivetrain', plate: 'Plate 4-1', label: 'Rear axle, GM 10-bolt and 12-bolt (car)', load: () => import('./plates/gm-10-12-bolt.js'),
     fits: [
       { make: 'Chevrolet', model: 'Chevelle', from: 1964, to: 1972, note: '12-bolt or 10-bolt', st: 'sourced', src: ['g4', 'g5', 'g1'] },
@@ -128,6 +133,33 @@ export const PLATE_LIST = [
       { make: 'Dodge', model: 'D100 Sweptline pickup', from: 1971, to: 1971, note: '360', st: 'sourced', src: ['s1'] },
       { make: 'Dodge', model: 'D100 pickup', from: 1972, to: 1975, note: '360', st: 'sourced', src: ['s1'] },
     ] },
+  { id: 'chevy-bbc', sys: 'engine', plate: 'Plate 1-5', label: 'Chevrolet big-block V8 (Mark IV), full engine', load: () => import('./plates/chevy-bbc.js'),
+    fits: [
+      { make: 'Chevrolet', model: 'Chevelle', from: 1965, to: 1975, note: '396 1965-72, 454 1970-75', eq: ['chev-396-325', 'chev-396-350', 'chev-396-375', 'chev-396-z16', 'chev-402', 'chev-427-l72', 'chev-427-zl1', 'chev-454', 'chev-454-ls5', 'chev-454-ls6'], st: 'sourced', src: ['s1'] },
+      { make: 'Chevrolet', model: 'Camaro', from: 1967, to: 1972, note: '396; 427 1968-69', eq: ['chev-396-325', 'chev-396-350', 'chev-396-375', 'chev-396-z16', 'chev-402', 'chev-427-l72', 'chev-427-zl1', 'chev-454', 'chev-454-ls5', 'chev-454-ls6'], st: 'sourced', src: ['s1'] },
+      { make: 'Chevrolet', model: 'Impala', from: 1965, to: 1975, note: '396, 427, 454', eq: ['chev-396-325', 'chev-396-350', 'chev-396-375', 'chev-396-z16', 'chev-402', 'chev-427-l72', 'chev-427-zl1', 'chev-454', 'chev-454-ls5', 'chev-454-ls6'], st: 'sourced', src: ['s1'] },
+      { make: 'Chevrolet', model: 'Bel Air', from: 1965, to: 1972, note: '396', eq: ['chev-396-325', 'chev-396-350', 'chev-396-375', 'chev-396-z16', 'chev-402', 'chev-427-l72', 'chev-427-zl1', 'chev-454', 'chev-454-ls5', 'chev-454-ls6'], st: 'sourced', src: ['s1'] },
+      { make: 'Chevrolet', model: 'Corvette', from: 1965, to: 1974, note: '396 1965, 427 1966-69, 454 1970-74', eq: ['chev-396-325', 'chev-396-350', 'chev-396-375', 'chev-396-z16', 'chev-402', 'chev-427-l72', 'chev-427-zl1', 'chev-454', 'chev-454-ls5', 'chev-454-ls6'], st: 'sourced', src: ['s1'] },
+      { make: 'Chevrolet', model: 'El Camino', from: 1966, to: 1975, note: '396 1966-70, 454 1970-75', eq: ['chev-396-325', 'chev-396-350', 'chev-396-375', 'chev-396-z16', 'chev-402', 'chev-427-l72', 'chev-427-zl1', 'chev-454', 'chev-454-ls5', 'chev-454-ls6'], st: 'sourced', src: ['s1'] },
+      { make: 'Chevrolet', model: 'Nova / Chevy II', from: 1968, to: 1970, note: '396', eq: ['chev-396-325', 'chev-396-350', 'chev-396-375', 'chev-396-z16', 'chev-402', 'chev-427-l72', 'chev-427-zl1', 'chev-454', 'chev-454-ls5', 'chev-454-ls6'], st: 'sourced', src: ['s1'] },
+      { make: 'Chevrolet', model: 'C10 pickup', from: 1970, to: 1972, note: '402', eq: ['chev-396-325', 'chev-396-350', 'chev-396-375', 'chev-396-z16', 'chev-402', 'chev-427-l72', 'chev-427-zl1', 'chev-454', 'chev-454-ls5', 'chev-454-ls6'], st: 'sourced', src: ['s1'] },
+    ] },
+  { id: 'ford-fe', sys: 'engine', plate: 'Plate 1-6', label: 'Ford FE big-block V8, full engine', load: () => import('./plates/ford-fe.js'),
+    fits: [
+      { make: 'Ford', model: 'Mustang', from: 1968, to: 1970, note: '428 Cobra Jet', eq: ['ford-390-2v', 'ford-390-4v', 'ford-428-cj'], st: 'sourced', src: ['s1'] },
+      { make: 'Ford', model: 'Torino', from: 1968, to: 1969, note: '428 Cobra Jet', eq: ['ford-390-2v', 'ford-390-4v', 'ford-428-cj'], st: 'sourced', src: ['s1'] },
+      { make: 'Ford', model: 'Galaxie', from: 1966, to: 1966, note: '428 (7-Litre)', eq: ['ford-390-2v', 'ford-390-4v', 'ford-428-cj'], st: 'sourced', src: ['s1'] },
+      { make: 'Ford', model: 'Thunderbird', from: 1958, to: 1960, note: '352 V8 (not the optional 430)', st: 'sourced', src: ['s1'] },
+      { make: 'Ford', model: 'F-100 pickup', from: 1968, to: 1975, note: '360, 390', eq: ['ford-390-2v', 'ford-390-4v', 'ford-428-cj'], st: 'sourced', src: ['s1', 's2'] },
+    ] },
+  { id: 'mopar-b-rb', sys: 'engine', plate: 'Plate 1-7', label: 'Chrysler B and RB big-block V8, full engine', load: () => import('./plates/mopar-b-rb.js'),
+    fits: [
+      { make: 'Dodge', model: 'Charger', from: 1966, to: 1971, note: '361 1966, 383 1967-71, 440', eq: ['mopar-361', 'mopar-383-2v', 'mopar-383-4v', 'mopar-400', 'mopar-440', 'mopar-440-6'], st: 'sourced', src: ['s1'] },
+      { make: 'Dodge', model: 'Coronet', from: 1965, to: 1971, note: '383, 440', eq: ['mopar-361', 'mopar-383-2v', 'mopar-383-4v', 'mopar-400', 'mopar-440', 'mopar-440-6'], st: 'sourced', src: ['s1'] },
+      { make: 'Dodge', model: 'Super Bee', from: 1968, to: 1971, note: '383, 440', eq: ['mopar-361', 'mopar-383-2v', 'mopar-383-4v', 'mopar-400', 'mopar-440', 'mopar-440-6'], st: 'sourced', src: ['s1'] },
+      { make: 'Dodge', model: 'Challenger', from: 1970, to: 1971, note: '383, 440', eq: ['mopar-361', 'mopar-383-2v', 'mopar-383-4v', 'mopar-400', 'mopar-440', 'mopar-440-6'], st: 'sourced', src: ['s1'] },
+      { make: 'Dodge', model: 'Polara', from: 1960, to: 1971, note: '383; 361, 413, 440', eq: ['mopar-361', 'mopar-383-2v', 'mopar-383-4v', 'mopar-400', 'mopar-440', 'mopar-440-6'], st: 'sourced', src: ['s1'] },
+    ] },
   { id: 'gm-3-speed-manual', sys: 'drivetrain', plate: 'Plate 7-1', label: 'GM 3-speed synchromesh manual (column shift)', load: () => import('./plates/gm-3-speed-manual.js'),
     fits: [{ make: 'Chevrolet', model: '3100 pickup · Advance Design', from: 1950, to: 1954, note: '3-speed', st: 'sourced', src: ['s1', 's2', 's3'] }] },
   { id: 'th350', sys: 'drivetrain', plate: 'Plate 7-2', label: 'Turbo Hydra-Matic 350 automatic', load: () => import('./plates/th350.js'),
@@ -235,10 +267,62 @@ export const PLATE_LIST = [
     ] },
 ];
 
-/* The vehicle the app is showing. The vehicle picker will set this; for now it is the '51 3100. */
-export const VEHICLE = { make: 'Chevrolet', model: '3100 pickup · Advance Design', year: 1951, label: '1951 Chevrolet 3100' };
+/* The vehicle the app is showing: make, model, year, sub-model and picked factory options (see catalog.js).
+   The vehicle picker changes it with setVehicle(); listeners get a 'vehiclechange' event on window. */
+import { subsFor, subRecord, equipped, vehicleLabel, modelLine, EQ, eqIs } from './catalog.js';
+const DEFAULT_VEHICLE = { make: 'Chevrolet', model: '3100 pickup · Advance Design', year: 1951, sub: '3100', cfg: {} };
+function readVehicle() {
+  try {
+    const q = new URLSearchParams(location.search).get('v');
+    const v = q ? (([make, model, year, sub]) => ({ make, model, year: +year, sub: sub || null, cfg: {} }))(q.split('|')) : JSON.parse(localStorage.getItem('bm.vehicle') || 'null');
+    const g = v && modelLine(v.make, v.model, v.year);
+    if (g && v.year >= g[1] && v.year <= g[2]) return { ...v, cfg: v.cfg || {}, sub: subsFor(v.make, v.model, v.year).some(s => s.id === v.sub) ? v.sub : null };
+  } catch (e) { /* fall through to the default */ }
+  return { ...DEFAULT_VEHICLE, cfg: {} };
+}
+export const VEHICLE = readVehicle();
+Object.defineProperty(VEHICLE, 'label', { get() { return vehicleLabel(this); }, enumerable: false });
+export function setVehicle(patch) {
+  Object.assign(VEHICLE, patch);
+  if (!subsFor(VEHICLE.make, VEHICLE.model, VEHICLE.year).some(s => s.id === VEHICLE.sub)) VEHICLE.sub = null;
+  try { localStorage.setItem('bm.vehicle', JSON.stringify({ make: VEHICLE.make, model: VEHICLE.model, year: VEHICLE.year, sub: VEHICLE.sub, cfg: VEHICLE.cfg })); } catch (e) { /* private mode */ }
+  dispatchEvent(new CustomEvent('vehiclechange', { detail: VEHICLE }));
+}
 
-export const fitsVehicle = (entry, v = VEHICLE) =>
-  !entry.fits || entry.fits.some(f => f.make === v.make && f.model === v.model && v.year >= f.from && v.year <= f.to);
+/* How well one plate registry entry fits a vehicle: 'yes', 'some' (fits some versions or options of it) or 'no'.
+   A fits row with no `sub` and no `eq` fits every version of that model in those years (the original contract). */
+const RANK = { no: 0, some: 1, yes: 2 };
+function rowLevel(f, v) {
+  if (f.make !== v.make || f.model !== v.model || v.year < f.from || v.year > f.to) return 'no';
+  const subs = subsFor(v.make, v.model, v.year), cur = subRecord(v);
+  let lvl = 'yes';
+  if (f.sub && f.sub.length) {
+    if (cur) { if (!f.sub.includes(cur.id)) return 'no'; }
+    else if (!subs.length || !subs.every(s => f.sub.includes(s.id))) lvl = 'some';
+  }
+  if (f.eq && f.eq.length) {
+    const sys = EQ[f.eq[0]] ? EQ[f.eq[0]].sys : null;
+    const hit = id => f.eq.some(w => eqIs(id, w));
+    const offers = s => (s.eq && s.eq[sys] || []).some(hit);
+    const unknown = s => !(s.eq && s.eq[sys] && s.eq[sys].length);
+    if (cur) {
+      if (hit(equipped(v)[sys])) return lvl;
+      return offers(cur) || unknown(cur) ? 'some' : 'no';
+    }
+    const cand = f.sub ? subs.filter(s => f.sub.includes(s.id)) : subs;
+    return !cand.length || cand.some(s => offers(s) || unknown(s)) ? 'some' : 'no';
+  }
+  return lvl;
+}
+export function fitLevel(entry, v = VEHICLE) {
+  if (!entry.fits) return 'yes';
+  return entry.fits.reduce((best, f) => { const l = rowLevel(f, v); return RANK[l] > RANK[best] ? l : best; }, 'no');
+}
+export const fitsVehicle = (entry, v = VEHICLE) => fitLevel(entry, v) === 'yes';
 
-export const fitLabel = f => `${f.from === f.to ? f.from : f.from + '–' + f.to} ${f.make} ${f.model.split(' · ')[0]}${f.note ? ' (' + f.note + ')' : ''}`;
+export const fitLabel = f => {
+  const subNames = f.sub ? [...new Set(f.sub.map(id => { const s = (subsFor(f.make, f.model, f.from).concat(subsFor(f.make, f.model, f.to))).find(x => x.id === id); return s ? s.name.replace(/ \(.*\)$/, '') : id; }))] : [];
+  const eqNames = f.eq ? f.eq.map(id => EQ[id] ? EQ[id].name : id) : [];
+  const extra = [...subNames, ...eqNames, ...(f.note ? [f.note] : [])].join('; ');
+  return `${f.from === f.to ? f.from : f.from + '–' + f.to} ${f.make} ${f.model.split(' · ')[0]}${extra ? ' (' + extra + ')' : ''}`;
+};

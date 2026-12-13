@@ -3,8 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bare Metal Manual</title>
-<meta name="claude:search" content="Interactive shop manual for restoring an early-1950s pickup. A photoreal 3D truck you can orbit and X-ray by system, and an exploded factory-manual style plate of the front drum brake with numbered callouts, a parts list and a step-by-step teardown. Like an old shop manual exploded diagram, made interactive.">
+<title>Bare Metal Manual: interactive shop manual for classic trucks and muscle cars</title>
+<link rel="canonical" href="https://baremetalmanual.com/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#121417">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bare Metal Manual">
+<meta property="og:title" content="Bare Metal Manual">
+<meta property="og:description" content="Free interactive shop manual for 1950-1975 Chevy, Ford and Dodge trucks and muscle cars: exploded 3D plates, parts lists, teardown order and sourced specs.">
+<meta property="og:url" content="https://baremetalmanual.com/">
 <meta name="description" content="Free interactive shop manual for classic American trucks and muscle cars: realistic 3D vehicle, exploded shop-manual plates, parts lists and teardown order.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -32,6 +39,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .nav a:hover{color:#fff}
 .veh{margin-left:auto;font:500 12px/1.2 var(--fm);color:var(--mute);text-align:right;white-space:nowrap}
 .veh b{display:block;color:#dfe3e7;font:600 14px/1.2 var(--fb)}
+a.veh{text-decoration:none}a.veh:hover b{color:#fff}
+.vcard{background:var(--g2);border-radius:8px;padding:14px;margin:0 0 18px}
+.vcard h3{margin:0 0 10px;font:700 13px/1 var(--fc);letter-spacing:.1em;text-transform:uppercase;color:#f07a45}
+.vcard .chip.sourced{color:#5fbf86}.vcard .chip.draft{color:#e0a24a}
+.vcard h4{margin:14px 0 6px;font:700 12px/1 var(--fc);letter-spacing:.1em;text-transform:uppercase;color:#c3cad1}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vpick{display:flex;flex-direction:column;gap:4px;font:600 10px/1 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.vpick:nth-child(2),.vpick:nth-child(4){grid-column:1/-1}
+.vpick select,.eqpick{min-height:36px;width:100%;border:1px solid var(--g3);border-radius:6px;background:var(--g1);color:#e6e9ec;font:500 13px/1.2 var(--fb);padding:0 6px}
+.vcard .facts{font-size:13px;color:#dfe3e7}.vcard .facts th{color:#aeb6be;width:30%}.vcard .facts th,.vcard .facts td{border-color:var(--g3)}
+.vcard .facts small{color:var(--mute)}
+.vcard .src{font-size:12px;color:var(--mute);line-height:1.6}.vcard .src a{color:#c3cad1}
+em.maybe{opacity:.7}
 main{height:calc(100% - 56px)}
 .view{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 380px}
 .view[hidden]{display:none}
@@ -93,7 +113,7 @@ h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;mar
 .mhead small{font:500 12px/1 var(--fm);letter-spacing:.04em;color:#6a6255}
 .mhead h2{margin:4px 0 2px}
 .mhead p{margin:0;font:500 14px/1.3 var(--fb);color:#4a5360}
-.tblock{position:absolute;right:30px;bottom:92px;z-index:3;border:1.5px solid var(--ink);background:rgba(251,248,242,.9);font:500 11px/1.35 var(--fm);display:grid;grid-template-columns:auto auto}
+.tblock{position:absolute;right:30px;bottom:92px;z-index:3;border:1.5px solid var(--ink);background:rgba(251,248,242,.9);font:500 11px/1.35 var(--fm);display:grid;grid-template-columns:minmax(0,230px) auto;max-width:360px}
 .tblock div{padding:4px 8px;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink)}
 .tblock div:nth-child(2n){border-right:0}.tblock div:nth-last-child(-n+2){border-bottom:0}
 .tblock b{display:block;font-size:9px;letter-spacing:.08em;color:#6a6255;font-weight:500}
@@ -179,7 +199,9 @@ h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;mar
  .stepbar{left:20px;right:20px;bottom:20px}
  .stepbar .lbl{width:auto;flex:1}.stepbar input{display:none}
  .lg{display:none}.nav a{padding:11px 10px}
- .mtools{left:22px;right:22px;flex-wrap:wrap}
+ .mtools{left:20px;right:20px;gap:4px;bottom:84px}.mtools .mbtn,.seg button{padding:0 9px;font-size:12px}
+ #view-manual .stage{height:82vh;height:82svh;min-height:520px}
+ .mhead p{font-size:13px}
  .tools{bottom:10px;gap:4px;padding:4px}.sw{width:24px;height:24px}
  #view-planner{height:calc(100vh - 56px)}
 }
@@ -189,12 +211,13 @@ h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;mar
 <body>
 <header class="top">
  <a class="brand" href="#vehicle" aria-label="Bare Metal Manual home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 9v14l-12 7L4 23V9z" fill="none" stroke="#e9ecef" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="none" stroke="#e2571f" stroke-width="2.4"/><circle cx="16" cy="16" r="1.6" fill="#e2571f"/></svg><b>BARE METAL MANUAL</b></a>
+ <h1 class="vh">Bare Metal Manual: free interactive shop manual for classic American trucks and muscle cars</h1>
  <nav class="nav" aria-label="Sections">
   <a href="#vehicle" data-r="vehicle">Vehicle</a>
-  <a href="#manual-brakes" data-r="manual"><span class="lg">Shop </span>manual</a>
+  <a href="#manual-brakes-front" data-r="manual"><span class="lg">Shop </span>manual</a>
   <a href="#planner" data-r="planner"><span class="lg">Upgrade </span>planner</a>
  </nav>
- <div class="veh"><b>1951 Chevrolet 3100</b>½-ton pickup · base layout</div>
+ <a class="veh" href="#vehicle" title="Change vehicle"><b id="vehName">1951 Chevrolet 3100</b><span id="vehSub">½-ton pickup</span></a>
 </header>
 <main>
  <section class="view" id="view-vehicle" aria-label="Vehicle">
@@ -222,7 +245,7 @@ h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;mar
    <div class="mtools">
     <div class="seg" id="mMode" role="group" aria-label="Render style"><button data-mode="plate" aria-pressed="true">Plate</button><button data-mode="photo" aria-pressed="false">Photo</button></div>
     <button class="mbtn" id="mLabels" aria-pressed="true">Numbers</button>
-    <button class="mbtn" id="mReset">Reset view</button>
+    <button class="mbtn" id="mReset">Reset<span class="lg"> view</span></button>
    </div>
    <div id="mCallouts"></div><svg id="mLeaders" aria-hidden="true"></svg>
    <div id="mTip" hidden></div>

@@ -8,6 +8,7 @@ import { LX, LZ, ring, taper, ringGear, ringBolts, pinion, yoke, pinionNut, seal
 const SOURCES = [
   { id: 'c1', t: 'For A-Bodies Only forum: "8 3/4 information" (adapted from the Mopar Mailing List)', u: 'https://www.forabodiesonly.com/mopar/threads/8-3-4-information.180336/', what: 'Removable carrier pulled toward the front, 10 nuts; threaded side bearing adjusters on all carriers; 1957-64 tapered axles with keyway, nut and end-play shims; 1965 on flanged axles with a threaded end-play adjuster on the passenger side; outer axle bearings packed with grease; preload method per case; application list' },
   { id: 'c2', t: 'For A-Bodies Only forum: 489, 741 or 742, the difference?', u: 'https://forabodiesonly.com/mopar/posts/1970635499/printfriendly', what: 'Pinion stems: 741 1-3/8 in, 742 1-3/4 in, 489 1-7/8 in tapered. Casting numbers and years. 741 has an "X" cast on the left side, 742 a "2", 489 a "9". 489 needs a crush sleeve.' },
+  { id: 'c3', t: '1964 Plymouth and Valiant Service Manual, Group 3 Rear Axle, pp. 3-1, 3-2, 3-4', u: 'https://archive.org/details/1964-plymouth-valiant-service-manual/page/n67/mode/1up', what: 'Factory: Plymouth VP-1/VP-2 specifications (8-cyl. 8.75 in ring gear) and Plymouth torque reference. 1964 cars have the earlier tapered axle shafts; the carrier figures are the part that carries over.' },
 ];
 
 const PLATE = {
@@ -27,7 +28,9 @@ const PLATE = {
     ['Axles, 1965 on', 'Flanged shafts; end play set by a threaded adjuster on the passenger side.', 'sourced', ['c1']],
     ['Axles, 1957-64', 'Tapered shafts with a keyway and nut holding the hub; end play set with shims. Not drawn here.', 'sourced', ['c1']],
     ['Axle bearing lube', 'Outer axle bearings are packed with wheel bearing grease; gear oil does not reach them.', 'sourced', ['c1']],
-    ['Torques, preload, backlash, end play', 'Not sourced yet. Use the factory service manual or the gear set maker\'s sheet.', 'missing', []],
+    ['Torques, 1964 Plymouth (ft-lb)', 'Carrier to housing nuts 45. Ring gear to case bolts 60. Side bearing cap bolts 90. Pinion flange nut 240 minimum. Backing plate nuts 30-35. (Axle shaft nuts 145 minimum apply to the 1957-64 tapered axles only.)', 'sourced', ['c3']],
+    ['Settings, 1964 Plymouth', 'Pinion preload 20-30 in-lb with the seal out, set with shims. Backlash .006-.008 in. Ring gear runout .005 in max. Side gear clearance .001-.012 in. Side bearings set with the adjusting nuts. Axle bearings tapered roller, end play .013-.023 in by shims (1964 tapered-axle design). 4 pints.', 'sourced', ['c3']],
+    ['Later years', 'Settings for 1965-74 (flanged axles, threaded end-play adjuster, 489 crush sleeve) are not transcribed yet. Use the factory manual for your year or the gear set maker\'s sheet.', 'missing', []],
   ],
   job: { where: 'Driveway job to pull axles and the carrier; bench and press for gears', level: 'Advanced (gear setup is expert)',
     time: 'Not estimated yet',

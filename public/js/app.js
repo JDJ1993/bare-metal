@@ -8,7 +8,8 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { V, IN, materials, studioEnv, blobTex, TEX } from './core.js';
 import { buildTruck, DIM } from './truck.js';
-import { PLATE_LIST, VEHICLE, fitsVehicle, fitLabel } from './plates.js';
+import { PLATE_LIST, VEHICLE, setVehicle, fitLevel, fitsVehicle, fitLabel } from './plates.js';
+import { MODELS, SOURCES as CSRC, EQ, SYSNAMES, subsFor, subRecord, equipped, yearsFor, modelLine } from './catalog.js';
 let DEF, PARTS = [], STEPS = [{ t: '' }], PLATE, SOURCES = [];
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -88,6 +89,36 @@ const SYS = [
   ['body', 'Body', 'Cab, hood, fenders, step-side bed'],
 ];
 const platesFor = sys => PLATE_LIST.filter(p => p.sys === sys && fitsVehicle(p));
+const platesMaybe = sys => PLATE_LIST.filter(p => p.sys === sys && fitLevel(p) === 'some');
+const isArchetype = () => VEHICLE.make === 'Chevrolet' && VEHICLE.model === '3100 pickup · Advance Design';
+const csrc = id => { const x = CSRC[id]; return x ? `<a href="${x.u}" target="_blank" rel="noopener" title="${esc(x.what)}">${esc(x.t)}</a>` : esc(id); };
+const stChip = st => `<span class="chip ${st}">${st === 'sourced' ? 'Sourced' : st === 'draft' ? 'Draft' : 'Not sourced yet'}</span>`;
+/* Vehicle picker card: make, model line, year, sub-model, then the sub-model's factory equipment with option pickers. */
+function vehiclePickerHtml() {
+  const v = VEHICLE, lines = MODELS[v.make] || [], g = modelLine(v.make, v.model, v.year), subs = subsFor(v.make, v.model, v.year), s = subRecord(v);
+  const li = lines.indexOf(g);
+  const sel = (id, label, opts) => `<label class="vpick"><span>${label}</span><select id="${id}">${opts}</select></label>`;
+  let h = `<div class="vcard"><h3>Your vehicle</h3><div class="vgrid">
+    ${sel('vpMake', 'Make', Object.keys(MODELS).map(m => `<option${m === v.make ? ' selected' : ''}>${esc(m)}</option>`).join(''))}
+    ${sel('vpModel', 'Model', lines.map((x, i) => `<option value="${i}"${i === li ? ' selected' : ''}>${esc(x[0])} (${x[1]}–${String(x[2]).slice(2)})</option>`).join(''))}
+    ${sel('vpYear', 'Year', yearsFor(g).map(y => `<option${y === v.year ? ' selected' : ''}>${y}</option>`).join(''))}
+    ${sel('vpSub', 'Sub-model', subs.length ? `<option value="">Any / not sure</option>` + subs.map(x => `<option value="${esc(x.id)}"${s && s.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('') : `<option value="">Not in the catalog yet</option>`)}
+  </div>`;
+  if (s) {
+    const eqd = equipped(v), rows = Object.entries(s.eq || {}).filter(([, ids]) => ids.length);
+    h += `<h4>Factory equipment</h4>`;
+    h += rows.length ? `<table class="facts eqt"><tbody>${rows.map(([sys, ids]) => `<tr><th>${esc(SYSNAMES[sys])}</th><td>${ids.length > 1
+      ? `<select class="eqpick" data-sys="${sys}" aria-label="${esc((SYSNAMES && SYSNAMES[sys]) || sys)} fitted"><option value="">Not sure (${ids.length} offered)</option>${ids.map(id => `<option value="${id}"${eqd[sys] === id ? ' selected' : ''}>${esc(EQ[id].name)}${s.std && s.std[sys] === id ? ' · standard' : ''}</option>`).join('')}</select>`
+      : `${esc(EQ[ids[0]].name)}${s.std && s.std[sys] === ids[0] ? ' <small>standard</small>' : ''}`}</td></tr>`).join('')}
+      ${s.ratios ? `<tr><th>Axle ratio</th><td>${esc(s.ratios)}</td></tr>` : ''}</tbody></table>`
+      : `<p class="note">No factory equipment for this sub-model has been sourced yet.</p>`;
+    if (s.notes) h += `<p class="note">${esc(s.notes)}</p>`;
+    h += `<div class="src">${stChip(s.st)} ${s.src.map(csrc).join(' · ')}</div>`;
+    h += `<p class="note">Lists only what a source confirms; other factory options are left out until sourced.</p>`;
+  } else if (subs.length) h += `<p class="note">Pick a sub-model to see its factory engine, transmission, axle, brakes and suspension, and the plates that fit it.</p>`;
+  else h += `<p class="note">Sub-models for this vehicle aren't in the catalog yet. Plates listed for the whole model still show.</p>`;
+  return h + `</div>`;
+}
 function setXray(on) {
   VH.xray = on; $('#vXray').setAttribute('aria-pressed', on); applyVehicleMats();
 }
@@ -117,11 +148,12 @@ function renderVehiclePanel() {
   $('#vPanel').innerHTML = info ? `
     <button class="back" data-v="none">All systems</button>
     <h2>${esc(info[1])}</h2><p class="lede">${esc(info[2])}</p>
-    <p class="note">Layout is a generic early-'50s half-ton, not a factory print of one truck.</p>
+    <p class="note">Layout is a generic early-'50s half-ton, not a factory print of ${isArchetype() ? 'one truck' : 'this vehicle'}.</p>
     ${platesFor(s).length ? platesFor(s).map(p => `<div class="plateCard"><div><b>Shop manual · ${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Exploded, numbered, with parts list and teardown order</small></div><a class="btn pri" href="#manual-${p.id}">Open plate</a></div>`).join('')
-      : `<div class="plateCard dim"><div><b>Shop manual plate</b><span>Not drawn yet</span><small>Brakes are first. This system is in the queue.</small></div></div>`}`
-    : `<h2>Systems on this truck</h2><p class="lede">Tap a system to see it through the body. Brakes have a full exploded shop-manual plate.</p>
-    <ol class="sysList">${SYS.map(([k, n, d], i) => `<li><button data-v="${k}"><span class="no">${i + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${platesFor(k).length ? `<em>${platesFor(k).length > 1 ? platesFor(k).length + ' plates' : 'Plate'}</em>` : ''}</button></li>`).join('')}</ol>`;
+      : `<div class="plateCard dim"><div><b>Shop manual plate</b><span>Not drawn yet</span><small>Nothing drawn yet for this system on ${esc(VEHICLE.label)}.</small></div></div>`}
+    ${platesMaybe(s).map(p => `<div class="plateCard dim"><div><b>May fit · ${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Fits some versions of this vehicle. Pick the sub-model and options above the systems list to check.</small></div><a class="btn" href="#manual-${p.id}">Open plate</a></div>`).join('')}`
+    : `${vehiclePickerHtml()}<h2>Systems</h2><p class="lede">Tap a system to see it through the body and open its shop-manual plates.</p>${isArchetype() ? '' : `<p class="note">The 3D model is a generic early-'50s half-ton archetype for every vehicle for now; plates and equipment follow the vehicle you picked.</p>`}
+    <ol class="sysList">${SYS.map(([k, n, d], i) => `<li><button data-v="${k}"><span class="no">${i + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${platesFor(k).length ? `<em>${platesFor(k).length > 1 ? platesFor(k).length + ' plates' : 'Plate'}</em>` : platesMaybe(k).length ? `<em class="maybe">May fit</em>` : ''}</button></li>`).join('')}</ol>`;
 }
 function renderVehicleCallouts() {
   const box = $('#vCallouts');
@@ -208,6 +240,7 @@ function initManual() {
   r.domElement.addEventListener('pointermove', e => { if (e.buttons) return; const id = pick(e); if (id !== PL.hov) { PL.hov = id; applyPlateMats(); r.domElement.style.cursor = id ? 'pointer' : ''; showTip(id, e); } else showTip(id, e); });
   r.domElement.addEventListener('pointerleave', () => { PL.hov = null; applyPlateMats(); showTip(null); });
   host.querySelector('.loading')?.remove();
+  document.fonts?.ready.then(() => { if (PL.root) fitPlate(true); });
 }
 /* build one plate's parts into the scene (geometry in inches, scaled to meters) */
 async function loadPlate(id) {
@@ -277,17 +310,43 @@ function fitPlate(instant) {
   if (!PL.root) return;
   const host = $('#mStage'), W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
   PL.root.updateMatrixWorld(true); PL.cam.updateMatrixWorld(); const inv = PL.cam.matrixWorldInverse, pts = [];
-  for (const id in PL.parts) { const x = PL.parts[id]; if (!x.lb) { const b = new THREE.Box3(); x.g.position.copy(x.home); x.g.updateMatrixWorld(true); b.setFromObject(x.g); x.lb = b.applyMatrix4(PL.root.matrixWorld.clone().invert()); x.g.position.copy(x.tgt || x.home); }
-    const off = (x.tgt || x.home).clone().sub(x.home), b = x.lb;
-    for (const cx of [b.min.x, b.max.x]) for (const cy of [b.min.y, b.max.y]) for (const cz of [b.min.z, b.max.z]) pts.push(V(cx + off.x, cy + off.y, cz + off.z).applyMatrix4(PL.root.matrixWorld).applyMatrix4(inv)); }
+  // measure every mesh where it will END UP at this step (parts and their sub-parts at their targets), then put them back
+  const saved = [];
+  for (const id in PL.parts) { const x = PL.parts[id]; saved.push([x.g, x.g.position.clone()]); x.g.position.copy(x.tgt || x.home);
+    x.kids.forEach((k, i) => { saved.push([k.o, k.o.position.clone()]); if (x.kidT) k.o.position.copy(x.kidT[i]); }); }
+  PL.root.updateMatrixWorld(true);
+  const m = new THREE.Matrix4();
+  for (const id in PL.parts) for (const o of PL.parts[id].meshes) {
+    let b; if (o.isInstancedMesh) { o.computeBoundingBox(); b = o.boundingBox; } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b = o.geometry.boundingBox; } m.multiplyMatrices(inv, o.matrixWorld);
+    for (const cx of [b.min.x, b.max.x]) for (const cy of [b.min.y, b.max.y]) for (const cz of [b.min.z, b.max.z]) pts.push(V(cx, cy, cz).applyMatrix4(m));
+  }
+  for (const [o, pos] of saved) o.position.copy(pos);
+  PL.root.updateMatrixWorld(true);
   if (PL.ctx) { const b = new THREE.Box3().setFromObject(PL.ctx); if (!b.isEmpty()) for (const cx of [b.min.x, b.max.x]) for (const cy of [b.min.y, b.max.y]) for (const cz of [b.min.z, b.max.z]) pts.push(V(cx, cy, cz).applyMatrix4(inv)); }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
-  const narrow = W < 700, top = narrow ? 110 : 150, bot = narrow ? 140 : 110, side = narrow ? 36 : 70;
-  const half = PL.cam.userData.half, a = W / H;
-  const zx = (2 * half * a) * (W - 2 * side) / W / (x1 - x0), zy = (2 * half) * (H - top - bot) / H / (y1 - y0);
-  const zoom = Math.max(.4, Math.min(zx, zy));
+  // free area = the stage minus the title, the toolbar, the step bar and the title block, measured from the DOM so
+  // long titles, wrapped subtitles and the phone layout never sit on top of the drawing
+  const hb = host.getBoundingClientRect();
+  const rel = el => { if (!el || !el.offsetWidth) return null; const b = el.getBoundingClientRect(); return { l: b.left - hb.left, t: b.top - hb.top, r: b.right - hb.left, b: b.bottom - hb.top }; };
+  const head = rel($('#mHead')), tools = rel($('#view-manual .mtools')), bar = rel($('#view-manual .stepbar')), blk = rel($('#mBlock'));
+  const narrow = W < 700, pad = narrow ? 18 : 30, side = narrow ? 26 : 56; // pad/side leave room for callouts
+  let T = head ? head.b + pad : (narrow ? 110 : 150), B = bar ? bar.t - pad : H - (narrow ? 140 : 110);
+  if (tools) { if (tools.t > H / 2) B = Math.min(B, tools.t - pad); else if (!head || tools.l < head.r) T = Math.max(T, tools.b + pad); }
+  // the title block sits bottom right: either stop above it or stay left of it, whichever gives the bigger drawing
+  const rects = blk ? [[side, W - side, T, Math.min(B, blk.t - pad)], [side, blk.l - pad, T, B]] : [[side, W - side, T, B]];
+  const half = PL.cam.userData.half, a = W / H, bw = Math.max(1e-6, x1 - x0), bh = Math.max(1e-6, y1 - y0);
+  let best = null;
+  for (const [L, R, T0, B0] of rects) {
+    if (R - L < 40 || B0 - T0 < 40) continue;
+    const z = Math.min((2 * half * a) * (R - L) / W / bw, (2 * half) * (B0 - T0) / H / bh);
+    if (!best || z > best.z * 1.02) best = { z, L, R, T: T0, B: B0 };
+  }
+  if (!best) best = { z: Math.min((2 * half * a) / bw, (2 * half) / bh), L: 0, R: W, T: 0, B: H };
+  const zoom = Math.max(.12, best.z);
+  PL.ctl.minZoom = Math.min(.5, zoom * .6);
   // shift so the box center lands in the middle of the free area
-  const cxv = (x0 + x1) / 2, cyv = (y0 + y1) / 2 + ((top - bot) / 2) / H * (2 * half) / zoom;
+  const upp = (2 * half) / H / zoom;
+  const cxv = (x0 + x1) / 2 - ((best.L + best.R) / 2 - W / 2) * upp, cyv = (y0 + y1) / 2 + ((best.T + best.B) / 2 - H / 2) * upp;
   const right = V(1, 0, 0).applyQuaternion(PL.cam.quaternion), up = V(0, 1, 0).applyQuaternion(PL.cam.quaternion);
   const shift = right.multiplyScalar(cxv).add(up.multiplyScalar(cyv));
   const t1 = PL.ctl.target.clone().add(shift), p1 = PL.cam.position.clone().add(shift);
@@ -403,7 +462,7 @@ function go() {
   route = h.startsWith('manual') ? 'manual' : h === 'planner' ? 'planner' : 'vehicle';
   $$('.view').forEach(v => v.hidden = v.id !== 'view-' + route);
   $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.r === route ? 'page' : 'false'));
-  if (route === 'manual') { const pid = PLATE_LIST.some(p => p.id === h.slice(7)) ? h.slice(7) : PLATE_LIST[0].id; if (!PL.r) initManual(); loadPlate(pid); $$('.nav a[data-r=manual]').forEach(a => a.href = '#manual-' + pid); }
+  if (route === 'manual') { const pid = PLATE_LIST.some(p => p.id === h.slice(7)) ? h.slice(7) : PL.id || (PLATE_LIST.find(p => fitLevel(p) === 'yes') || PLATE_LIST.find(p => fitLevel(p) === 'some') || PLATE_LIST[0]).id; if (!PL.r) initManual(); loadPlate(pid); $$('.nav a[data-r=manual]').forEach(a => a.href = '#manual-' + pid); }
   if (route === 'vehicle' && !VH.r) initVehicle();
   if (route === 'planner') { const f = $('#planFrame'); if (!f.dataset.tried) { f.dataset.tried = 1; fetch('planner.html', { method: 'HEAD' }).then(r => { if (r.ok) f.src = 'planner.html'; else throw 0; }).catch(() => { f.hidden = true; $('#planNote').hidden = false; }); } }
 }
@@ -433,11 +492,25 @@ document.addEventListener('keydown', e => {
   if (route === 'manual' && !e.target.matches('input,select,textarea')) { if (e.key === 'ArrowRight') setStep(PL.step + 1); if (e.key === 'ArrowLeft') setStep(PL.step - 1); }
 });
 $('#mStep').addEventListener('input', e => setStep(+e.target.value));
-{
-  const opt = p => `<option value="${p.id}">${esc(p.plate)} · ${esc(p.label)}</option>`;
-  const mine = PLATE_LIST.filter(p => fitsVehicle(p)), other = PLATE_LIST.filter(p => !fitsVehicle(p));
-  $('#mPick').innerHTML = `<optgroup label="${esc(VEHICLE.label)}">${mine.map(opt).join('')}</optgroup>` + (other.length ? `<optgroup label="Other vehicles">${other.map(opt).join('')}</optgroup>` : '');
+function renderPlatePicker() {
+  const opt = p => `<option value="${p.id}"${p.id === PL.id ? ' selected' : ''}>${esc(p.plate)} · ${esc(p.label)}</option>`;
+  const grp = (label, list) => list.length ? `<optgroup label="${esc(label)}">${list.map(opt).join('')}</optgroup>` : '';
+  const lv = p => fitLevel(p);
+  const num = p => { const m = /(\d+)-(\d+)/.exec(p.plate); return m ? +m[1] * 100 + +m[2] : 1e4; };
+  const LIST = [...PLATE_LIST].sort((a, b) => num(a) - num(b));
+  $('#mPick').innerHTML = grp('Fits ' + VEHICLE.label, LIST.filter(p => lv(p) === 'yes')) + grp('Fits some versions', LIST.filter(p => lv(p) === 'some')) + grp('Other vehicles', LIST.filter(p => lv(p) === 'no'));
 }
+function renderVehicleName() { const s = subRecord(VEHICLE); $('#vehName').textContent = VEHICLE.label; $('#vehSub').textContent = s ? 'Sub-model picked' : subsFor(VEHICLE.make, VEHICLE.model, VEHICLE.year).length ? 'Pick a sub-model' : 'Model level'; }
+renderPlatePicker(); renderVehicleName();
+addEventListener('vehiclechange', () => { renderPlatePicker(); renderVehicleName(); if (VH.r) { renderVehiclePanel(); renderVehicleCallouts(); } if (PL.r && PL.id) renderPlateUI(); });
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.closest || !t.closest('#vPanel')) return;
+  if (t.id === 'vpMake') { const g = MODELS[t.value][0]; return setVehicle({ make: t.value, model: g[0], year: yearsFor(g)[0], sub: null, cfg: {} }); }
+  if (t.id === 'vpModel') { const g = MODELS[VEHICLE.make][+t.value], ys = yearsFor(g); return setVehicle({ model: g[0], year: ys.includes(VEHICLE.year) ? VEHICLE.year : ys[0], sub: null, cfg: {} }); }
+  if (t.id === 'vpYear') return setVehicle({ year: +t.value, cfg: {} });
+  if (t.id === 'vpSub') return setVehicle({ sub: t.value || null, cfg: {} });
+  if (t.classList.contains('eqpick')) return setVehicle({ cfg: { ...VEHICLE.cfg, [t.dataset.sys]: t.value || null } });
+});
 $('#mPick').addEventListener('change', e => { location.hash = 'manual-' + e.target.value; });
 
 go();
