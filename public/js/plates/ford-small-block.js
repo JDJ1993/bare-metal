@@ -9,6 +9,7 @@ const SOURCES = [
   { id: 's2', t: 'CarTech: Ford small-block general data and specifications', u: 'https://www.cartechbooks.com/techtips/ford-small-block-general-data-and-specifications', what: 'Rail-style rocker arms on 289-2V/4V from May 2, 1966; screw-in rocker studs on the 289 High Performance; the 351W firing order differs from the 221/260/289/302' },
   { id: 's3', t: 'Ford-Trucks forum: 302 oil pump drive shaft and distributor', u: 'https://www.ford-trucks.com/forums/1237105-302-oil-pump-drive-shaft-aligned-with-distributor.html', what: 'The distributor drives the oil pump through a drive shaft that seats in both (owners, not factory)' },
   { id: 's4', t: 'Ford Performance: 289/302 oil pump drive shaft M-6605-B302', u: 'https://performanceparts.ford.com/part/M-6605-B302', what: 'Separate oil pump shaft listed for 289-302 blocks' },
+  { id: 's5', t: '1973 Ford Truck Shop Manual, Part 21-21 (302 CID V-8), pp. 21-21-23, 21-21-32, 21-21-33', u: 'https://archive.org/details/1973-ford-truck-shop-manual-ford-motor-company/page/n1061/mode/1up', what: 'Factory: Fig. 40 crankshaft and five main bearing caps, thrust bearing is No. 3, split lip-type rear seal; crankshaft, bearing, piston and ring specifications; 302 torque limits table. Values are for the 1973 302 truck engine.' },
 ];
 
 const PLATE = {
@@ -29,8 +30,10 @@ const PLATE = {
     ['Rocker arms', 'Stud-mounted; rail-style rockers on 289-2V/4V from May 2, 1966; screw-in studs on the 289 High Performance', 'sourced', ['s2']],
     ['Firing order', '1-5-4-2-6-3-7-8 (221 to 302); 1-3-7-2-6-5-4-8 on the 351W', 'sourced', ['s1', 's2']],
     ['Oil pump drive', 'Driven by the distributor through a separate drive shaft', 'sourced', ['s3', 's4']],
-    ['Main bearings', 'Five drawn', 'draft', []],
-    ['Torques and clearances', 'Not transcribed yet. Use the factory specifications for the year and engine.', 'missing', []],
+    ['Main bearings', 'Five main bearings; No. 3 is the thrust bearing. Rear seal is a split lip-type seal, undercut side toward the front (1973 302)', 'sourced', ['s5']],
+    ['Torques, 1973 302 (ft-lb)', 'Head bolts in 3 steps: 50, 60, then 65-72. Main caps 60-70. Rod nuts 19-24. Intake manifold 23-25. Exhaust manifold 12-16. Oil pump to block 22-32. Pickup tube to pump 10-15. Oil pan 1/4-20: 7-9, 5/16-18: 9-11. Drain plug 15-20. Damper to crank 70-90. Flywheel 75-85. Cam sprocket 40-45. Front cover 12-15. Rocker stud nut 17-23. Valve cover 3-5', 'sourced', ['s5']],
+    ['Clearances, 1973 302 (in)', 'Main journal 2.2482-2.2490. Rod journal 2.1228-2.1236. Crank end play .004-.008. Main bearing clearance No. 1 .0001-.0015, others .0005-.0015. Rod bearing clearance allowable .0008-.0026. Piston to bore .0018-.0026. Ring gap: compression .010-.020, oil .015-.055', 'sourced', ['s5']],
+    ['Other years and engines', 'Not transcribed yet. Check the factory table for your year: the 289, 351W and earlier 302 can differ.', 'missing', []],
   ],
   job: ENGINE_JOB,
 };

@@ -9,6 +9,7 @@ const SOURCES = [
   { id: 'p2', t: 'For A-Bodies Only: torsion bar adjuster bolts and blocks', u: 'https://www.forabodiesonly.com/mopar/posts/1971226497/printfriendly', what: 'Adjuster bolts and blocks used in the lower control arms. Lists 1970-74 Barracuda and Challenger; 1962-72 B-body Charger, Super Bee, Coronet and others; 1962-76 A-body Dart and others' },
   { id: 'p3', t: 'For A-Bodies Only: correct way to remove and install torsion bars (service manual text quoted)', u: 'https://www.forabodiesonly.com/mopar/goto/post?id=1301255', what: 'Unload the bar by turning the anchor adjusting bolt counterclockwise; remove the lock ring at the rear anchor; slide the bar out the rear; balloon seal; bars stamped R or L; reload by turning the bolt clockwise' },
   { id: 'p4', t: 'Street Muscle: QA1 suspension install on a 1965 Belvedere', u: 'https://www.streetmusclemag.com/?p=10545', what: 'Factory parts: torsion bars, rubber-bushed strut rods, stamped upper and lower arms, camber bolts, ball joints, shocks, tie rod ends. Strut rod comes off by sliding the lower arm back; knuckle and lower ball joint come off the lower arm' },
+  { id: 'p5', t: '1964 Plymouth and Valiant Service Manual, Group 2 Front Suspension, pp. 2-1 to 2-3', u: 'https://archive.org/details/1964-plymouth-valiant-service-manual/page/n50/mode/1up', what: 'Factory: alignment and height specifications and torque reference for the 1964 Valiant (A-body) and Plymouth (B-body); front anchors in the lower arms set the height; caster and camber by cams on the upper arm pivot bolts.' },
 ];
 
 const PLATE = {
@@ -25,7 +26,10 @@ const PLATE = {
     ['Torsion bars', 'Stamped R or L; hex ends; held at the rear anchor by a lock ring and covered by a seal', 'sourced', ['p3']],
     ['Strut rods', 'Rubber-bushed from the factory; locate the lower arm', 'sourced', ['p4']],
     ['Upper arm', 'Stamped steel on camber (cam) bolts', 'sourced', ['p4']],
-    ['Torques, ride height, alignment specs', 'Not transcribed yet. Need the factory service manual table for each body', 'missing', []],
+    ['Alignment, 1964 Valiant and Plymouth', 'Camber left +1/4 to +3/4 deg (+1/2 preferred), right 0 to +1/2 deg (+1/4 preferred). Caster 0 to -1 deg manual steering, +1/4 to +1-1/4 deg power steering (driver side less positive). Toe-in 1/8 in plus or minus 1/32. Adjusted by cams on the upper arm pivot bolts.', 'sourced', ['p5']],
+    ['Ride height, 1964', 'Valiant (A-body) 2 in plus or minus 1/8, heavy duty 2-3/8 in. Plymouth (B-body) 1-3/4 in plus or minus 1/8, heavy duty 2-1/8 in. Max 1/8 in side to side.', 'sourced', ['p5']],
+    ['Torques, 1964 Valiant (ft-lb)', 'Upper ball joint into arm 125 minimum. Lower ball joint stud nut 100. Upper ball joint stud nut 55 (Plymouth 100). Lower arm shaft nut 180. K-member bolts 150. Knuckle to bracket bolt nuts: upper 55, lower 100 (Plymouth 120). Strut front bushing nut 40, strut to lower arm 110. Tie rod stud nuts 40, clamp bolts 15. Shock upper 25, lower 55. Wheel nuts 55 (Plymouth 65).', 'sourced', ['p5']],
+    ['Later years', 'Not transcribed yet for 1965-75 A, B and E bodies. Check the factory manual for your year.', 'missing', []],
   ],
   job: { where: 'Driveway job', level: 'Advanced',
     time: 'Not estimated yet',

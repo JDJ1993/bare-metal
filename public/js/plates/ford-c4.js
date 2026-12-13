@@ -12,6 +12,7 @@ const SOURCES = [
   { id: 's2', t: 'Transtar/Transend 26006 C4 master kit, 1964-69', u: 'https://transend.us/products/transmission/rebuilding-kits/master-kits/26006', what: '4 direct frictions (.078 in) and 5 forward frictions (.061 in); 1964-69 Ford and Mercury application list' },
   { id: 's3', t: 'MustangForums: adjusting bands on a C4', u: 'https://mustangforums.com/forum/classic-mustangs-tech/109036-adjusting-bands-on-c4-print.html', what: 'Intermediate band adjuster on the driver side, low-reverse on the passenger side; 10 ft-lb then back off 1-3/4 turns (1965-81) or 1-1/2 (1964) intermediate, 3 turns low-reverse (forum, not factory)' },
   { id: 's4', t: 'StangNet: 1966 C4 not moving, reverse OK', u: 'https://stangnet.com/mustang-forums/threads/1966-c4-tranny-not-moving-reverse-ok.695613/?amp=1', what: 'Owner teardown: forward clutch pack burnt; intermediate band, low/reverse band, intermediate servo cover, vacuum modulator' },
+  { id: 's5', t: '1973 Ford Truck Shop Manual, Part 50-17 Automatic Transmissions, pp. 50-17-04 and 50-17-06', u: 'https://archive.org/details/1973-ford-truck-shop-manual-ford-motor-company/page/n1933/mode/1up', what: 'Factory: C-4 band adjustment (Figs. 5 and 6, intermediate and low-reverse) and the C4 torque limits table. Values are for 1973 trucks.' },
 ];
 
 const PLATE = {
@@ -29,8 +30,10 @@ const PLATE = {
     ['Introduced', '1964 model year', 'sourced', ['s1']],
     ['Holding elements', 'Forward clutch, reverse-high clutch, intermediate band, low-reverse band, one-way clutch', 'draft', ['s3', 's4']],
     ['Friction count (1964-69 kit)', '4 direct and 5 forward frictions', 'sourced', ['s2']],
-    ['Band adjustment (forum)', 'Intermediate: 10 ft-lb, back off 1-3/4 turns (1-1/2 on 1964). Low-reverse: 10 ft-lb, back off 3 turns. Always use a new locknut.', 'draft', ['s3']],
-    ['Torques, clearances, end play, fluid capacity', 'Not sourced yet. Use the Ford shop manual for your year.', 'missing', []],
+    ['Band adjustment (1973 factory)', 'New locknut each time. Intermediate: tighten the screw to 10 ft-lb, back off exactly 1-3/4 turns. Low-reverse: 10 ft-lb, back off exactly 3 full turns. Hold the screw and torque the locknut to 35-45 ft-lb. (A forum source gives 1-1/2 turns for the intermediate band on 1964 units.)', 'sourced', ['s5', 's3']],
+    ['Torques, 1973 (ft-lb)', 'Converter to flywheel 23-28. Converter housing to case 28-40. Front pump to case 28-40. Overrunning clutch race to case 13-20. Oil pan 12-16. Rear servo cover 12-20. Stator support to pump 12-20. Intermediate servo cover 16-22. Extension to case 28-40. Engine to transmission 23-33 (the table also lists 40-50 for transmission to engine). Output shaft yoke 60-120. Converter drain plug 20-30. Modulator (diaphragm) to case 15-23.', 'sourced', ['s5']],
+    ['Valve body screws', 'Listed in the same 1973 table but printed in a column headed ft-lb with figures (40-55, 80-120) that read like in-lb. Not transcribed until confirmed.', 'missing', ['s5']],
+    ['Clearances, end play, fluid capacity', 'Not sourced yet. Use the Ford shop manual for your year.', 'missing', []],
   ],
   job: { where: 'Shop job: transmission out and on a bench', level: 'Expert', time: 'Not estimated yet',
     tools: ['Transmission jack (removal)', 'Bench or holding fixture', 'Snap ring pliers', 'Clutch spring compressor', 'Dial indicator (end play)', 'Inch-pound torque wrench', 'Seal drivers', 'Clean ATF (the type your year calls for) and assembly lube'],
