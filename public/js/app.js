@@ -240,6 +240,7 @@ function initManual() {
   r.domElement.addEventListener('pointermove', e => { if (e.buttons) return; const id = pick(e); if (id !== PL.hov) { PL.hov = id; applyPlateMats(); r.domElement.style.cursor = id ? 'pointer' : ''; showTip(id, e); } else showTip(id, e); });
   r.domElement.addEventListener('pointerleave', () => { PL.hov = null; applyPlateMats(); showTip(null); });
   host.querySelector('.loading')?.remove();
+  document.fonts?.ready.then(() => { if (PL.root) fitPlate(true); });
 }
 /* build one plate's parts into the scene (geometry in inches, scaled to meters) */
 async function loadPlate(id) {
@@ -309,17 +310,43 @@ function fitPlate(instant) {
   if (!PL.root) return;
   const host = $('#mStage'), W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
   PL.root.updateMatrixWorld(true); PL.cam.updateMatrixWorld(); const inv = PL.cam.matrixWorldInverse, pts = [];
-  for (const id in PL.parts) { const x = PL.parts[id]; if (!x.lb) { const b = new THREE.Box3(); x.g.position.copy(x.home); x.g.updateMatrixWorld(true); b.setFromObject(x.g); x.lb = b.applyMatrix4(PL.root.matrixWorld.clone().invert()); x.g.position.copy(x.tgt || x.home); }
-    const off = (x.tgt || x.home).clone().sub(x.home), b = x.lb;
-    for (const cx of [b.min.x, b.max.x]) for (const cy of [b.min.y, b.max.y]) for (const cz of [b.min.z, b.max.z]) pts.push(V(cx + off.x, cy + off.y, cz + off.z).applyMatrix4(PL.root.matrixWorld).applyMatrix4(inv)); }
+  // measure every mesh where it will END UP at this step (parts and their sub-parts at their targets), then put them back
+  const saved = [];
+  for (const id in PL.parts) { const x = PL.parts[id]; saved.push([x.g, x.g.position.clone()]); x.g.position.copy(x.tgt || x.home);
+    x.kids.forEach((k, i) => { saved.push([k.o, k.o.position.clone()]); if (x.kidT) k.o.position.copy(x.kidT[i]); }); }
+  PL.root.updateMatrixWorld(true);
+  const m = new THREE.Matrix4();
+  for (const id in PL.parts) for (const o of PL.parts[id].meshes) {
+    let b; if (o.isInstancedMesh) { o.computeBoundingBox(); b = o.boundingBox; } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b = o.geometry.boundingBox; } m.multiplyMatrices(inv, o.matrixWorld);
+    for (const cx of [b.min.x, b.max.x]) for (const cy of [b.min.y, b.max.y]) for (const cz of [b.min.z, b.max.z]) pts.push(V(cx, cy, cz).applyMatrix4(m));
+  }
+  for (const [o, pos] of saved) o.position.copy(pos);
+  PL.root.updateMatrixWorld(true);
   if (PL.ctx) { const b = new THREE.Box3().setFromObject(PL.ctx); if (!b.isEmpty()) for (const cx of [b.min.x, b.max.x]) for (const cy of [b.min.y, b.max.y]) for (const cz of [b.min.z, b.max.z]) pts.push(V(cx, cy, cz).applyMatrix4(inv)); }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
-  const narrow = W < 700, top = narrow ? 110 : 150, bot = narrow ? 140 : 110, side = narrow ? 36 : 70;
-  const half = PL.cam.userData.half, a = W / H;
-  const zx = (2 * half * a) * (W - 2 * side) / W / (x1 - x0), zy = (2 * half) * (H - top - bot) / H / (y1 - y0);
-  const zoom = Math.max(.4, Math.min(zx, zy));
+  // free area = the stage minus the title, the toolbar, the step bar and the title block, measured from the DOM so
+  // long titles, wrapped subtitles and the phone layout never sit on top of the drawing
+  const hb = host.getBoundingClientRect();
+  const rel = el => { if (!el || !el.offsetWidth) return null; const b = el.getBoundingClientRect(); return { l: b.left - hb.left, t: b.top - hb.top, r: b.right - hb.left, b: b.bottom - hb.top }; };
+  const head = rel($('#mHead')), tools = rel($('#view-manual .mtools')), bar = rel($('#view-manual .stepbar')), blk = rel($('#mBlock'));
+  const narrow = W < 700, pad = narrow ? 18 : 30, side = narrow ? 26 : 56; // pad/side leave room for callouts
+  let T = head ? head.b + pad : (narrow ? 110 : 150), B = bar ? bar.t - pad : H - (narrow ? 140 : 110);
+  if (tools) { if (tools.t > H / 2) B = Math.min(B, tools.t - pad); else if (!head || tools.l < head.r) T = Math.max(T, tools.b + pad); }
+  // the title block sits bottom right: either stop above it or stay left of it, whichever gives the bigger drawing
+  const rects = blk ? [[side, W - side, T, Math.min(B, blk.t - pad)], [side, blk.l - pad, T, B]] : [[side, W - side, T, B]];
+  const half = PL.cam.userData.half, a = W / H, bw = Math.max(1e-6, x1 - x0), bh = Math.max(1e-6, y1 - y0);
+  let best = null;
+  for (const [L, R, T0, B0] of rects) {
+    if (R - L < 40 || B0 - T0 < 40) continue;
+    const z = Math.min((2 * half * a) * (R - L) / W / bw, (2 * half) * (B0 - T0) / H / bh);
+    if (!best || z > best.z * 1.02) best = { z, L, R, T: T0, B: B0 };
+  }
+  if (!best) best = { z: Math.min((2 * half * a) / bw, (2 * half) / bh), L: 0, R: W, T: 0, B: H };
+  const zoom = Math.max(.12, best.z);
+  PL.ctl.minZoom = Math.min(.5, zoom * .6);
   // shift so the box center lands in the middle of the free area
-  const cxv = (x0 + x1) / 2, cyv = (y0 + y1) / 2 + ((top - bot) / 2) / H * (2 * half) / zoom;
+  const upp = (2 * half) / H / zoom;
+  const cxv = (x0 + x1) / 2 - ((best.L + best.R) / 2 - W / 2) * upp, cyv = (y0 + y1) / 2 + ((best.T + best.B) / 2 - H / 2) * upp;
   const right = V(1, 0, 0).applyQuaternion(PL.cam.quaternion), up = V(0, 1, 0).applyQuaternion(PL.cam.quaternion);
   const shift = right.multiplyScalar(cxv).add(up.multiplyScalar(cyv));
   const t1 = PL.ctl.target.clone().add(shift), p1 = PL.cam.position.clone().add(shift);

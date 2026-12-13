@@ -105,7 +105,7 @@ h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;mar
 .mhead small{font:500 12px/1 var(--fm);letter-spacing:.04em;color:#6a6255}
 .mhead h2{margin:4px 0 2px}
 .mhead p{margin:0;font:500 14px/1.3 var(--fb);color:#4a5360}
-.tblock{position:absolute;right:30px;bottom:92px;z-index:3;border:1.5px solid var(--ink);background:rgba(251,248,242,.9);font:500 11px/1.35 var(--fm);display:grid;grid-template-columns:auto auto}
+.tblock{position:absolute;right:30px;bottom:92px;z-index:3;border:1.5px solid var(--ink);background:rgba(251,248,242,.9);font:500 11px/1.35 var(--fm);display:grid;grid-template-columns:minmax(0,230px) auto;max-width:360px}
 .tblock div{padding:4px 8px;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink)}
 .tblock div:nth-child(2n){border-right:0}.tblock div:nth-last-child(-n+2){border-bottom:0}
 .tblock b{display:block;font-size:9px;letter-spacing:.08em;color:#6a6255;font-weight:500}
@@ -191,7 +191,9 @@ h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;mar
  .stepbar{left:20px;right:20px;bottom:20px}
  .stepbar .lbl{width:auto;flex:1}.stepbar input{display:none}
  .lg{display:none}.nav a{padding:11px 10px}
- .mtools{left:22px;right:22px;flex-wrap:wrap}
+ .mtools{left:20px;right:20px;gap:4px;bottom:84px}.mtools .mbtn,.seg button{padding:0 9px;font-size:12px}
+ #view-manual .stage{height:82vh;height:82svh;min-height:520px}
+ .mhead p{font-size:13px}
  .tools{bottom:10px;gap:4px;padding:4px}.sw{width:24px;height:24px}
  #view-planner{height:calc(100vh - 56px)}
 }
@@ -234,7 +236,7 @@ h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;mar
    <div class="mtools">
     <div class="seg" id="mMode" role="group" aria-label="Render style"><button data-mode="plate" aria-pressed="true">Plate</button><button data-mode="photo" aria-pressed="false">Photo</button></div>
     <button class="mbtn" id="mLabels" aria-pressed="true">Numbers</button>
-    <button class="mbtn" id="mReset">Reset view</button>
+    <button class="mbtn" id="mReset">Reset<span class="lg"> view</span></button>
    </div>
    <div id="mCallouts"></div><svg id="mLeaders" aria-hidden="true"></svg>
    <div id="mTip" hidden></div>
