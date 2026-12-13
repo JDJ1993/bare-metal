@@ -247,10 +247,18 @@ export function buildEngine(c, m) {
     add('pan', extrudeX([[-pz, rail], [pz, rail], [pz, rail - 3.4], [-pz, rail - 3.4]], xF + .3, xR - .3, m.steel),
       extrudeX([[-pz + .6, rail - 3.3], [pz - .6, rail - 3.3], [pz - .9, rail - (V8 ? 7.2 : 6.4)], [-pz + .9, rail - (V8 ? 7.2 : 6.4)]], sump[0], sump[1], m.steel),
       extrudeX([[-pz - .5, rail + .1], [pz + .5, rail + .1], [pz + .5, rail - .12], [-pz - .5, rail - .12]], xF + .1, xR - .1, m.steel));
-    const px = c.pump === 'front' ? Lr.mainsX[0] + 1.6 : c.pump === 'dist' ? dx : Lr.mainsX.at(-1), pzz = V8 ? 0 : 1.8, py = V8 ? -3.4 : -3.3;
     const sy = rail - (V8 ? 6.6 : 5.8), sx = (sump[0] + sump[1]) / 2;
-    add('pump', mesh(new THREE.BoxGeometry(2.4, 2.0, 2.6), m.iron, px, py, pzz), tubeMesh([V(px, py - 1, pzz + .6), V(px + (sx - px) * .5, sy + 1.2, pzz * .5 + .4), V(sx, sy + .5, 0)], .3, m.steel, 10),
-      mesh(new THREE.CylinderGeometry(1.5, 1.5, .5, 28), m.steel, sx, sy, 0));
+    if (c.pump === 'ext') { // external pump on the outside of the block, low at the front (e.g. Chrysler B/RB), with a spin-on filter
+      const ex = xF + 2.6, ey = rail + 1.4, ez = -(Lr.railZ + 1.3);
+      add('pump', mesh(new THREE.BoxGeometry(2.6, 2.4, 1.6), m.iron, ex, ey, ez), cylX(.5, ex - .2, ex + .2, m.steel, 12),
+        mesh(new THREE.CylinderGeometry(1.6, 1.6, 4.2, 28), m.dark, ex, ey - 3.0, ez - .4),
+        tubeMesh([V(ex + .6, ey - .8, ez + .9), V(sx, rail - 2, -Lr.railZ * .4), V(sx, sy + .5, 0)], .3, m.steel, 10),
+        mesh(new THREE.CylinderGeometry(1.5, 1.5, .5, 28), m.steel, sx, sy, 0));
+    } else {
+      const px = c.pump === 'front' ? Lr.mainsX[0] + 1.6 : c.pump === 'dist' ? dx : Lr.mainsX.at(-1), pzz = V8 ? 0 : 1.8, py = V8 ? -3.4 : -3.3;
+      add('pump', mesh(new THREE.BoxGeometry(2.4, 2.0, 2.6), m.iron, px, py, pzz), tubeMesh([V(px, py - 1, pzz + .6), V(px + (sx - px) * .5, sy + 1.2, pzz * .5 + .4), V(sx, sy + .5, 0)], .3, m.steel, 10),
+        mesh(new THREE.CylinderGeometry(1.5, 1.5, .5, 28), m.steel, sx, sy, 0));
+    }
     Lr.sumpX = sx; }
 
   /* context: engine stand mounting plate at the rear (ghosted) */
