@@ -73,7 +73,10 @@ function initVehicle() {
     const D = VH.T.dim, R = Math.max(2.1, D.len * .45) * (narrow ? 1.14 : 1), t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(R / t, R / (t * aw)), c = V(D.mid, .72, 0);
     return { p: V(.72, .24, -.66).normalize().multiplyScalar(d).add(c), t: c }; };
   VH.home = VH.homeView(); cam.position.copy(VH.home.p); ctl.target.copy(VH.home.t); ctl.update(); VH.moved = false;
-  ctl.addEventListener('start', () => { VH.moved = true; });
+  ctl.addEventListener('start', () => { VH.moved = true; hideHint(); });
+  const hideHint = () => { $('#vHint').classList.add('gone'); try { localStorage.setItem('bm.hinted', '1'); } catch (e) { /* private mode */ } };
+  try { if (localStorage.getItem('bm.hinted')) $('#vHint').classList.add('gone'); } catch (e) { /* private mode */ }
+  setTimeout(hideHint, 9000);
   new ResizeObserver(() => { if (fit(r, host, cam, false)) { VH.home = VH.homeView(); if (!VH.moved && !VH.sel) { cam.position.copy(VH.home.p); ctl.target.copy(VH.home.t); } } }).observe(host);
   renderVehiclePanel(); renderVehicleCallouts(); renderVehiclePhoto(); host.querySelector('.loading')?.remove();
   r.domElement.addEventListener('pointerdown', () => { VH.fly = null; });
@@ -90,7 +93,7 @@ function loadVehicleModel() {
   T.key = spec.key; VH.T = T; VH.scene.add(T.root);
   M.paint.color.set(spec.color); M.dash.color.set(spec.color);
   truckFinish(M, spec.arch === 'step50');
-  $$('[data-paint]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  $$('[data-paint]').forEach(b => b.setAttribute('aria-pressed', 'false')); $('#vPaintDot').style.background = spec.color;
   VH.all = []; T.root.traverse(o => { if (o.isMesh) { o.userData.mat = o.material; VH.all.push(o); } });
   if (VH.blob) placeBlobs();
   if (VH.ghost) applyVehicleMats();
@@ -143,7 +146,7 @@ function vehiclePickerHtml() {
   const li = lines.indexOf(g);
   const sel = (id, label, opts) => `<label class="vpick"><span>${label}</span><select id="${id}">${opts}</select></label>`;
   const ph = photoFor(v);
-  let h = `<div class="vcard"><h3>Your vehicle</h3>${ph ? `<button class="vthumb" data-vmode="photo" title="Show large"><img src="${ph.src}" srcset="${ph.srcset}" sizes="340px" alt="${esc(ph.alt)}" width="800" height="450" loading="lazy" decoding="async"><small>${esc(ph.kind)}: ${esc(ph.credit)}. ${esc(ph.note)}</small></button>` : ''}<div class="vgrid">
+  let h = `<div class="vcard">${ph ? `<button class="vthumb" data-vmode="photo" title="Show it large in Explore"><img src="${ph.src}" srcset="${ph.srcset}" sizes="340px" alt="${esc(ph.alt)}" width="800" height="450" loading="lazy" decoding="async"><small>${esc(ph.kind)}: ${esc(ph.credit)}. ${esc(ph.note)}</small></button>` : ''}<div class="vgrid">
     ${sel('vpMake', 'Make', Object.keys(MODELS).map(m => `<option${m === v.make ? ' selected' : ''}>${esc(m)}</option>`).join(''))}
     ${sel('vpModel', 'Model', lines.map((x, i) => `<option value="${i}"${i === li ? ' selected' : ''}>${esc(x[0])} (${x[1]}–${String(x[2]).slice(2)})</option>`).join(''))}
     ${sel('vpYear', 'Year', yearsFor(g).map(y => `<option${y === v.year ? ' selected' : ''}>${y}</option>`).join(''))}
@@ -203,47 +206,82 @@ function setVehicleMode(m) {
   $('#vStage').classList.toggle('photo', photo); $('#vPhoto').hidden = !photo;
   $$('#vMode [data-vmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vmode === (photo ? 'photo' : '3d')));
 }
+/* Explore panel: the systems list, or one system with links out to its Manual plates and to Upgrades. */
 function renderVehiclePanel() {
-  const s = VH.sel, info = s && sysList().find(x => x[0] === s);
-  $('#vPanel').innerHTML = info ? `
-    <button class="back" data-v="none">All systems</button>
-    <h2>${esc(info[1])}</h2><p class="lede">${esc(info[2])}</p>
-    <p class="note">Layout is ${archNote()}, not a factory print of ${isArchetype() ? 'one truck' : 'this vehicle'}.</p>
-    ${platesFor(s).length ? platesFor(s).map(p => `<div class="plateCard"><div><b>Shop manual · ${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Exploded, numbered, with parts list and teardown order</small></div><a class="btn pri" href="#manual-${p.id}">Open plate</a></div>`).join('')
-      : `<div class="plateCard dim"><div><b>Shop manual plate</b><span>Not drawn yet</span><small>Nothing drawn yet for this system on ${esc(VEHICLE.label)}.</small></div></div>`}
-    ${platesMaybe(s).map(p => `<div class="plateCard dim"><div><b>May fit · ${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Fits some versions of this vehicle. Pick the sub-model and options above the systems list to check.</small></div><a class="btn" href="#manual-${p.id}">Open plate</a></div>`).join('')}`
-    : `${vehiclePickerHtml()}<h2>Systems</h2><p class="lede">Tap a system to see it through the body and open its shop-manual plates.</p>${isArchetype() ? '' : `<p class="note">The 3D model is ${archNote()}: an original body style, not a replica of this model. Plates and equipment follow the vehicle you picked.</p>`}
-    <ol class="sysList">${sysList().map(([k, n, d], i) => `<li><button data-v="${k}"><span class="no">${i + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${platesFor(k).length ? `<em>${platesFor(k).length > 1 ? platesFor(k).length + ' plates' : 'Plate'}</em>` : platesMaybe(k).length ? `<em class="maybe">May fit</em>` : ''}</button></li>`).join('')}</ol>`;
+  const s = VH.sel, list = sysList(), i = list.findIndex(x => x[0] === s), info = list[i];
+  const card = p => `<a class="plateCard" href="#manual/${p.id}"><div><b>${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Exploded drawing, numbered parts list, teardown order</small></div><span class="btn pri" aria-hidden="true">Open</span></a>`;
+  const maybe = p => `<a class="plateCard dim" href="#manual/${p.id}"><div><b>May fit · ${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Fits some versions of this vehicle. Set the sub-model and options under Your vehicle to check.</small></div><span class="btn" aria-hidden="true">Open</span></a>`;
+  if (info) {
+    const yes = platesFor(s), some = platesMaybe(s);
+    $('#vPanel').innerHTML = `<div class="phead"><small>System ${i + 1} of ${list.length}</small><h2>${esc(info[1])}</h2><p class="lede">${esc(info[2])}</p></div>
+      <p class="note">Layout is ${archNote()}, not a factory print of ${isArchetype() ? 'one truck' : 'this vehicle'}.</p>
+      <h4>In the shop manual</h4>
+      ${yes.length ? yes.map(card).join('') : `<div class="plateCard dim"><div><b>Shop manual</b><span>No plate drawn yet</span><small>Nothing is drawn yet for this system on ${esc(VEHICLE.label)}.</small></div></div>`}
+      ${some.map(maybe).join('')}
+      <div class="xlinks"><a class="xlink" href="#upgrades"><div><b>Upgrades</b><span>See which swaps work for this vehicle</span></div></a></div>`;
+    return;
+  }
+  const ph = photoFor(VEHICLE), sub = subRecord(VEHICLE), subs = subsFor(VEHICLE.make, VEHICLE.model, VEHICLE.year);
+  $('#vPanel').innerHTML = `<div class="vsum">${ph ? `<img src="${ph.src.replace('-1600', '-800')}" alt="" width="96" height="54">` : ''}<div><b>${esc(VEHICLE.label)}</b><small>${sub ? esc(sub.name) : subs.length ? 'Sub-model not picked' : 'Model level'}</small></div><button class="btn" data-act="vehicle">Change</button></div>
+    <div class="phead"><small>Explore</small><h2>Systems</h2><p class="lede">Tap a number on the vehicle, or a system here, to see it through the body and find its manual plates.</p></div>
+    <ol class="sysList">${list.map(([k, n, d], j) => `<li><button data-v="${k}"><span class="no">${j + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${platesFor(k).length ? `<em>${platesFor(k).length > 1 ? platesFor(k).length + ' plates' : 'Plate'}</em>` : platesMaybe(k).length ? `<em class="maybe">May fit</em>` : ''}</button></li>`).join('')}</ol>
+    ${isArchetype() ? '' : `<p class="note">The 3D model is ${archNote()}: an original body style, not a replica of this model. Plates and equipment follow the vehicle you picked.</p>`}`;
 }
+/* Callouts: a numbered pin on each system that tracks the model every frame, plus a label in a side column joined by a
+   leader. Labels never re-sort while the camera moves (that reshuffle was the jitter): they fade out during a drag or fly,
+   and re-flow once, after the view settles. */
+const NS = 'http://www.w3.org/2000/svg';
 function renderVehicleCallouts() {
   const box = $('#vCallouts');
-  box.innerHTML = SYS.map(([k, n], i) => `<button class="vc${VH.sel === k ? ' on' : ''}${VH.sel && VH.sel !== k ? ' dim' : ''}" data-v="${k}" style="opacity:0"><span class="no">${i + 1}</span>${esc(n)}</button>`).join('') + '<svg id="vLeaders" aria-hidden="true"></svg>';
+  box.innerHTML = '<svg id="vLeaders" aria-hidden="true"></svg>' + SYS.map(([k, n], i) => {
+    const c = `${VH.sel === k ? ' on' : ''}${VH.sel && VH.sel !== k ? ' dim' : ''}`;
+    return `<button class="vc${c}" data-v="${k}" tabindex="-1" aria-hidden="true"><span class="no">${i + 1}</span>${esc(n)}</button><button class="vpin${c}" data-v="${k}" tabindex="-1" aria-hidden="true" title="${esc(n)}">${i + 1}</button>`;
+  }).join('');
+  const svg = $('#vLeaders');
+  VH.co = SYS.map(([k]) => { const path = document.createElementNS(NS, 'path'); if (VH.sel === k) path.classList.add('on'); svg.appendChild(path); return { k, pin: box.querySelector(`.vpin[data-v="${k}"]`), lab: box.querySelector(`.vc[data-v="${k}"]`), path, x: 0, y: 0 }; });
+  VH.coLaid = false;
 }
 function layoutVehicleCallouts() {
-  const host = $('#vStage'), W = host.clientWidth, H = host.clientHeight, pv = V(), svg = $('#vLeaders'); if (!svg) return;
-  const items = SYS.map(([k], i) => { pv.copy(VH.T.sys[k].anchor).project(VH.cam); return { k, i, x: (pv.x + 1) / 2 * W, y: (1 - pv.y) / 2 * H, el: $(`.vc[data-v="${k}"]`) }; });
+  if (!VH.co) return;
+  const host = $('#vStage'), box = $('#vCallouts'), W = host.clientWidth, H = host.clientHeight, pv = V();
+  // "moving" is measured on screen: the largest pin shift since last frame. Damping tails under half a pixel count as still.
+  let d = W !== VH.lastW || H !== VH.lastH ? 99 : 0; VH.lastW = W; VH.lastH = H;
+  for (const o of VH.co) {
+    pv.copy(VH.T.sys[o.k].anchor).project(VH.cam);
+    const x = (pv.x + 1) / 2 * W, y = (1 - pv.y) / 2 * H; d = Math.max(d, Math.abs(x - o.x), Math.abs(y - o.y));
+    o.x = x; o.y = y; o.vis = pv.z < 1;
+    o.pin.style.transform = `translate3d(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px,0)`;
+    o.pin.style.visibility = o.vis ? '' : 'hidden';
+  }
+  const now = performance.now();
+  if (d > .5) VH.lastMove = now;
+  const moving = now - (VH.lastMove || 0) < 160;
   const narrow = W < 640;
-  const left = items.filter(o => o.x < W / 2).sort((a, b) => a.y - b.y), right = items.filter(o => o.x >= W / 2).sort((a, b) => a.y - b.y);
-  let lines = '';
+  box.classList.toggle('moving', moving || narrow);
+  if (moving || narrow) { VH.coLaid = false; box.classList.remove('show'); return; }
+  if (VH.coLaid) return;
+  // settled: lay the labels out once in two columns, ordered top to bottom, and fade them in
+  VH.coLaid = true;
+  const left = VH.co.filter(o => o.x < W / 2).sort((a, b) => a.y - b.y), right = VH.co.filter(o => o.x >= W / 2).sort((a, b) => a.y - b.y);
   for (const [col, side] of [[left, -1], [right, 1]]) {
-    const gap = 40, n = col.length; let y0 = Math.max(70, H / 2 - n * gap / 2);
+    const gap = 40, n = col.length, y0 = Math.max(70, Math.min(H - 90 - n * gap, H / 2 - n * gap / 2));
     col.forEach((o, j) => {
-      const by = narrow ? o.y - 30 : y0 + j * gap, el = o.el, w = el.offsetWidth;
-      const bx = narrow ? Math.min(W - w - 8, Math.max(8, o.x - w / 2)) : side < 0 ? 20 : W - w - 20;
-      el.style.transform = `translate(${bx}px,${by - 14}px)`; el.style.opacity = 1;
-      const ex = narrow ? o.x : side < 0 ? bx + w : bx;
-      if (!narrow) lines += `<path d="M${ex} ${by}L${ex + side * -24} ${by}L${o.x} ${o.y}" class="${VH.sel === o.k ? 'on' : ''}"/><circle cx="${o.x}" cy="${o.y}" r="3.5" class="${VH.sel === o.k ? 'on' : ''}"/>`;
+      const by = y0 + j * gap, w = o.lab.offsetWidth, bx = side < 0 ? 20 : W - w - 20, ex = side < 0 ? bx + w : bx;
+      o.lab.style.transform = `translate(${bx}px,${by - 14}px)`;
+      o.path.setAttribute('d', `M${ex} ${by}L${ex - side * 24} ${by}L${o.x.toFixed(1)} ${o.y.toFixed(1)}`);
     });
   }
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = lines;
-  if (narrow) $$('.vc').forEach(e => e.style.display = e.classList.contains('on') ? '' : 'none');
+  $('#vLeaders').setAttribute('viewBox', `0 0 ${W} ${H}`);
+  requestAnimationFrame(() => box.classList.add('show'));
 }
 function tickVehicle(dt) {
   if (VH.fly) { const f = VH.fly; f.k = Math.min(1, f.k + dt * 1.3); const e = 1 - (1 - f.k) ** 3; VH.cam.position.lerpVectors(f.p0, f.p1, e); VH.ctl.target.lerpVectors(f.t0, f.t1, e); if (f.k >= 1) VH.fly = null; }
   if (VH.T.root.userData.fan) VH.T.root.userData.fan.rotation.x += dt * (VH.sel === 'cooling' ? 8 : 0);
   const host = $('#vStage');
   if (fit(VH.r, host, VH.cam, false) && VH.comp) VH.comp.setSize(host.clientWidth, host.clientHeight);
-  VH.ctl.update(); if (VH.comp && !VH.xray) VH.comp.render(dt); else VH.r.render(VH.scene, VH.cam); layoutVehicleCallouts();
+  VH.ctl.update(); VH.cam.updateMatrixWorld();
+  if (VH.comp && !VH.xray) VH.comp.render(dt); else VH.r.render(VH.scene, VH.cam);
+  layoutVehicleCallouts();
 }
 
 /* ======================= SHOP MANUAL PLATE ======================= */
@@ -326,7 +364,6 @@ async function loadPlate(id) {
   PL.step = STEPS.length - 1; PL.sel = null; PL.hov = null;
   $('#mHead').innerHTML = `<small>${esc(PLATE.plate.toUpperCase())} · ${esc(PLATE.section.toUpperCase())} · STATUS: ${esc(PLATE.status.toUpperCase())}</small><h2>${esc(PLATE.title)}</h2><p>${esc(PLATE.sub)}</p>`;
   $('#mBlock').innerHTML = [['PLATE', PLATE.plate.replace(/^Plate /, '')], ['SECTION', PLATE.section], ['DRAWN TO', PLATE.drawnTo], ['OTHER DIMS', 'PROPORTIONAL'], ['SOURCE STATUS', PLATE.status], ['ORDER', 'TEARDOWN']].map(([k, v]) => `<div><b>${k}</b>${esc(String(v).toUpperCase())}</div>`).join('');
-  $('#mPick').value = PL.id;
   applyPlateMats(); applyStep(true); fit(PL.r, $('#mStage'), PL.cam, true); resetPlateView(true);
 }
 function showTip(id, e) {
@@ -466,16 +503,26 @@ function layoutPlateCallouts() {
     const a = items[i], b = items[j], dx = b.bx - a.bx, dy = b.by - a.by, d = Math.hypot(dx, dy) || .01;
     if (d < 30) { const f = (30 - d) / 2; a.bx -= dx / d * f; a.by -= dy / d * f; b.bx += dx / d * f; b.by += dy / d * f; }
   }
-  let lines = '';
+  const k = PL.coSnap ? 1 : .35; PL.coSnap = false;
+  PL.coPos = PL.coPos || {};
+  if (svg.childElementCount !== PARTS.length * 2) { svg.innerHTML = PARTS.map(() => '<path/><circle r="2.2"/>').join(''); }
+  const nodes = svg.children; let ni = 0;
   for (const o of items) {
     o.bx = Math.max(16, Math.min(W - 16, o.bx)); o.by = Math.max(16, Math.min(H - 16, o.by));
-    o.el.style.display = ''; o.el.style.transform = `translate(${o.bx - 13}px,${o.by - 13}px)`;
+    // smooth the bubble's offset from its part (not its screen position), so it never trails the part while panning
+    let ox = o.bx - o.X, oy = o.by - o.Y; const pp = PL.coPos[o.p.id];
+    if (pp && pp.s === s) { ox = pp.x + (ox - pp.x) * k; oy = pp.y + (oy - pp.y) * k; o.bx = o.X + ox; o.by = o.Y + oy; }
+    PL.coPos[o.p.id] = { x: ox, y: oy, s };
+    o.el.style.display = ''; o.el.style.transform = `translate3d(${(o.bx - 13).toFixed(1)}px,${(o.by - 13).toFixed(1)}px,0)`;
     const on = PL.sel === o.p.id || PL.hov === o.p.id, cur = STEPS[s] && o.p.step === s && s > 0;
     o.el.classList.toggle('on', on); o.el.classList.toggle('cur', !!cur);
-    const dx = o.X - o.bx, dy = o.Y - o.by, d = Math.hypot(dx, dy) || 1;
-    lines += `<path d="M${o.bx + dx / d * 13} ${o.by + dy / d * 13}L${o.X} ${o.Y}" class="${on ? 'on' : ''}"/><circle cx="${o.X}" cy="${o.Y}" r="2.2" class="${on ? 'on' : ''}"/>`;
+    const dx = o.X - o.bx, dy = o.Y - o.by, dd = Math.hypot(dx, dy) || 1;
+    const path = nodes[ni++], dot = nodes[ni++];
+    path.setAttribute('d', `M${(o.bx + dx / dd * 13).toFixed(1)} ${(o.by + dy / dd * 13).toFixed(1)}L${o.X.toFixed(1)} ${o.Y.toFixed(1)}`); path.setAttribute('class', on ? 'on' : '');
+    dot.setAttribute('cx', o.X.toFixed(1)); dot.setAttribute('cy', o.Y.toFixed(1)); dot.setAttribute('class', on ? 'on' : ''); path.style.display = dot.style.display = '';
   }
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = lines;
+  for (; ni < nodes.length; ni++) nodes[ni].style.display = 'none';
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 }
 function renderPlateUI() {
   const s = PL.step, st = STEPS[s];
@@ -515,25 +562,115 @@ function fitsHtml(src) {
 }
 function setStep(s) { PL.step = Math.max(0, Math.min(STEPS.length - 1, s)); applyStep(false); }
 
-/* ======================= ROUTING + EVENTS ======================= */
-let route = 'vehicle';
-function go() {
-  const h = location.hash.slice(1);
-  route = h.startsWith('manual') ? 'manual' : h === 'planner' ? 'planner' : 'vehicle';
-  $$('.view').forEach(v => v.hidden = v.id !== 'view-' + route);
-  $$('.nav a').forEach(a => a.setAttribute('aria-current', a.dataset.r === route ? 'page' : 'false'));
-  if (route === 'manual') { const pid = PLATE_LIST.some(p => p.id === h.slice(7)) ? h.slice(7) : PL.id || (PLATE_LIST.find(p => fitLevel(p) === 'yes') || PLATE_LIST.find(p => fitLevel(p) === 'some') || PLATE_LIST[0]).id; if (!PL.r) initManual(); loadPlate(pid); $$('.nav a[data-r=manual]').forEach(a => a.href = '#manual-' + pid); }
-  if (route === 'vehicle' && !VH.r) initVehicle();
-  if (route === 'planner') { const f = $('#planFrame'); if (!f.dataset.tried) { f.dataset.tried = 1; fetch('planner.html', { method: 'HEAD' }).then(r => { if (r.ok) f.src = 'planner.html'; else throw 0; }).catch(() => { f.hidden = true; $('#planNote').hidden = false; }); } }
+/* ======================= MANUAL: TABLE OF CONTENTS ======================= */
+const SYSNAME = Object.fromEntries(SYS.map(([k, n]) => [k, n]));
+const plateNum = p => { const m = /(\d+)-(\d+)/.exec(p.plate); return m ? +m[1] * 100 + +m[2] : 1e4; };
+const SORTED = [...PLATE_LIST].sort((a, b) => plateNum(a) - plateNum(b));
+function fitsSummary(p) {
+  const names = [...new Set((p.fits || []).map(f => `${f.make} ${f.model.split(' · ')[0]}`))];
+  return names.length ? names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : '') : '';
 }
+function plateCards(list, kind) {
+  const order = SYS.map(x => x[0]), groups = {};
+  for (const p of list) (groups[p.sys] = groups[p.sys] || []).push(p);
+  return order.filter(k => groups[k]).map(k => `<section class="msec"><h3>${esc(SYSNAME[k])}<small>${groups[k].length} plate${groups[k].length > 1 ? 's' : ''}</small></h3><ul class="pgrid">${groups[k].map(p => `<li><a class="pcard${kind === 'some' ? ' maybe' : ''}" href="#manual/${p.id}"><b>${esc(p.plate)}${kind === 'some' ? ' · may fit' : ''}</b><span>${esc(p.label)}</span><small>${kind === 'some' ? 'Fits some versions. Set the sub-model and options under Your vehicle to check. ' : ''}${kind === 'no' ? esc(fitsSummary(p)) : ''}</small><i>Open plate</i></a></li>`).join('')}</ul></section>`).join('');
+}
+function renderManualIndex() {
+  const yes = SORTED.filter(p => fitLevel(p) === 'yes'), some = SORTED.filter(p => fitLevel(p) === 'some'), no = SORTED.filter(p => fitLevel(p) === 'no');
+  $('#mIndex').innerHTML = `<div class="mwrap">
+    <header class="mtitle"><div><small>Shop manual · ${esc(VEHICLE.label)}</small><h2>Plates for your vehicle</h2><p>Each plate is one assembly drawn exploded, like a factory manual plate, with a numbered parts list, teardown order, specs and sources.</p></div><button class="btn" data-act="vehicle">Change vehicle</button></header>
+    ${yes.length ? plateCards(yes, 'yes') : `<p class="mempty">No plates are drawn for the ${esc(VEHICLE.label)} yet. Plates are added one assembly at a time${some.length ? '; the ones below may fit, depending on options' : ''}. Plates for other vehicles are at the bottom.</p>`}
+    ${some.length ? `<h3 class="vh">May fit</h3>${plateCards(some, 'some')}` : ''}
+    ${no.length ? `<details class="mother"><summary>Plates for other vehicles <small>${no.length} plates</small></summary>${plateCards(no, 'no')}</details>` : ''}
+  </div>`;
+}
+
+/* ======================= ROUTING ======================= */
+/* Hash routes, so the browser Back button always steps back one screen:
+   #explore, #explore/<system>, #manual (table of contents), #manual/<plate>, #upgrades.
+   Old links (#vehicle, #manual-<plate>, #planner) still work and are rewritten to the new form. */
+const SYS_KEYS = SYS.map(x => x[0]);
+function parseHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('explore/') && SYS_KEYS.includes(h.slice(8))) return { r: 'explore', sys: h.slice(8) };
+  if (h === 'manual') return { r: 'manual-home' };
+  if (/^manual[/-]/.test(h)) { const id = h.slice(7); return PLATE_LIST.some(p => p.id === id) ? { r: 'manual', id } : { r: 'manual-home' }; }
+  if (h === 'upgrades' || h === 'planner') return { r: 'upgrades' };
+  return { r: 'explore' };
+}
+const hashOf = R => R.r === 'explore' ? (R.sys ? 'explore/' + R.sys : 'explore') : R.r === 'manual-home' ? 'manual' : R.r === 'manual' ? 'manual/' + R.id : 'upgrades';
+const nav = h => { if (location.hash !== '#' + h) location.hash = h; };
+let route = 'explore', R = { r: 'explore' };
+const lastIn = { explore: 'explore', manual: 'manual', upgrades: 'upgrades' };
+const section = r => r.startsWith('manual') ? 'manual' : r;
+function go() {
+  const prevView = route;
+  R = parseHash();
+  const h = hashOf(R); if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h);
+  route = R.r;
+  $$('.view').forEach(v => v.hidden = v.id !== 'view-' + route);
+  const sec = section(route); lastIn[sec] = h;
+  // each tab returns you to where you left that section; tapping the tab you're on goes to its top level
+  $$('.nav a').forEach(a => { const on = a.dataset.r === sec; a.setAttribute('aria-current', on ? 'page' : 'false'); a.href = '#' + (on ? a.dataset.r : lastIn[a.dataset.r]); });
+  if (route === 'explore') { if (!VH.r) initVehicle(); if ((R.sys || null) !== VH.sel) selectSystem(R.sys || null); }
+  if (route === 'manual-home') renderManualIndex();
+  if (route === 'manual') { if (!PL.r) initManual(); loadPlate(R.id); }
+  if (route === 'upgrades') openPlanner();
+  renderCrumbs();
+  const ttl = { explore: R.sys ? SYSNAME[R.sys] : 'Explore', 'manual-home': 'Shop manual', manual: (PLATE_LIST.find(p => p.id === R.id) || {}).label, upgrades: 'Upgrades' }[route];
+  document.title = `${ttl} · Bare Metal Manual`;
+  // move focus to the new screen's breadcrumb when the screen changes, so keyboard and screen-reader users land in it
+  if (prevView !== route && go.ran) { const c = $(`#crumb-${route} [aria-current]`); if (c) c.focus({ preventScroll: true }); if (innerWidth <= 900) scrollTo(0, 0); }
+  go.ran = true;
+}
+function renderCrumbs() {
+  const crumb = (items, back, cx) => `${back ? `<a class="bk" href="#${back[0]}">${esc(back[1])}</a>` : ''}<ol>${items.map(([t, href], i) => i === items.length - 1 ? `<li aria-current="page" tabindex="-1"><span>${esc(t)}</span></li>` : href ? `<li><a href="#${href}">${esc(t)}</a></li>` : `<li><span>${esc(t)}</span></li>`).join('')}</ol>${cx ? `<span class="cx">${esc(cx)}</span>` : ''}`;
+  const fitTxt = p => ({ yes: `Fits your ${VEHICLE.label}`, some: `May fit your ${VEHICLE.label}`, no: `Not listed for your ${VEHICLE.label}` })[fitLevel(p)];
+  if (route === 'explore') $('#crumb-explore').innerHTML = R.sys ? crumb([['Explore', 'explore'], [SYSNAME[R.sys]]], ['explore', 'All systems'], 'Drag to turn · Esc goes back') : crumb([['Explore']], null, `${VEHICLE.label} · 10 systems`);
+  if (route === 'manual-home') { const n = PLATE_LIST.filter(p => fitLevel(p) === 'yes').length; $('#crumb-manual-home').innerHTML = crumb([['Shop manual']], null, `${n} plate${n === 1 ? '' : 's'} fit your ${VEHICLE.label}`); }
+  if (route === 'manual') { const p = PLATE_LIST.find(x => x.id === R.id); $('#crumb-manual').innerHTML = crumb([['Shop manual', 'manual'], [SYSNAME[p.sys] || p.sys], [`${p.plate}: ${p.label}`]], ['manual', 'All plates'], fitTxt(p)); }
+  if (route === 'upgrades') $('#crumb-upgrades').innerHTML = crumb([['Upgrades']], null, `Plan swaps for your ${VEHICLE.label}`);
+}
+
+/* ======================= UPGRADES (the planner, embedded) ======================= */
+const vParam = () => [VEHICLE.make, VEHICLE.model, VEHICLE.year, VEHICLE.sub || ''].join('|');
+function openPlanner() {
+  const f = $('#planFrame'); if (f.dataset.tried) return; f.dataset.tried = 1;
+  fetch('planner.html', { method: 'HEAD' }).then(r => { if (!r.ok) throw 0; f.src = 'planner.html?embed=1&v=' + encodeURIComponent(vParam()); })
+    .catch(() => { f.hidden = true; $('#planNote').hidden = false; });
+}
+
+/* ======================= VEHICLE SHEET ======================= */
+const sheet = $('#vSheet');
+function renderSheet() {
+  const keep = document.activeElement && sheet.contains(document.activeElement) ? document.activeElement.id || (document.activeElement.dataset.sys && '.eqpick[data-sys="' + document.activeElement.dataset.sys + '"]') : null;
+  $('#vSheetBody').innerHTML = vehiclePickerHtml();
+  const yes = PLATE_LIST.filter(p => fitLevel(p) === 'yes').length, some = PLATE_LIST.filter(p => fitLevel(p) === 'some').length;
+  $('#vSheetFit').textContent = `${yes} manual plate${yes === 1 ? '' : 's'} fit${some ? ` · ${some} may fit` : ''}`;
+  if (keep) { const el = keep.startsWith('.') ? sheet.querySelector(keep) : document.getElementById(keep); if (el) el.focus(); }
+}
+function openSheet() { renderSheet(); if (!sheet.open) sheet.showModal(); $('#vSwitch').setAttribute('aria-expanded', 'true'); }
+function closeSheet() { if (sheet.open) sheet.close(); }
+sheet.addEventListener('close', () => $('#vSwitch').setAttribute('aria-expanded', 'false'));
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); }); // tap on the backdrop
+$('#vSwitch').addEventListener('click', openSheet);
+$('#vSheetX').addEventListener('click', closeSheet);
+$('#vSheetDone').addEventListener('click', closeSheet);
+
+/* ======================= EVENTS ======================= */
 addEventListener('hashchange', go);
+function setPaintOpen(on) { $('#vPaint').hidden = !on; $('#vPaintBtn').setAttribute('aria-expanded', on); }
 document.addEventListener('click', e => {
-  const t = e.target.closest('button,a,tr'); if (!t) return;
-  if (t.dataset.vmode) { e.preventDefault(); return setVehicleMode(t.dataset.vmode); }
-  if (t.closest('#vPanel') || t.closest('#vCallouts')) { const v = t.dataset.v; if (v) { e.preventDefault(); selectSystem(v === 'none' || v === VH.sel ? null : v); } return; }
+  const t = e.target.closest('button,a,tr');
+  if (!e.target.closest('.paint')) setPaintOpen(false);
+  if (!t) return;
+  if (t.dataset.act === 'vehicle') return openSheet();
+  if (t.dataset.vmode) { e.preventDefault(); if (t.closest('#vSheet')) { closeSheet(); nav('explore'); } return setVehicleMode(t.dataset.vmode); }
+  if (t.closest('#vPanel') || t.closest('#vCallouts')) { const v = t.dataset.v; if (v) { e.preventDefault(); nav(v === VH.sel ? 'explore' : 'explore/' + v); } return; }
   if (t.id === 'vXray') return setXray(!VH.xray);
-  if (t.id === 'vReset') { VH.moved = false; VH.home = VH.homeView(); VH.sel = null; setXray(false); renderVehiclePanel(); renderVehicleCallouts(); return flyV(VH.home.p.clone(), VH.home.t.clone()); }
-  if (t.dataset.paint) { VH.M.paint.color.set(t.dataset.paint); VH.M.dash.color.set(t.dataset.paint); $$('[data-paint]').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
+  if (t.id === 'vReset') { VH.moved = false; VH.home = VH.homeView(); setVehicleMode('3d'); if (VH.sel) return nav('explore'); setXray(false); return flyV(VH.home.p.clone(), VH.home.t.clone()); }
+  if (t.id === 'vPaintBtn') return setPaintOpen($('#vPaint').hidden);
+  if (t.dataset.paint) { VH.M.paint.color.set(t.dataset.paint); VH.M.dash.color.set(t.dataset.paint); $('#vPaintDot').style.background = t.dataset.paint; $$('[data-paint]').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
   if (t.classList.contains('co')) return selectPart(t.dataset.part);
   if (t.closest('#mPanel')) {
     if (t.dataset.step != null) { e.preventDefault(); setStep(+t.dataset.step); return; }
@@ -550,35 +687,46 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.target.matches('tr[data-part]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectPart(e.target.dataset.part); }
-  if (route === 'manual' && !e.target.matches('input,select,textarea')) { if (e.key === 'ArrowRight') setStep(PL.step + 1); if (e.key === 'ArrowLeft') setStep(PL.step - 1); }
-});
+  const typing = e.target.matches('input,select,textarea');
+  if (route === 'manual' && !typing) { if (e.key === 'ArrowRight') setStep(PL.step + 1); if (e.key === 'ArrowLeft') setStep(PL.step - 1); }
+  // Esc steps back one level: close the paint picker, clear a picked part, then go up to the parent screen
+  if (e.key === 'Escape' && !sheet.open && !typing) {
+    if (!$('#vPaint').hidden) return setPaintOpen(false);
+    if (route === 'manual' && PL.sel) return selectPart(null);
+    if (route === 'manual') return nav('manual');
+    if (route === 'explore' && R.sys) return nav('explore');
+  }
+  // tablist arrows (Parts list / Teardown / Specs)
+  if (e.target.classList.contains('mtab') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    e.stopPropagation(); const tabs = $$('.mtab'), i = tabs.indexOf(e.target), n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    PL.tab = n.dataset.tab; renderPlateUI(); $(`.mtab[data-tab="${n.dataset.tab}"]`).focus();
+  }
+}, true);
 $('#mStep').addEventListener('input', e => setStep(+e.target.value));
-function renderPlatePicker() {
-  const opt = p => `<option value="${p.id}"${p.id === PL.id ? ' selected' : ''}>${esc(p.plate)} · ${esc(p.label)}</option>`;
-  const grp = (label, list) => list.length ? `<optgroup label="${esc(label)}">${list.map(opt).join('')}</optgroup>` : '';
-  const lv = p => fitLevel(p);
-  const num = p => { const m = /(\d+)-(\d+)/.exec(p.plate); return m ? +m[1] * 100 + +m[2] : 1e4; };
-  const LIST = [...PLATE_LIST].sort((a, b) => num(a) - num(b));
-  $('#mPick').innerHTML = grp('Fits ' + VEHICLE.label, LIST.filter(p => lv(p) === 'yes')) + grp('Fits some versions', LIST.filter(p => lv(p) === 'some')) + grp('Other vehicles', LIST.filter(p => lv(p) === 'no'));
-}
-function renderVehicleName() { const s = subRecord(VEHICLE); $('#vehName').textContent = VEHICLE.label; $('#vehSub').textContent = s ? 'Sub-model picked' : subsFor(VEHICLE.make, VEHICLE.model, VEHICLE.year).length ? 'Pick a sub-model' : 'Model level'; }
-renderPlatePicker(); renderVehicleName();
-addEventListener('vehiclechange', () => { renderPlatePicker(); renderVehicleName(); if (VH.r) { loadVehicleModel(); if (!VH.moved && !VH.sel) { VH.home = VH.homeView(); VH.cam.position.copy(VH.home.p); VH.ctl.target.copy(VH.home.t); } renderVehiclePanel(); renderVehicleCallouts(); renderVehiclePhoto(); } if (PL.r && PL.id) renderPlateUI(); });
+function renderVehicleName() { $('#vehName').textContent = VEHICLE.label; $('#vSwitch').setAttribute('aria-label', `Your vehicle: ${VEHICLE.label}. Change vehicle`); }
+renderVehicleName();
+addEventListener('vehiclechange', () => {
+  renderVehicleName(); renderCrumbs();
+  if (sheet.open) renderSheet();
+  if (VH.r) { loadVehicleModel(); if (!VH.moved && !VH.sel) { VH.home = VH.homeView(); VH.cam.position.copy(VH.home.p); VH.ctl.target.copy(VH.home.t); } renderVehiclePanel(); renderVehicleCallouts(); renderVehiclePhoto(); }
+  if (route === 'manual-home') renderManualIndex();
+  if (PL.r && PL.id) renderPlateUI();
+  const f = $('#planFrame'); if (f.src && f.contentWindow) f.contentWindow.postMessage({ type: 'bm-vehicle', v: vParam() }, location.origin);
+});
 document.addEventListener('change', e => {
-  const t = e.target; if (!t.closest || !t.closest('#vPanel')) return;
+  const t = e.target; if (!t.closest || !t.closest('#vSheetBody')) return;
   if (t.id === 'vpMake') { const g = MODELS[t.value][0]; return setVehicle({ make: t.value, model: g[0], year: yearsFor(g)[0], sub: null, cfg: {} }); }
   if (t.id === 'vpModel') { const g = MODELS[VEHICLE.make][+t.value], ys = yearsFor(g); return setVehicle({ model: g[0], year: ys.includes(VEHICLE.year) ? VEHICLE.year : ys[0], sub: null, cfg: {} }); }
   if (t.id === 'vpYear') return setVehicle({ year: +t.value, cfg: {} });
   if (t.id === 'vpSub') return setVehicle({ sub: t.value || null, cfg: {} });
   if (t.classList.contains('eqpick')) return setVehicle({ cfg: { ...VEHICLE.cfg, [t.dataset.sys]: t.value || null } });
 });
-$('#mPick').addEventListener('change', e => { location.hash = 'manual-' + e.target.value; });
 
 go();
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (route === 'vehicle' && VH.r) tickVehicle(dt);
+  if (route === 'explore' && VH.r) tickVehicle(dt);
   if (route === 'manual' && PL.r && PL.root) tickManual(dt);
   if (++frames === 8) window.done = true;
   requestAnimationFrame(loop);
