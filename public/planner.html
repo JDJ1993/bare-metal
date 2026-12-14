@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add('embed')</script>
 <style>
 /* VOICE: shop-floor plain, confident, teaching
    IDEA: a factory service-manual plate come to life: the vehicle on a drafting sheet,
@@ -236,6 +237,13 @@ ol.steps li.on button{font-weight:700;color:var(--acc)}ol.steps li.done button{c
  .crumb{left:12px;top:10px}
  .tools{gap:0;padding:3px}.tools button{padding:0 6px;min-width:32px}.tools .sep{margin:0 2px}
 }
+ /* embed=1: shown inside the main site's Upgrades section, which owns the brand, the section tabs and the vehicle picker */
+.embed .rail,.embed .brand,.embed .vcard,.embed .tabs,.embed #auxCard{display:none!important}
+.embed .shell{grid-template-columns:minmax(0,1fr) minmax(360px,430px);grid-template-rows:minmax(0,1fr) auto}
+.embed .stage{grid-column:1;grid-row:1;margin-top:16px}
+.embed .strip{grid-column:1;grid-row:2}
+.embed .side{grid-column:2;grid-row:1/3;padding-top:16px}
+@media(max-width:900px){.embed .stage{margin-top:10px}}
 </style>
 </head>
 <body>
@@ -547,7 +555,8 @@ const C={steel:'#9aa0a6',cast:'#4b4f55',black:'#1c1d20',rubber:'#141416',chrome:
 const FLAG={red:'#d4342c',yellow:'#e5a50a',new:'#2f9e5a'};
 
 /* ================= STATE ================= */
-let veh=null, sel={}, picked=new Set(), mode='oem';
+const EMBED=document.documentElement.classList.contains('embed');
+let veh=null, sel={}, picked=new Set(), mode=EMBED?'up':'oem';
 let level='vehicle', cur={sys:null,part:null,step:0};
 let xray=false, schem=false, iso=false, isoUnit=null, explode=0, flags={}, reqsAll=[];
 const eff=slot=>{const id=sel[slot];if(id&&id!=='oem'){return {...optById(slot,id),oem:false}}return {...veh.slots[slot],oem:true}};
@@ -1074,7 +1083,7 @@ function viewAsm(){if(iso){setTargets();return viewIso()}const c=A.wheel.fl,sg=A
 controls.addEventListener('start',()=>{fly=null});
 
 /* ================= NAV ================= */
-let tab='overview';const visited=new Set();
+let tab=EMBED?'upgrades':'overview';const visited=new Set();
 function go(lv,o={}){
  level=lv;Object.assign(cur,o);
  if(lv==='vehicle'){cur.sys=null;cur.part=null;iso=false;isoUnit=null;viewVehicle()}
@@ -1389,8 +1398,12 @@ function loop(){
  renderer.render(scene,camera);
  requestAnimationFrame(loop);
 }
-{let v=null;try{v=JSON.parse(localStorage.getItem('bm.vehicle')||'null')}catch(e){}
- if(v&&CAT[v.make]){mk.value=v.make;fillModels();const i=CAT[v.make].findIndex(g=>g[0]===v.model&&v.year>=g[1]&&v.year<=g[2]);if(i>=0){md.value=i;fillYears();yr.value=v.year;fillSubs();if(v.sub)sb.value=v.sub}}else fillModels()}
+/* vehicle: ?v=make|model|year|sub from the main site, else the saved pick */
+const parseV=q=>{const[make,model,year,sub]=q.split('|');return{make,model,year:+year,sub:sub||null}};
+function pickVehicle(v){if(v&&CAT[v.make]){mk.value=v.make;fillModels();const i=CAT[v.make].findIndex(g=>g[0]===v.model&&v.year>=g[1]&&v.year<=g[2]);if(i>=0){md.value=i;fillYears();yr.value=v.year;fillSubs();sb.value=v.sub||''}}else fillModels()}
+{let v=null;try{const q=new URLSearchParams(location.search).get('v');v=q?parseV(q):JSON.parse(localStorage.getItem('bm.vehicle')||'null')}catch(e){}
+ pickVehicle(v)}
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='bm-vehicle')return;pickVehicle(parseV(e.data.v));load()});
 load();loop();
 }
 </script>
