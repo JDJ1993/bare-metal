@@ -1,5 +1,6 @@
-/* Which original era-archetype body and running-gear layout the Vehicle view draws for each catalog model line.
-   Body styles are generic (see bodies.js); wheelbase and overhangs are rough proportions to make each model line
+/* Which body and running-gear layout the Vehicle view draws for each catalog model line.
+   `like` names a body shaped after the real vehicle (likeness.js); lines without one still use a generic era body
+   (bodies.js), where wheelbase and overhangs are rough proportions to make each model line
    read differently, not published dimensions. Running gear follows the equipment the picked sub-model lists in
    catalog.js where it can (engine layout, automatic vs manual, disc vs drum); otherwise a common layout for the
    type. Paint colors are just period-style colors, not factory paint codes. */
@@ -12,7 +13,7 @@ const MAP = {
   'Chevrolet|3100 pickup · Advance Design': () => ({ arch: 'step50', color: C.seafoam, engine: 'i6' }),
   'Chevrolet|3100 pickup · Task Force': () => ({ arch: 'pickup', round: true, wb: 2.92, color: C.aqua, engine: 'i6', fs: 'beam', rs: 'leaf' }),
   'Chevrolet|C10 pickup': y => y <= 1966 ? { arch: 'pickup', wb: 2.92, color: C.cream, engine: 'i6', fs: y <= 1962 ? 'torsion' : 'sla', rs: 'coil', quad: y <= 1962, belt: 1.12, roof: 1.74 }
-    : y <= 1972 ? { arch: 'pickup', wb: 2.92, color: C.orange, engine: 'v8', fs: 'sla', rs: 'coil', strip: true, tankCab: true, belt: 1.1, roof: 1.72 }
+    : y <= 1972 ? { arch: 'pickup', wb: 2.92, color: C.orange, engine: 'v8', fs: 'sla', rs: 'coil', strip: true, tankCab: true, belt: 1.1, roof: 1.72, like: 'c10_67', year: y, shape: '1967-72 C10 Fleetside, short bed' }
       : { arch: 'pickup', wb: 2.98, color: C.silver, engine: 'v8', fs: 'sla', rs: 'leaf', belt: 1.18, roof: 1.8, w: 1.01 },
   'Chevrolet|K5 Blazer': () => ({ arch: 'utility', wb: 2.64, ro: .9, color: C.blue, white: true, engine: 'v8', fs: 'solid4', fsSpring: 'leaf', rs: 'leaf' }),
   'Chevrolet|Bel Air': y => y <= 1957 ? { arch: 'round50', wb: 2.92, color: y <= 1954 ? C.maroon : C.teal, engine: y <= 1954 ? 'i6' : 'v8', fs: 'sla', rs: 'leaf' }
@@ -24,7 +25,7 @@ const MAP = {
     : { arch: 'ute', wb: 2.95, hip: y >= 1968 ? .025 : 0, color: C.copper, engine: 'v8', fs: 'sla', rs: 'coil', bench: true },
   'Chevrolet|Chevelle': y => ({ arch: 'mid', wb: y >= 1968 ? 2.85 : 2.92, hip: y >= 1968 ? .03 : 0, color: y >= 1968 ? C.black : C.blue, engine: 'v8', fs: 'sla', rs: 'coil', exh: 'dual', wheel: 'rally', scoop: y >= 1970 }),
   'Chevrolet|Nova / Chevy II': y => ({ arch: 'mid', wb: 2.79, fo: .78, ro: .98, w: .9, belt: .95, roof: 1.36, hip: y >= 1968 ? .015 : 0, color: C.yellow, engine: y <= 1967 ? 'i6' : 'v8', fs: 'sla', rs: 'leaf', frame: 'unibody', bench: true }),
-  'Chevrolet|Camaro': y => ({ arch: 'pony', wb: 2.74, fast: y >= 1970 ? .9 : .5, fo: y >= 1970 ? .98 : .88, color: y >= 1970 ? C.orange : C.blue, engine: 'v8', fs: 'sla', rs: 'leaf', exh: 'dual' }),
+  'Chevrolet|Camaro': y => ({ ...(y <= 1969 ? { like: 'camaro67', year: y, shape: y === 1969 ? '1969 Camaro coupe' : '1967-68 Camaro coupe' } : {}), arch: 'pony', wb: 2.74, fast: y >= 1970 ? .9 : .5, fo: y >= 1970 ? .98 : .88, color: y >= 1970 ? C.orange : C.blue, engine: 'v8', fs: 'sla', rs: 'leaf', exh: 'dual' }),
 
   'Ford|F-1 / F-100 pickup': () => ({ arch: 'step50', color: C.blue, engine: 'i6' }),
   'Ford|F-100 pickup': y => y <= 1966 ? { arch: 'pickup', wb: 2.9, color: C.lime, engine: y <= 1964 ? 'i6' : 'v8', fs: y <= 1964 ? 'beam' : 'twinbeam', rs: 'leaf', belt: 1.13, roof: 1.76, quad: false }
@@ -40,7 +41,7 @@ const MAP = {
       : { arch: 'mid', wb: 2.93, color: C.teal, engine: 'v8', fs: 'sla', rs: 'leaf', frame: 'unibody' },
   'Ford|Galaxie': y => ({ arch: 'full', fins: y <= 1961, wb: 3.02, color: y <= 1964 ? C.white : C.maroon, engine: 'v8', fs: 'sla', rs: y >= 1965 ? 'coil' : 'leaf' }),
   'Ford|Falcon': () => ({ arch: 'mid', wb: 2.78, fo: .78, ro: 1.0, w: .88, belt: .93, roof: 1.36, color: C.aqua, engine: 'i6', fs: 'sla', rs: 'leaf', frame: 'unibody', bench: true }),
-  'Ford|Mustang': y => ({ arch: 'pony', wb: y >= 1971 ? 2.77 : 2.74, fast: y >= 1969 ? .95 : .8, fo: y >= 1969 ? .96 : .86, w: y >= 1971 ? .96 : .9, color: y >= 1969 ? C.yellow : C.red, engine: 'v8', fs: 'sla', rs: 'leaf', exh: 'dual', scoop: y >= 1969 }),
+  'Ford|Mustang': y => ({ ...(y <= 1966 ? { like: 'mustang65', year: y, shape: '1965-66 Mustang hardtop' } : {}), arch: 'pony', wb: y >= 1971 ? 2.77 : 2.74, fast: y >= 1969 ? .95 : .8, fo: y >= 1969 ? .96 : .86, w: y >= 1971 ? .96 : .9, color: y >= 1969 ? C.yellow : C.red, engine: 'v8', fs: 'sla', rs: 'leaf', exh: 'dual', scoop: y >= 1969 }),
   'Ford|Torino': y => ({ arch: 'mid', wb: 2.97, hip: .03, roof: 1.34, color: C.lime, engine: 'v8', fs: 'sla', rs: y >= 1972 ? 'coil' : 'leaf', frame: y >= 1972 ? 'ladder' : 'unibody', exh: 'dual' }),
 
   'Dodge|B / C-series pickup': () => ({ arch: 'step50', color: C.maroon, engine: 'i6' }),
@@ -83,6 +84,6 @@ export function specFor(v) {
   if (spec.WR) { P.WR = spec.WR; P.tireW = .13; }
   if (spec.lift) P.FY = .55 + spec.lift * .5;
   if (P.fb === 'disc' && spec.arch !== 'step50') P.booster = true;
-  spec.key = JSON.stringify([spec.arch, spec.wb, spec.fins, spec.hip, spec.fast, spec.coupe, P, spec.round, spec.quad, spec.scoop, spec.white, spec.strip, spec.tankCab, spec.w, spec.belt, spec.roof, spec.fo, spec.ro]);
+  spec.key = JSON.stringify([spec.arch, spec.wb, spec.fins, spec.hip, spec.fast, spec.coupe, P, spec.round, spec.quad, spec.scoop, spec.white, spec.strip, spec.tankCab, spec.w, spec.belt, spec.roof, spec.fo, spec.ro, spec.like, spec.like && spec.year]);
   return spec;
 }

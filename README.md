@@ -2,7 +2,7 @@
 
 A free, interactive shop manual for restoring 1950–1975 American classic trucks and muscle cars, starting with Chevy, Ford and Dodge.
 
-Mechanical and electrical focus: explore a 3D era-archetype vehicle, pull it apart, and find sourced specs, procedures and swap options with real-world requirements (tools, space, difficulty) for each job.
+Mechanical and electrical focus: explore a 3D model of the vehicle, pull it apart, and find sourced specs, procedures and swap options with real-world requirements (tools, space, difficulty) for each job.
 
 Live site: [baremetalmanual.com](https://baremetalmanual.com) (coming soon)
 
