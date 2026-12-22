@@ -122,7 +122,7 @@ function sysList() {
     body: { pickup: 'Cab, front sheet metal and slab-side bed', utility: 'Body, removable top, tailgate', ute: 'Body shell, cab and bed', sports: s.coupe ? 'Two-seat coupe body and glass' : 'Two-seat roadster body and windshield' }[s.arch] || 'Body shell, glass and interior',
   }[k] || d]);
 }
-const archNote = () => VH.spec && VH.spec.arch !== 'step50' ? `a generic ${VH.spec.label}` : "a generic early-'50s half-ton";
+const archNote = () => VH.spec && VH.spec.shape ? `shaped after the ${VH.spec.shape}` : VH.spec && VH.spec.arch !== 'step50' ? `a generic ${VH.spec.label}` : "a generic early-'50s half-ton";
 const SYS = [
   ['engine', 'Engine', 'Inline-6, carburetor, oil-bath air cleaner'],
   ['cooling', 'Cooling', 'Radiator, fan, water pump, hoses'],
@@ -225,7 +225,7 @@ function renderVehiclePanel() {
   $('#vPanel').innerHTML = `<div class="vsum">${ph ? `<img src="${ph.src.replace('-1600', '-800')}" alt="" width="96" height="54">` : ''}<div><b>${esc(VEHICLE.label)}</b><small>${sub ? esc(sub.name) : subs.length ? 'Sub-model not picked' : 'Model level'}</small></div><button class="btn" data-act="vehicle">Change</button></div>
     <div class="phead"><small>Explore</small><h2>Systems</h2><p class="lede">Tap a number on the vehicle, or a system here, to see it through the body and find its manual plates.</p></div>
     <ol class="sysList">${list.map(([k, n, d], j) => `<li><button data-v="${k}"><span class="no">${j + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${platesFor(k).length ? `<em>${platesFor(k).length > 1 ? platesFor(k).length + ' plates' : 'Plate'}</em>` : platesMaybe(k).length ? `<em class="maybe">May fit</em>` : ''}</button></li>`).join('')}</ol>
-    ${isArchetype() ? '' : `<p class="note">The 3D model is ${archNote()}: an original body style, not a replica of this model. Plates and equipment follow the vehicle you picked.</p>`}`;
+    ${isArchetype() ? '' : `<p class="note">The 3D model is ${archNote()}${VH.spec && VH.spec.shape ? ', drawn from published dimensions and photos. Not affiliated with or endorsed by the manufacturer' : ', not modeled on this vehicle yet'}. Plates and equipment follow the vehicle you picked.</p>`}`;
 }
 /* Callouts: a numbered pin on each system that tracks the model every frame, plus a label in a side column joined by a
    leader. Labels never re-sort while the camera moves (that reshuffle was the jitter): they fade out during a drag or fly,
