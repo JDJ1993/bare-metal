@@ -119,7 +119,7 @@ function sysList() {
     body: { pickup: 'Cab, front sheet metal and slab-side bed', utility: 'Body, removable top, tailgate', ute: 'Body shell, cab and bed', sports: s.coupe ? 'Two-seat coupe body and glass' : 'Two-seat roadster body and windshield' }[s.arch] || 'Body shell, glass and interior',
   }[k] || d]);
 }
-const archNote = () => VH.spec && VH.spec.arch !== 'step50' ? `a generic ${VH.spec.label}` : "a generic early-'50s half-ton";
+const archNote = () => VH.spec && VH.spec.shape ? `shaped after the ${VH.spec.shape}` : VH.spec && VH.spec.arch !== 'step50' ? `a generic ${VH.spec.label}` : "a generic early-'50s half-ton";
 const SYS = [
   ['engine', 'Engine', 'Inline-6, carburetor, oil-bath air cleaner'],
   ['cooling', 'Cooling', 'Radiator, fan, water pump, hoses'],
@@ -212,7 +212,7 @@ function renderVehiclePanel() {
     ${platesFor(s).length ? platesFor(s).map(p => `<div class="plateCard"><div><b>Shop manual · ${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Exploded, numbered, with parts list and teardown order</small></div><a class="btn pri" href="#manual-${p.id}">Open plate</a></div>`).join('')
       : `<div class="plateCard dim"><div><b>Shop manual plate</b><span>Not drawn yet</span><small>Nothing drawn yet for this system on ${esc(VEHICLE.label)}.</small></div></div>`}
     ${platesMaybe(s).map(p => `<div class="plateCard dim"><div><b>May fit · ${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Fits some versions of this vehicle. Pick the sub-model and options above the systems list to check.</small></div><a class="btn" href="#manual-${p.id}">Open plate</a></div>`).join('')}`
-    : `${vehiclePickerHtml()}<h2>Systems</h2><p class="lede">Tap a system to see it through the body and open its shop-manual plates.</p>${isArchetype() ? '' : `<p class="note">The 3D model is ${archNote()}: an original body style, not a replica of this model. Plates and equipment follow the vehicle you picked.</p>`}
+    : `${vehiclePickerHtml()}<h2>Systems</h2><p class="lede">Tap a system to see it through the body and open its shop-manual plates.</p>${isArchetype() ? '' : `<p class="note">The 3D model is ${archNote()}${VH.spec && VH.spec.shape ? ', drawn from published dimensions and photos. Not affiliated with or endorsed by the manufacturer' : ', not modeled on this vehicle yet'}. Plates and equipment follow the vehicle you picked.</p>`}
     <ol class="sysList">${sysList().map(([k, n, d], i) => `<li><button data-v="${k}"><span class="no">${i + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${platesFor(k).length ? `<em>${platesFor(k).length > 1 ? platesFor(k).length + ' plates' : 'Plate'}</em>` : platesMaybe(k).length ? `<em class="maybe">May fit</em>` : ''}</button></li>`).join('')}</ol>`;
 }
 function renderVehicleCallouts() {

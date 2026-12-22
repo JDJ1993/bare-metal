@@ -1,12 +1,13 @@
-/* Bare Metal Manual: original era-archetype bodies for every vehicle in the catalog.
-   IP guardrail (project brief): these are generic shapes for a TYPE of vehicle (a '60s slab-side pickup, a '60s
-   intermediate hardtop, a long-hood fastback, ...), built from simple lofted sections. They are deliberately not
-   modeled on any real body shell and carry no logos, badges or script. Mechanical layout comes from chassis.js.
+/* Bare Metal Manual: generic era bodies, and buildVehicle(), which picks the body for a catalog vehicle.
+   Model lines shaped after the real car live in likeness.js. Every other line uses a shape from this file: a TYPE
+   of vehicle (a '60s slab-side pickup, a '60s intermediate hardtop, a long-hood fastback, ...) built from simple
+   lofted sections. No body carries logos, badges or script. Mechanical layout comes from chassis.js.
    Axes: +x forward, +y up, -z driver (left) side. Units: meters. The wheelbase is centered on x = 0. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { V, kf, se, surface, sweep, rrect, lathe, tubeMesh, mesh } from './core.js';
 import { buildChassis } from './chassis.js';
+import { buildLikeness, hasLikeness } from './likeness.js';
 
 const TAU = Math.PI * 2;
 const cl = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -442,7 +443,7 @@ export function buildVehicle(M, spec) {
   const B = o => { o.traverse(c => c.isMesh && body.push(c)); return o; };
   const G = { root };
   for (const k of ['body', 'frame', 'engine', 'drivetrain', 'suspension', 'brakes', 'exhaust', 'cooling', 'fuel', 'electrical', 'wheels']) G['g' + { body: 'Body', frame: 'Frame', engine: 'Engine', drivetrain: 'Drive', suspension: 'Susp', brakes: 'Brakes', exhaust: 'Exhaust', cooling: 'Cool', fuel: 'Fuel', electrical: 'Elec', wheels: 'Wheels' }[k]] = S(k);
-  const { A } = buildBody(M, spec, G, B);
+  const { A } = hasLikeness(spec.like) ? buildLikeness(M, spec, o => B(G.gBody.add(o)), { interior }) : buildBody(M, spec, G, B);
   const P = { ...A.P, ...spec.P };
   const S0 = A.S[0];
   P.x0 = S0.x0; P.x1 = A.S[A.S.length - 1].x1;

@@ -41,7 +41,7 @@ export function buildChassis(M, P, G) {
       for (const x of [xb - .05, FX - .05, EX - .55, (FX + RX) / 2 - .2, RX + .65, RX - .1, xa + .05]) gFrame.add(mesh(new THREE.BoxGeometry(.07, .08, FW * 2), M.chassis, x, yk(x), 0));
     }
     // radiator support
-    gFrame.add(mesh(new THREE.BoxGeometry(.05, .05, FW * 2 + .2), M.chassis, P.radX - .06, EY - .12, 0));
+    gFrame.add(mesh(new THREE.BoxGeometry(.05, .05, FW * 2 + .2), M.chassis, P.radX - .06, Math.max(EY - .12, FY), 0));
   }
 
   /* ================= ENGINE ================= */
@@ -283,6 +283,7 @@ export function buildChassis(M, P, G) {
     const sd = Math.sign(z), wg = new THREE.Group(); wg.position.set(x, WR, z);
     const spin = new THREE.Group(); wg.add(spin);
     const tire = mesh(lathe(tireProfile, 120), M.tire); tire.rotation.x = Math.PI / 2; spin.add(tire);
+    if (P.whitewall) { M.whitewall ??= new THREE.MeshStandardMaterial({ color: '#e6e3da', roughness: .8, side: THREE.DoubleSide }); spin.add(mesh(new THREE.RingGeometry(R * .80, R * .835, 72), M.whitewall, 0, 0, sd * (tw + .0012))); }
     const rr = P.rimR || .19, W = tw * .82;
     const rimProf = [[rr, -W], [rr + .006, -W + .004], [rr - .004, -W + .012], [rr - .015, -W * .6], [rr - .02, 0], [rr - .015, W * .6], [rr - .004, W - .012], [rr + .006, W - .004], [rr, W], [rr - .01, W - .01], [rr - .03, W * .55], [rr - .05, W * .5], [rr * .55, W * .35], [rr * .4, W * .5], [rr * .25, W * .55]];
     const wm = P.wheel === 'rally' ? M.steel : P.wheel === 'chrome' ? M.chrome : M.paintWheel || M.paint;
