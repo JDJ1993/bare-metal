@@ -104,9 +104,10 @@ export function patch(outline, holes, at) {
   const H = (holes || []).map(h => area(h) > 0 ? h.slice().reverse() : h), faces = THREE.ShapeUtils.triangulateShape(v2(o), H.map(v2)), all = o.concat(...H), pos = [], nrm = [], e = .002, a = V(), b = V();
   for (const [u, v] of all) { const p = at(u, v); pos.push(p.x, p.y, p.z); a.copy(at(u + e, v)).sub(at(u - e, v)); b.copy(at(u, v + e)).sub(at(u, v - e)); a.cross(b).normalize(); nrm.push(a.x, a.y, a.z); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setIndex(faces.flat());
-  // agree winding with the normals
-  const p0 = V(...pos.slice(faces[0][0] * 3, faces[0][0] * 3 + 3)), p1 = V(...pos.slice(faces[0][1] * 3, faces[0][1] * 3 + 3)), p2 = V(...pos.slice(faces[0][2] * 3, faces[0][2] * 3 + 3));
-  if (p1.sub(p0).cross(p2.sub(p0)).dot(V(...nrm.slice(faces[0][0] * 3, faces[0][0] * 3 + 3))) < 0) g.setIndex(faces.map(f => [f[0], f[2], f[1]]).flat());
+  // agree winding with the normals; summed over every face because single slivers give no reliable sign
+  const vec = (arr, k) => V(arr[k * 3], arr[k * 3 + 1], arr[k * 3 + 2]); let agree = 0;
+  for (const [i, j, k] of faces) { const p0 = vec(pos, i); agree += vec(pos, j).sub(p0).cross(vec(pos, k).sub(p0)).dot(vec(nrm, i)); }
+  if (agree < 0) g.setIndex(faces.map(f => [f[0], f[2], f[1]]).flat());
   return g;
 }
 export const flip = g => { const i = [...g.index.array]; for (let k = 0; k < i.length; k += 3) [i[k + 1], i[k + 2]] = [i[k + 2], i[k + 1]]; g.setIndex(i); const n = g.attributes.normal; for (let k = 0; k < n.count; k++) n.setXYZ(k, -n.getX(k), -n.getY(k), -n.getZ(k)); return g; };
@@ -159,7 +160,7 @@ export function wheelwells(sh, M, add, depth = .26) {
 /* ---------- greenhouse ----------
    G: { rail: [[x, y]] side-view roofline from windshield base over the roof to the backlight base (at the pillars),
         ctr: matching [[x, y]] on the centerline, seg: [i, j] rail indexes where the windshield ends and the backlight starts,
-        side(x, y): half width, belt(x): bottom of the side panel, dlo: [polygons] side glass, posts: [[x0,y0,x1,y1,r]] } */
+        side(x, y): half width, backPow: higher = flat backlight set between raised sail panels, belt(x): bottom of the side panel, dlo: [polygons] side glass, posts: [[x0,y0,x1,y1,r]] } */
 export function greenhouse(G, M, add) {
   const cr = pts => new THREE.CatmullRomCurve3(pts.map(([x, y]) => V(x, y, 0)), false, 'catmullrom', .5);
   const pw = G.pow || 2.6, parts = [[0, G.seg[0], 'glass'], [G.seg[0], G.seg[1], 'roof'], [G.seg[1], G.rail.length - 1, 'back']];
@@ -167,7 +168,7 @@ export function greenhouse(G, M, add) {
   for (const [a, b, kind] of parts) {
     const rc = cr(G.rail.slice(a, b + 1)), cc = cr(G.ctr.slice(a, b + 1)), st = kind === 'roof';
     const at = (t, s, off = 0) => { // t across -1..1, s along 0..1
-      const r = rc.getPoint(s), c = cc.getPoint(s), zr = G.side(r.x, r.y), k = Math.abs(t) ** (st ? pw : 2);
+      const r = rc.getPoint(s), c = cc.getPoint(s), zr = G.side(r.x, r.y), k = Math.abs(t) ** (st ? pw : kind === 'back' ? G.backPow || 2 : 2);
       const p = V(lerp(c.x, r.x, k), lerp(c.y, r.y, k), t * zr); if (off) p.y -= off; return p;
     };
     for (let i = a === 0 ? 0 : 1; i <= 24; i++) { const r = rc.getPoint(i / 24); railAll.push([r.x, r.y]); }
