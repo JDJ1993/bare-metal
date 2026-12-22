@@ -23,14 +23,14 @@ const MAP = {
   'Chevrolet|Impala': y => ({ arch: 'full', fins: y <= 1961, wb: 3.02, color: y <= 1964 ? C.red : C.blue, engine: 'v8', fs: 'sla', rs: 'coil', exh: 'dual' }),
   'Chevrolet|El Camino': y => y <= 1960 ? { arch: 'ute', wb: 3.0, w: .99, color: C.aqua, engine: 'v8', fs: 'sla', rs: 'coil', bench: true }
     : { arch: 'ute', wb: 2.95, hip: y >= 1968 ? .025 : 0, color: C.copper, engine: 'v8', fs: 'sla', rs: 'coil', bench: true },
-  'Chevrolet|Chevelle': y => ({ arch: 'mid', wb: y >= 1968 ? 2.85 : 2.92, hip: y >= 1968 ? .03 : 0, color: y >= 1968 ? C.black : C.blue, engine: 'v8', fs: 'sla', rs: 'coil', exh: 'dual', wheel: 'rally', scoop: y >= 1970 }),
+  'Chevrolet|Chevelle': y => ({ ...(y >= 1968 && y <= 1972 ? { like: 'chevelle68', year: y, shape: `${y >= 1971 ? '1971-72' : y} Chevelle sport coupe` } : {}), arch: 'mid', wb: y >= 1968 ? 2.85 : 2.92, hip: y >= 1968 ? .03 : 0, color: y >= 1968 ? C.black : C.blue, engine: 'v8', fs: 'sla', rs: 'coil', exh: 'dual', wheel: 'rally', scoop: y >= 1970 }),
   'Chevrolet|Nova / Chevy II': y => ({ arch: 'mid', wb: 2.79, fo: .78, ro: .98, w: .9, belt: .95, roof: 1.36, hip: y >= 1968 ? .015 : 0, color: C.yellow, engine: y <= 1967 ? 'i6' : 'v8', fs: 'sla', rs: 'leaf', frame: 'unibody', bench: true }),
   'Chevrolet|Camaro': y => ({ ...(y <= 1969 ? { like: 'camaro67', year: y, shape: y === 1969 ? '1969 Camaro coupe' : '1967-68 Camaro coupe' } : {}), arch: 'pony', wb: 2.74, fast: y >= 1970 ? .9 : .5, fo: y >= 1970 ? .98 : .88, color: y >= 1970 ? C.orange : C.blue, engine: 'v8', fs: 'sla', rs: 'leaf', exh: 'dual' }),
 
   'Ford|F-1 / F-100 pickup': () => ({ arch: 'step50', color: C.blue, engine: 'i6' }),
   'Ford|F-100 pickup': y => y <= 1966 ? { arch: 'pickup', wb: 2.9, color: C.lime, engine: y <= 1964 ? 'i6' : 'v8', fs: y <= 1964 ? 'beam' : 'twinbeam', rs: 'leaf', belt: 1.13, roof: 1.76, quad: false }
-    : { arch: 'pickup', wb: 2.92, color: C.red, engine: 'v8', fs: 'twinbeam', rs: 'leaf', belt: 1.17, roof: 1.79, strip: true },
-  'Ford|Bronco': () => ({ arch: 'utility', wb: 2.34, fo: .62, ro: .72, w: .86, color: C.yellow, white: true, engine: 'v8', fs: 'solid4', fsSpring: 'coil', rs: 'leaf' }),
+    : { arch: 'pickup', wb: 2.92, color: C.red, engine: 'v8', fs: 'twinbeam', rs: 'leaf', belt: 1.17, roof: 1.79, strip: true, ...(y <= 1972 ? { like: 'f100_67', year: y, shape: '1967-72 F-100 Styleside, short bed' } : {}) },
+  'Ford|Bronco': y => ({ like: 'bronco66', year: y, shape: '1966-77 Bronco wagon', arch: 'utility', wb: 2.34, fo: .62, ro: .72, w: .86, color: C.yellow, white: true, engine: 'v8', fs: 'solid4', fsSpring: 'coil', rs: 'leaf' }),
   'Ford|Ranchero': y => y <= 1959 ? { arch: 'ute', wb: 2.95, w: .98, color: C.cream, engine: 'v8', fs: 'sla', rs: 'leaf', bench: true }
     : y <= 1966 ? { arch: 'ute', wb: 2.78, w: .9, fo: .8, ro: 1.0, color: C.teal, engine: 'i6', fs: 'sla', rs: 'leaf', frame: 'unibody', bench: true }
       : { arch: 'ute', wb: 2.95, hip: .02, color: C.gold, engine: 'v8', fs: 'sla', rs: 'leaf', bench: true },
@@ -54,7 +54,7 @@ const MAP = {
   'Dodge|Dart': y => y <= 1961 ? { arch: 'full', fins: true, wb: 2.99, color: C.white, engine: 'v8', fs: 'torsion', rs: 'leaf', frame: 'unibody' }
     : { arch: 'mid', wb: y <= 1966 ? 2.82 : 2.82, fo: .8, ro: 1.0, w: .9, belt: .95, color: C.lime, engine: y <= 1966 ? 'i6' : 'v8', fs: 'torsion', rs: 'leaf', frame: 'unibody', bench: true },
   'Dodge|Polara': y => ({ arch: 'full', fins: y <= 1961, wb: 3.1, color: C.silver, engine: 'v8', fs: 'torsion', rs: 'leaf', frame: 'unibody', bpillar: false }),
-  'Dodge|Charger': y => ({ arch: 'pony', wb: y >= 1971 ? 2.92 : 2.97, fast: y <= 1967 ? 1.0 : .6, fo: 1.0, ro: 1.15, w: .98, roof: 1.33, color: y <= 1967 ? C.silver : C.black, engine: 'v8', fs: 'torsion', rs: 'leaf', exh: 'dual', quad: false }),
+  'Dodge|Charger': y => ({ ...(y >= 1968 && y <= 1970 ? { like: 'charger68', year: y, shape: `${y} Charger` } : {}), arch: 'pony', wb: y >= 1971 ? 2.92 : 2.97, fast: y <= 1967 ? 1.0 : .6, fo: 1.0, ro: 1.15, w: .98, roof: 1.33, color: y <= 1967 ? C.silver : C.black, engine: 'v8', fs: 'torsion', rs: 'leaf', exh: 'dual', quad: false }),
   'Dodge|Super Bee': () => ({ arch: 'mid', wb: 2.95, hip: .03, color: C.yellow, engine: 'v8', fs: 'torsion', rs: 'leaf', frame: 'unibody', exh: 'dual', wheel: 'steel', scoop: true }),
   'Dodge|Challenger': () => ({ arch: 'pony', wb: 2.79, fast: .35, w: .97, belt: .92, roof: 1.27, color: C.plum, engine: 'v8', fs: 'torsion', rs: 'leaf', exh: 'dual', quad: true, scoop: true }),
 };
