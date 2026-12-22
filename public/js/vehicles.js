@@ -15,7 +15,7 @@ const MAP = {
   'Chevrolet|C10 pickup': y => y <= 1966 ? { arch: 'pickup', wb: 2.92, color: C.cream, engine: 'i6', fs: y <= 1962 ? 'torsion' : 'sla', rs: 'coil', quad: y <= 1962, belt: 1.12, roof: 1.74 }
     : y <= 1972 ? { arch: 'pickup', wb: 2.92, color: C.orange, engine: 'v8', fs: 'sla', rs: 'coil', strip: true, tankCab: true, belt: 1.1, roof: 1.72, like: 'c10_67', year: y, shape: '1967-72 C10 Fleetside, short bed' }
       : { arch: 'pickup', wb: 2.98, color: C.silver, engine: 'v8', fs: 'sla', rs: 'leaf', belt: 1.18, roof: 1.8, w: 1.01 },
-  'Chevrolet|K5 Blazer': () => ({ arch: 'utility', wb: 2.64, ro: .9, color: C.blue, white: true, engine: 'v8', fs: 'solid4', fsSpring: 'leaf', rs: 'leaf' }),
+  'Chevrolet|K5 Blazer': y => ({ ...(y <= 1972 ? { like: 'blazer69', year: y, shape: '1969-72 K5 Blazer' } : {}), arch: 'utility', wb: 2.64, ro: .9, color: C.blue, white: true, engine: 'v8', fs: 'solid4', fsSpring: 'leaf', rs: 'leaf' }),
   'Chevrolet|Bel Air': y => y <= 1957 ? { arch: 'round50', wb: 2.92, color: y <= 1954 ? C.maroon : C.teal, engine: y <= 1954 ? 'i6' : 'v8', fs: 'sla', rs: 'leaf' }
     : { arch: 'full', fins: y <= 1961, wb: 3.02, color: C.cream, engine: 'v8', fs: 'sla', rs: 'coil', bpillar: true },
   'Chevrolet|Corvette': y => y <= 1962 ? { arch: 'sports', coupe: false, wb: 2.59, color: C.white, engine: y <= 1954 ? 'i6' : 'v8', fs: 'sla', rs: 'leaf', exh: 'dual' }
@@ -24,7 +24,7 @@ const MAP = {
   'Chevrolet|El Camino': y => y <= 1960 ? { arch: 'ute', wb: 3.0, w: .99, color: C.aqua, engine: 'v8', fs: 'sla', rs: 'coil', bench: true }
     : { arch: 'ute', wb: 2.95, hip: y >= 1968 ? .025 : 0, color: C.copper, engine: 'v8', fs: 'sla', rs: 'coil', bench: true },
   'Chevrolet|Chevelle': y => ({ ...(y >= 1968 && y <= 1972 ? { like: 'chevelle68', year: y, shape: `${y >= 1971 ? '1971-72' : y} Chevelle sport coupe` } : {}), arch: 'mid', wb: y >= 1968 ? 2.85 : 2.92, hip: y >= 1968 ? .03 : 0, color: y >= 1968 ? C.black : C.blue, engine: 'v8', fs: 'sla', rs: 'coil', exh: 'dual', wheel: 'rally', scoop: y >= 1970 }),
-  'Chevrolet|Nova / Chevy II': y => ({ arch: 'mid', wb: 2.79, fo: .78, ro: .98, w: .9, belt: .95, roof: 1.36, hip: y >= 1968 ? .015 : 0, color: C.yellow, engine: y <= 1967 ? 'i6' : 'v8', fs: 'sla', rs: 'leaf', frame: 'unibody', bench: true }),
+  'Chevrolet|Nova / Chevy II': y => ({ ...(y >= 1968 && y <= 1972 ? { like: 'nova68', year: y, shape: '1968-72 Nova coupe' } : {}), arch: 'mid', wb: 2.79, fo: .78, ro: .98, w: .9, belt: .95, roof: 1.36, hip: y >= 1968 ? .015 : 0, color: C.yellow, engine: y <= 1967 ? 'i6' : 'v8', fs: 'sla', rs: 'leaf', frame: 'unibody', bench: true }),
   'Chevrolet|Camaro': y => ({ ...(y <= 1969 ? { like: 'camaro67', year: y, shape: y === 1969 ? '1969 Camaro coupe' : '1967-68 Camaro coupe' } : {}), arch: 'pony', wb: 2.74, fast: y >= 1970 ? .9 : .5, fo: y >= 1970 ? .98 : .88, color: y >= 1970 ? C.orange : C.blue, engine: 'v8', fs: 'sla', rs: 'leaf', exh: 'dual' }),
 
   'Ford|F-1 / F-100 pickup': () => ({ arch: 'step50', color: C.blue, engine: 'i6' }),
@@ -46,7 +46,7 @@ const MAP = {
 
   'Dodge|B / C-series pickup': () => ({ arch: 'step50', color: C.maroon, engine: 'i6' }),
   'Dodge|D100 Sweptline pickup': y => ({ arch: 'pickup', wb: 2.89, color: C.blue, engine: y <= 1966 ? 'i6' : 'v8', fs: 'beam', rs: 'leaf', belt: 1.16, roof: 1.78, quad: y <= 1965 }),
-  'Dodge|D100 pickup': () => ({ arch: 'pickup', wb: 2.92, color: C.gold, engine: 'v8', fs: 'sla', rs: 'leaf', belt: 1.17, roof: 1.79 }),
+  'Dodge|D100 pickup': y => ({ like: 'd100_72', year: y, shape: '1972-75 D100 Sweptline, short bed', dims: 'its published wheelbase', arch: 'pickup', wb: 2.92, color: C.gold, engine: 'v8', fs: 'sla', rs: 'leaf', belt: 1.17, roof: 1.79 }),
   'Dodge|Power Wagon': () => ({ arch: 'pickup', round: true, wb: 3.2, fo: .9, color: C.green, engine: 'i6', fs: 'solid4', fsSpring: 'leaf', rs: 'leaf', WR: .45, lift: .2 }),
   'Dodge|Coronet': y => y <= 1956 ? { arch: 'round50', wb: 3.03, color: C.green, engine: y <= 1952 ? 'i6' : 'v8', fs: 'sla', rs: 'leaf' }
     : y <= 1959 ? { arch: 'full', fins: true, wb: 3.0, color: C.cream, engine: 'v8', fs: 'torsion', rs: 'leaf' }
@@ -56,7 +56,7 @@ const MAP = {
   'Dodge|Polara': y => ({ arch: 'full', fins: y <= 1961, wb: 3.1, color: C.silver, engine: 'v8', fs: 'torsion', rs: 'leaf', frame: 'unibody', bpillar: false }),
   'Dodge|Charger': y => ({ ...(y >= 1968 && y <= 1970 ? { like: 'charger68', year: y, shape: `${y} Charger` } : {}), arch: 'pony', wb: y >= 1971 ? 2.92 : 2.97, fast: y <= 1967 ? 1.0 : .6, fo: 1.0, ro: 1.15, w: .98, roof: 1.33, color: y <= 1967 ? C.silver : C.black, engine: 'v8', fs: 'torsion', rs: 'leaf', exh: 'dual', quad: false }),
   'Dodge|Super Bee': () => ({ arch: 'mid', wb: 2.95, hip: .03, color: C.yellow, engine: 'v8', fs: 'torsion', rs: 'leaf', frame: 'unibody', exh: 'dual', wheel: 'steel', scoop: true }),
-  'Dodge|Challenger': () => ({ arch: 'pony', wb: 2.79, fast: .35, w: .97, belt: .92, roof: 1.27, color: C.plum, engine: 'v8', fs: 'torsion', rs: 'leaf', exh: 'dual', quad: true, scoop: true }),
+  'Dodge|Challenger': y => ({ like: 'challenger70', year: y, shape: `${y >= 1972 ? '1972-74' : y} Challenger hardtop`, arch: 'pony', wb: 2.79, fast: .35, w: .97, belt: .92, roof: 1.27, color: C.plum, engine: 'v8', fs: 'torsion', rs: 'leaf', exh: 'dual', quad: true, scoop: true }),
 };
 
 const ARCH_NAMES = {

@@ -1,7 +1,7 @@
 /* Bare Metal Manual: bodies that follow a specific vehicle's proportions and features, built on sheetmetal.js.
    Wheelbase, overall length, height and tread are published figures (docs/specs/body-dimensions.md); everything in between is
    shaped by eye. Never add manufacturer logos, badges, script or plate text here. */
-/* muscle cars: likeness-muscle.js, Ford trucks: likeness-trucks.js, shared parts: likeness-parts.js */
+/* muscle cars: likeness-muscle.js, Ford and Dodge trucks: likeness-trucks.js, shared parts: likeness-parts.js */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { V, IN, kf, mesh } from './core.js';
@@ -139,6 +139,29 @@ L.camaro67 = o => {
   };
 };
 
+/* ===== shared 1967-72 Chevrolet truck front clip: grille by year, lamps, bumper ===== */
+function chevyTruckFront(sh, M, add, y) {
+  const x0 = sh.S.x0;
+  const lampZ = .775, ly = .885;
+  const open = roundPoly([[-.885, .755], [.885, .755], [.885, 1.015], [-.885, 1.015]], .03);
+  endFace(sh, 'front', [{ pts: open, both: false, depth: y < 1969 ? .03 : .06, back: y < 1969 ? M.whiteTop : M.dark, wall: M.satinChrome, trim: y < 1969 ? .005 : .012 }], M, add);
+  for (const s of [1, -1]) { // square lamp housings at both ends of the grille
+    const h = mesh(new RoundedBoxGeometry(.05, .245, .205, 4, y >= 1971 ? .012 : .045), y >= 1971 ? M.blackPaint : M.satinChrome, sh.front(ly, lampZ) - .042, ly, s * lampZ); add(h);
+  }
+  headlamp(sh, lampZ, ly, .086, .008, M, add);
+  if (y >= 1971) bars(sh, 'front', grid(-.655, .655, .768, 1.002, 26, 7), .03, .006, .014, M.satinChrome, add);
+  else if (y >= 1969) {
+    bars(sh, 'front', grid(-.655, .655, .77, 1.0, 40, 10), .045, .004, .01, M.blackPaint, add); bars(sh, 'front', [[-.665, .885, .665, .885]], .006, .068, .022, M.satinChrome, add);
+    for (const s of [1, -1]) add(mesh(new RoundedBoxGeometry(.014, .05, .14, 3, .006), M.lens, sh.front(.885, .57) + .008, .885, s * .57));
+  } else for (const [a, b] of [[.795, .868], [.910, .980]]) { // white panel with two trimmed slots, amber lamps at the ends of the lower one
+    bars(sh, 'front', [[-.62, (a + b) / 2, .62, (a + b) / 2]], .022, b - a, .01, M.dark, add);
+    loop(roundPoly([[-.62, a], [.62, a], [.62, b], [-.62, b]], .015).map(([z, q]) => V(sh.front(q, z) - .014, q, z)), .007, M.chrome, add);
+    if (a < .85) for (const s of [1, -1]) add(mesh(new RoundedBoxGeometry(.014, .05, .15, 3, .006), M.amber, sh.front(.832, .52) - .012, .832, s * .52));
+  }
+  const f = z => sh.front(.70, z) + .055; blade([[f(0), 0], [f(.4), .4], [f(.75), .75], [f(.9) - .02, .93], [x0 - .12, 1.0]], .665, .155, .04, M, add);
+  if (y >= 1971) for (const s of [1, -1]) add(mesh(new RoundedBoxGeometry(.02, .055, .17, 3, .01), M.amber, f(.55) + .018, .67, s * .55));
+}
+
 /* ===== 1967-72 C10 Fleetside, 115 in wheelbase: 188.5 long, about 71 high ===== */
 L.c10_67 = o => {
   const y = o.year, FX = 57.5 * IN, RX = -FX, WR = .365, x0 = 2.225, cr = -.415, bx0 = -.44, x1 = -2.44, W = .995;
@@ -174,30 +197,13 @@ L.c10_67 = o => {
   return {
     S, B, GH, FX, RX, WR, truck: true,
     detail(sh, M, add, bed) {
-      const lampZ = .775, ly = .885;
-      const open = roundPoly([[-.885, .755], [.885, .755], [.885, 1.015], [-.885, 1.015]], .03);
-      endFace(sh, 'front', [{ pts: open, both: false, depth: y < 1969 ? .03 : .06, back: y < 1969 ? M.whiteTop : M.dark, wall: M.satinChrome, trim: y < 1969 ? .005 : .012 }], M, add);
-      for (const s of [1, -1]) { // square lamp housings at both ends of the grille
-        const h = mesh(new RoundedBoxGeometry(.05, .245, .205, 4, y >= 1971 ? .012 : .045), y >= 1971 ? M.blackPaint : M.satinChrome, sh.front(ly, lampZ) - .042, ly, s * lampZ); add(h);
-      }
-      headlamp(sh, lampZ, ly, .086, .008, M, add);
-      if (y >= 1971) bars(sh, 'front', grid(-.655, .655, .768, 1.002, 26, 7), .03, .006, .014, M.satinChrome, add);
-      else if (y >= 1969) {
-        bars(sh, 'front', grid(-.655, .655, .77, 1.0, 40, 10), .045, .004, .01, M.blackPaint, add); bars(sh, 'front', [[-.665, .885, .665, .885]], .006, .068, .022, M.satinChrome, add);
-        for (const s of [1, -1]) add(mesh(new RoundedBoxGeometry(.014, .05, .14, 3, .006), M.lens, sh.front(.885, .57) + .008, .885, s * .57));
-      } else for (const [a, b] of [[.795, .868], [.910, .980]]) { // white panel with two trimmed slots, amber lamps at the ends of the lower one
-        bars(sh, 'front', [[-.62, (a + b) / 2, .62, (a + b) / 2]], .022, b - a, .01, M.dark, add);
-        loop(roundPoly([[-.62, a], [.62, a], [.62, b], [-.62, b]], .015).map(([z, q]) => V(sh.front(q, z) - .014, q, z)), .007, M.chrome, add);
-        if (a < .85) for (const s of [1, -1]) add(mesh(new RoundedBoxGeometry(.014, .05, .15, 3, .006), M.amber, sh.front(.832, .52) - .012, .832, s * .52));
-      }
+      chevyTruckFront(sh, M, add, y);
       for (const s of [1, -1]) {
-                if (y >= 1968) { add(mesh(new RoundedBoxGeometry(.105, .058, .016, 3, .007), M.amber, x0 - .24, .90, s * (sh.sideZ(x0 - .24, .90) + .003))); add(mesh(new RoundedBoxGeometry(.105, .058, .016, 3, .007), M.redLens, x1 + .22, .90, s * (bed.sideZ(x1 + .22, .90) + .003))); }
+        if (y >= 1968) { add(mesh(new RoundedBoxGeometry(.105, .058, .016, 3, .007), M.amber, x0 - .24, .90, s * (sh.sideZ(x0 - .24, .90) + .003))); add(mesh(new RoundedBoxGeometry(.105, .058, .016, 3, .007), M.redLens, x1 + .22, .90, s * (bed.sideZ(x1 + .22, .90) + .003))); }
         seam(sh, [[.50, .53], [.50, .8], [.50, .96], [.49, 1.10]], s, M, add); seam(sh, [[-.32, .53], [-.32, .8], [-.32, 1.10]], s, M, add);
         topSeam(sh, [[x0 - .02, s * .80], [FX, s * .81], [.66, s * .83]], M, add);
       }
       topSeam(sh, Array.from({ length: 13 }, (_, i) => { const z = -.83 + 1.66 * i / 12; return [.70 + .09 * (1 - (z / .83) ** 2), z]; }), M, add);
-      const f = z => sh.front(.70, z) + .055; blade([[f(0), 0], [f(.4), .4], [f(.75), .75], [f(.9) - .02, .93], [x0 - .12, 1.0]], .665, .155, .04, M, add);
-      if (y >= 1971) for (const s of [1, -1]) add(mesh(new RoundedBoxGeometry(.02, .055, .17, 3, .01), M.amber, f(.55) + .018, .67, s * .55));
       // bed: outer rear face with upright lamps, tailgate, wood-strip floor
       endFace({ ...bed, trimmed: x => bed.trimmed(x).slice(0, bed.lineRow(7)).concat([[1.10, .893], [1.10, 0]]) }, 'rear', [{ pts: roundPoly([[.915, .80], [.965, .80], [.965, 1.02], [.915, 1.02]], .012), depth: .012, back: M.redLens, trim: .006 }], M, add);
       for (const s of [1, -1]) line([V(x1 - .002, .60, s * .885), V(x1 - .002, 1.095, s * .885)], .003, M.dark, add);
@@ -209,6 +215,52 @@ L.c10_67 = o => {
     },
     inter: { dashX: .42, dashY: 1.17, seatX: -.10, seatY: .84, w: .42, bench: true, wheelY: 1.24, wheelR: .21 },
     P: { FX, RX, TF: 63.1 * IN / 2, TR: 61.1 * IN / 2, WR, FY: .53, FW: .43, EX: FX - .28, frame: 'ladder', tireW: .1, rimR: .19, wheel: o.wheel || 'steel', lugs: 5, radX: FX + .46, radH: .5, tank: { x: -.33, y: 1.0, w: 1.1, l: .12, h: .34 } },
+  };
+};
+
+/* ===== 1969-72 K5 Blazer: wb 104, 177.5 long, 79 wide; C10 front clip with a one-piece body and lift-off top ===== */
+L.blazer69 = o => {
+  const y = o.year, FX = 52 * IN, RX = -FX, WR = .39, x0 = 2.085, x1 = -2.265, W = 1.0;
+  const S = {
+    x0, x1, side: 5, blend: .2,
+    bot: kf([[x0, .62], [FX + .5, .60], [FX + .44, .53], [FX - .47, .53], [RX + .47, .53], [RX - .44, .58], [x1, .60]]),
+    lines: [
+      { y: .52, z: W - .075 }, { y: .65, z: W - .03, r: .06 }, { y: .845, z: kf([[x0, W - .03], [FX, W], [x1, W]]), r: .05 }, { y: .965, z: kf([[x0, W - .034], [FX, W - .004], [x1, W - .004]]), r: .012 }, { y: .995, z: kf([[x0, W - .062], [FX, W - .032], [x1, W - .032]]), r: .012 },
+      { y: kf([[x0, 1.065], [FX, 1.105], [.4, 1.125], [x1, 1.125]]), z: kf([[x0, .885], [FX, .905], [x1, .905]]), r: .03 },
+      { y: kf([[x0, 1.068], [FX, 1.112], [.4, 1.14], [x1, 1.14]]), z: kf([[x0, .79], [FX, .80], [x1, .84]]), r: .03 },
+      { y: kf([[x0, 1.105], [FX, 1.158], [.5, 1.19], [x1, 1.15]]), z: kf([[x0, .70], [FX, .72], [.5, .74], [x1, .70]]), r: .025 },
+      { y: kf([[x0, 1.108], [FX, 1.168], [.5, 1.20], [x1, 1.15]]), z: 0 }],
+    arches: [{ x: FX, y: WR + .01, rx: .455, ry: .43, p: 2.5, lip: .008 }, { x: RX, y: WR + .01, rx: .455, ry: .43, p: 2.5, lip: .008 }],
+    nose: (yy, z) => .02 - .05 * (z / .95) ** 3 - (yy > 1.0 ? (yy - 1.0) * .15 : 0) - (yy < .72 ? (.72 - yy) * .35 : 0),
+    tail: () => 0, open: [.48, x1 + .03, 6],
+  };
+  const side = (x, yy) => .892 - Math.max(0, yy - 1.12) * .19 - Math.max(0, yy - 1.60) * .22;
+  const GH = {
+    rail: [[.46, 1.13], [.31, 1.39], [.145, 1.672], [0, 1.728], [-.80, 1.752], [-2.02, 1.735], [-2.12, 1.60], [-2.235, 1.13]],
+    ctr: [[.63, 1.195], [.42, 1.45], [.195, 1.71], [0, 1.778], [-.80, 1.80], [-2.05, 1.775], [-2.14, 1.60], [-2.25, 1.135]],
+    seg: [2, 5], pow: 5, side, belt: () => 1.115, bl: { t: .82, a: .20, b: .86, t2: .82 },
+    dlo: [roundPoly([[.345, 1.165], [.095, 1.62], [.03, 1.66], [-.48, 1.675], [-.52, 1.63], [-.54, 1.165]], .03), roundPoly([[-.74, 1.205], [-.72, 1.655], [-1.82, 1.655], [-1.99, 1.205]], .05)], posts: [[.105, 1.165, .07, 1.645, .009]],
+  };
+  return {
+    S, GH, FX, RX, WR,
+    prep(M) { GH.roofMat = GH.sideMat = M.whiteTop; },
+    detail(sh, M, add) {
+      chevyTruckFront(sh, M, add, y);
+      for (const s of [1, -1]) {
+        add(mesh(new RoundedBoxGeometry(.105, .058, .016, 3, .007), M.amber, x0 - .24, .90, s * (sh.sideZ(x0 - .24, .90) + .003))); add(mesh(new RoundedBoxGeometry(.105, .058, .016, 3, .007), M.redLens, x1 + .18, .90, s * (sh.sideZ(x1 + .18, .90) + .003)));
+        seam(sh, [[.38, .56], [.38, .8], [.38, .96], [.37, 1.10]], s, M, add); seam(sh, [[-.60, .56], [-.60, .8], [-.60, 1.10]], s, M, add);
+        topSeam(sh, [[x0 - .02, s * .80], [FX, s * .81], [.54, s * .83]], M, add);
+      }
+      topSeam(sh, Array.from({ length: 13 }, (_, i) => { const z = -.83 + 1.66 * i / 12; return [.58 + .09 * (1 - (z / .83) ** 2), z]; }), M, add);
+      endFace(sh, 'rear', [{ pts: roundPoly([[.885, .80], [.935, .80], [.935, 1.02], [.885, 1.02]], .012), depth: .012, back: M.redLens, trim: .006 }], M, add);
+      for (const s of [1, -1]) line([V(x1 - .002, .66, s * .85), V(x1 - .002, 1.115, s * .85)], .003, M.dark, add);
+      line([V(x1 - .002, .665, -.85), V(x1 - .002, .665, .85)], .003, M.dark, add);
+      loop(roundPoly([[-.78, .75], [.78, .75], [.78, 1.02], [-.78, 1.02]], .04).map(([z, q]) => V(x1 - .001, q, z)), .005, M.paint, add);
+      blade([[x1 - .06, 0], [x1 - .06, .5], [x1 - .055, .85], [x1 - .02, .97]], .63, .13, .035, M, add);
+      handle(sh, -.47, 1.045, M, add); mirror(sh, .28, 1.16, M, add); tub(M, add, .46, x1 + .04, .86, .58, 1.12); rearSeat(M, add, -1.15, .84, .46);
+    },
+    inter: { dashX: .30, dashY: 1.17, seatX: -.24, seatY: .84, w: .42, bench: false, wheelY: 1.24, wheelR: .21 },
+    P: { FX, RX, TF: 63.1 * IN / 2, TR: 61.1 * IN / 2, WR, FY: .56, FW: .43, EX: FX - .28, frame: 'ladder', tireW: .11, rimR: .19, wheel: o.wheel || 'cap', lugs: 6, radX: FX + .46, radH: .5, tank: { x: RX - .45, y: .60, w: .8, l: .5, h: .2 } },
   };
 };
 
