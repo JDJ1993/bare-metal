@@ -62,6 +62,7 @@ export function shellGeometry(sh) {
   for (const a of S.arches || []) for (const e of [1, -1]) xs.add(a.x + e * (a.rx + .0008));
   if (S.open) { xs.add(S.open[0]); xs.add(S.open[1]); }
   for (const x of S.stations || []) xs.add(x);
+  xs.add(S.x0); xs.add(S.x1); // the even steps can round just past the ends
   const X = [...xs].filter(x => x <= S.x0 && x >= S.x1).sort((a, b) => b - a), pos = [], idx = [];
   const cutRow = S.open ? lineRow(S.open[2]) : 1e9; let half = 0;
   for (const x of X) {

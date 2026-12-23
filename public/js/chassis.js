@@ -32,9 +32,10 @@ export function buildChassis(M, P, G) {
     };
     if (P.frame === 'unibody') {
       // welded-in front and rear rails, rockers and floor pan
+      const rz = P.rockZ ?? TF + .05;
       for (const sd of [1, -1]) { rail(EX - .5, xb, sd * FW); rail(xa, RX + .7, sd * FW); }
-      for (const sd of [1, -1]) gFrame.add(mesh(new THREE.BoxGeometry(FX - RX - .9, .1, .08), M.chassis, (FX + RX) / 2 - .1, FY + .02, sd * (TF + .05)));
-      gFrame.add(mesh(new THREE.BoxGeometry(FX - RX - .8, .012, (TF + .05) * 2), M.chassis, (FX + RX) / 2 - .1, FY + .03, 0));
+      for (const sd of [1, -1]) gFrame.add(mesh(new THREE.BoxGeometry(FX - RX - .9, .1, .08), M.chassis, (FX + RX) / 2 - .1, FY + .02, sd * rz));
+      gFrame.add(mesh(new THREE.BoxGeometry(FX - RX - .8, .012, rz * 2), M.chassis, (FX + RX) / 2 - .1, FY + .03, 0));
       gFrame.add(mesh(new THREE.BoxGeometry(.5, .07, .2), M.chassis, (FX + RX) / 2, FY + .07, 0)); // tunnel
     } else {
       for (const sd of [1, -1]) rail(xa, xb, sd * FW);
@@ -130,9 +131,9 @@ export function buildChassis(M, P, G) {
 
   /* ================= COOLING ================= */
   {
-    const rx = P.radX, rh = P.radH || .42, ry = EY + .16;
-    gCool.add(mesh(new THREE.BoxGeometry(.06, rh, FW * 2 + .06), M.radiator, rx, ry, 0)); M.radiator.map.repeat.set(4, 4);
-    for (const sd of [1, -1]) gCool.add(mesh(new RoundedBoxGeometry(.08, rh + .04, .07, 3, .02), M.blackPaint, rx, ry, sd * (FW + .06)));
+    const rx = P.radX, rh = P.radH || .42, ry = P.radY ?? EY + .16, rw = P.radW ?? FW;
+    gCool.add(mesh(new THREE.BoxGeometry(.06, rh, rw * 2 + .06), M.radiator, rx, ry, 0)); M.radiator.map.repeat.set(4, 4);
+    for (const sd of [1, -1]) gCool.add(mesh(new RoundedBoxGeometry(.08, rh + .04, .07, 3, .02), M.blackPaint, rx, ry, sd * (rw + .06)));
     gCool.add(mesh(new THREE.CylinderGeometry(.028, .028, .03, 20), M.brass, rx, ry + rh / 2 + .02, .2));
     gCool.add(tubeMesh([V(rx - .02, ry + rh / 2 - .05, .1), V((rx + fx) / 2, wpY + .1, .05), V(fx + .02, wpY + .12, 0)], .022, M.rubber));
     gCool.add(tubeMesh([V(rx - .02, ry - rh / 2 + .06, -.15), V((rx + fx) / 2, ey, -.1), V(fx + .05, wpY - .05, -.03)], .022, M.rubber));

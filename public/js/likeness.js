@@ -8,9 +8,12 @@ import { V, IN, kf, mesh } from './core.js';
 import { grid, both, tub, rearSeat, handle, mirror, pickupBox } from './likeness-parts.js';
 import { MUSCLE } from './likeness-muscle.js';
 import { TRUCKS } from './likeness-trucks.js';
+import { CHEVY } from './likeness-chevy.js';
+import { FORD } from './likeness-ford.js';
+import { DODGE } from './likeness-dodge.js';
 import { makeShell, shellGeometry, endFace, wheelwells, greenhouse, roundPoly, ring, bars, seam, topSeam, headlamp, blade, loop, line } from './sheetmetal.js';
 
-const L = { ...MUSCLE, ...TRUCKS };
+const L = { ...MUSCLE, ...TRUCKS, ...CHEVY, ...FORD, ...DODGE };
 
 /* ===== 1965-66 Mustang: wb 108, 181.6 long, 68.2 wide, 51.1 high ===== */
 L.mustang65 = o => {
@@ -270,7 +273,8 @@ export function buildLikeness(M, spec, add, { interior }) {
   A.prep?.(M);
   add(mesh(shellGeometry(sh), M.paint)); wheelwells(sh, M, add);
   if (bed) { add(mesh(shellGeometry(bed), M.paint)); wheelwells(bed, M, add, .2); }
-  greenhouse(A.GH, M, add); A.detail(sh, M, add, bed); interior(M, add, A.inter);
+  if (!A.GH.screen) greenhouse(A.GH, M, add);
+  A.detail(sh, M, add, bed); interior(M, add, A.inter);
   // the shape buildVehicle() expects from an archetype
   const g = A.GH, yb = g.rail[0][1], yr = Math.max(...g.ctr.map(p => p[1]));
   return { A: { ...A, S: [{ ...A.S, top: x => sh.topY(x) }].concat(A.B ? [A.B] : []), GH: [{ yb, yr, F: y => y > (yb + yr) / 2 ? g.rail[g.seg[0]][0] : g.rail[0][0] }] } };
