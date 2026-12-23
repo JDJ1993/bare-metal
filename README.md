@@ -10,7 +10,7 @@ Preview: [bare-metal.jdjadv93.workers.dev](https://bare-metal.jdjadv93.workers.d
 
 ## Tech
 
-- Static site, no build step: `public/index.html` (three sections: Explore, Manual, Upgrades) with ES modules in `public/js/` (`truck.js` vehicle model, `plates.js` plate registry with one module per plate in `plates/`, `core.js` shared helpers, `catalog.js` vehicle catalog, `app.js` UI); the upgrade planner lives in `public/planner.html` and reads the same catalog; the Upgrades section embeds it with `?embed=1&v=make|model|year|sub`
+- Static site, no build step: `public/index.html` (three sections: Explore, Manual, Upgrades) with ES modules in `public/js/` (`bodies.js`, `chassis.js` and `likeness*.js` vehicle models, `plates.js` plate registry with one module per plate in `plates/`, `core.js` shared helpers, `catalog.js` vehicle catalog, `app.js` UI); the upgrade planner lives in `public/planner.html` and reads the same catalog; the Upgrades section embeds it with `?embed=1&v=make|model|year|sub`
 - All 3D is procedural: no downloaded models or textures, so no asset licenses to track
 - Vehicle images (vehicle sheet + Photo mode in Explore) live in `public/img/vehicles/`, keyed by catalog model line in `public/js/photos.js`; vehicles without one show only the 3D body. Source, license and credit for each are in `public/img/vehicles/CREDITS.md`
 - [three.js](https://threejs.org/) 0.160 loaded from jsDelivr via an import map

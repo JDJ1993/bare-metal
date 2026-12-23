@@ -1,6 +1,6 @@
 /* Which body and running-gear layout the Vehicle view draws for each catalog model line.
-   `like` names a body shaped after the real vehicle (likeness.js); only the 1950-54 3100 uses its own
-   model (truck.js). The wb, fo, ro, w, belt and roof numbers here are rough proportions for the generic era body
+   `like` names a body shaped after the real vehicle (likeness.js); every catalog
+   line has one. The wb, fo, ro, w, belt and roof numbers here are rough proportions for the generic era body
    (bodies.js), the fallback when a line has no `like`; they are not published dimensions. Running gear follows the equipment the picked sub-model lists in
    catalog.js where it can (engine layout, automatic vs manual, disc vs drum); otherwise a common layout for the
    type. Paint colors are just period-style colors, not factory paint codes. */
@@ -8,9 +8,9 @@ import { EQ, equipped, eqIs } from './catalog.js';
 
 const C = { seafoam: '#6a9484', green: '#3f5e4b', red: '#7d1d1a', blue: '#2c4a6b', cream: '#d9cfb4', black: '#121314', teal: '#2f6f6c', yellow: '#c99a1e', orange: '#b5541c', silver: '#9aa1a6', maroon: '#4e1a22', aqua: '#7fb3ad', copper: '#8a4a2a', lime: '#7a8f2a', white: '#e8e6df', plum: '#4b2a52', gold: '#a88a48', brown: '#4a3426' };
 
-/* model line -> (year) => spec. arch: step50 | pickup | utility | round50 | full | mid | pony | sports | ute */
+/* model line -> (year) => spec. arch: pickup | utility | round50 | full | mid | pony | sports | ute */
 const MAP = {
-  'Chevrolet|3100 pickup · Advance Design': () => ({ arch: 'step50', color: C.seafoam, engine: 'i6' }),
+  'Chevrolet|3100 pickup · Advance Design': () => ({ arch: 'pickup', round: true, step: true, tankCab: true, wb: 2.946, color: C.seafoam, engine: 'i6', fs: 'beam', rs: 'leaf' }),
   'Chevrolet|3100 pickup · Task Force': () => ({ arch: 'pickup', round: true, wb: 2.92, color: C.aqua, engine: 'i6', fs: 'beam', rs: 'leaf' }),
   'Chevrolet|C10 pickup': y => y <= 1966 ? { arch: 'pickup', wb: 2.92, color: C.cream, engine: 'i6', fs: y <= 1962 ? 'torsion' : 'sla', rs: 'coil', quad: y <= 1962, belt: 1.12, roof: 1.74 }
     : y <= 1972 ? { arch: 'pickup', wb: 2.92, color: C.orange, engine: 'v8', fs: 'sla', rs: 'coil', strip: true, tankCab: true, belt: 1.1, roof: 1.72, like: 'c10_67', year: y, shape: '1967-72 C10 Fleetside, short bed' }
@@ -67,6 +67,7 @@ const pick = (y, ...rows) => rows.find(r => y <= r[0]).slice(1); // [last year, 
 const as = (like, ...rows) => y => { const [name, dims, photos] = pick(y, ...rows); return { like, year: y, shape: name.replace('*', y), ...(dims ? { dims } : {}), ...(photos === false ? { photos } : {}) }; };
 const FULL = [[1959], [1960, SOME], [1961], [1963, SOME], [1965], [1966, SOME], [1968], [1975, SOME]]; // years of full-size Chevrolet with published figures
 const LIKE = {
+  'Chevrolet|3100 pickup · Advance Design': as('advance', [1950, '1950 Advance Design 3100 step-side'], [1951, '1951 Advance Design 3100 step-side'], [1952, '1952 Advance Design 3100 step-side'], [1953, '1953 Advance Design 3100 step-side'], [1955, '1954-55 Advance Design 3100 step-side']),
   'Chevrolet|3100 pickup · Task Force': as('taskforce', [1959, '1955-59 Task Force step-side, short bed', WB]),
   'Chevrolet|C10 pickup': as('c10', [1963, '1960-63 C10 Fleetside, short bed'], [1966, '1964-66 C10 Fleetside, short bed'], [1975, '1973-75 C10 Fleetside, short bed', SOME]),
   'Chevrolet|C10 pickup · Square Body': as('c10', [1975, '1973-75 C10 Fleetside, short bed', SOME]),
@@ -98,12 +99,12 @@ const LIKE = {
 };
 
 const ARCH_NAMES = {
-  step50: "early-'50s step-side pickup", pickup: "'60s-'70s slab-side pickup", utility: 'short-wheelbase 4x4 utility', round50: "early-'50s full-size car",
+  pickup: "'60s-'70s slab-side pickup", utility: 'short-wheelbase 4x4 utility', round50: "early-'50s full-size car",
   full: "'60s full-size hardtop", mid: "'60s-'70s intermediate hardtop", pony: 'long-hood fastback coupe', sports: 'two-seat sports car', ute: 'car-based pickup',
 };
 
 export function specFor(v) {
-  const k = v.make + '|' + v.model, f = MAP[k]; let s = f ? f(v.year) : { arch: 'step50', color: C.green, engine: 'i6' };
+  const k = v.make + '|' + v.model, f = MAP[k]; let s = f ? f(v.year) : { arch: 'pickup', round: true, color: C.green, engine: 'i6' };
   if (!s.like && LIKE[k]) s = { ...s, ...LIKE[k](v.year) };
   const eq = equipped(v), spec = { ...s, P: {} };
   // follow the picked sub-model's equipment where it says enough
@@ -113,7 +114,7 @@ export function specFor(v) {
   spec.trans = /automatic|Hydra-Matic|Powerglide|TorqueFlite|Cruise-O-Matic/.test(tn) ? 'auto' : tn ? 'manual' : (s.trans || 'manual');
   if (eq.brakes && eqIs(eq.brakes, 'disc-front')) spec.fb = 'disc';
   if (eq.brakes === 'disc-4-jl8') { spec.fb = 'disc'; spec.rb = 'disc'; }
-  if (eq.axle === 'gm-torque-tube' && spec.arch !== 'step50') spec.rs = spec.rs || 'leaf';
+  if (eq.axle === 'gm-torque-tube') spec.rs = spec.rs || 'leaf';
   spec.label = ARCH_NAMES[spec.arch];
   const P = spec.P;
   P.engine = spec.engine || 'v8'; P.trans = spec.trans; P.fs = spec.fs || 'sla'; P.rs = spec.rs || 'leaf'; P.fsSpring = spec.fsSpring;
@@ -122,7 +123,7 @@ export function specFor(v) {
   if (spec.wheel) P.wheel = spec.wheel;
   if (spec.WR) { P.WR = spec.WR; P.tireW = .13; }
   if (spec.lift) P.FY = .55 + spec.lift * .5;
-  if (P.fb === 'disc' && spec.arch !== 'step50') P.booster = true;
+  if (P.fb === 'disc') P.booster = true;
   spec.key = JSON.stringify([spec.arch, spec.wb, spec.fins, spec.hip, spec.fast, spec.coupe, P, spec.round, spec.quad, spec.scoop, spec.white, spec.strip, spec.tankCab, spec.w, spec.belt, spec.roof, spec.fo, spec.ro, spec.like, spec.like && spec.year]);
   return spec;
 }

@@ -436,7 +436,7 @@ export function buildBody(M, spec, G, B) {
   return { A, main, shells };
 }
 
-/* full vehicle: body + chassis + system groups. Returns the same contract as buildTruck. */
+/* full vehicle: body + chassis + system groups. */
 export function buildVehicle(M, spec) {
   const root = new THREE.Group(), body = [], sys = {};
   const S = (k) => { const g = new THREE.Group(); g.name = k; root.add(g); sys[k] = { group: g, anchor: V() }; return g; };
@@ -446,13 +446,13 @@ export function buildVehicle(M, spec) {
   const { A } = hasLikeness(spec.like) ? buildLikeness(M, spec, o => B(G.gBody.add(o)), { interior }) : buildBody(M, spec, G, B);
   const P = { ...A.P, ...spec.P };
   const S0 = A.S[0];
-  P.x0 = S0.x0; P.x1 = A.S[A.S.length - 1].x1;
+  P.x0 = S0.x0; P.x1 = A.xEnd ?? A.S[A.S.length - 1].x1; // step-side boxes are separate parts, so they give their own end
   // engine height: air cleaner just under the hood line
   const off = P.engine === 'v8' ? .6 : .63;
   P.EY = P.EY ?? Math.max(P.WR - .05, S0.top(P.EX + .05) - .045 - off);
   P.colX = A.inter.dashX - .08; P.colY = A.inter.wheelY - .12;
-  P.mc = V(A.GH[0] ? A.GH[0].F(A.GH[0].yb) + .12 : P.EX - .7, P.EY + .42, -.45);
-  P.bat = V(P.radX - .22, P.EY + .28, P.FW + .17);
+  P.mc ??= V(A.GH[0] ? A.GH[0].F(A.GH[0].yb) + .12 : P.EX - .7, P.EY + .42, -.45);
+  P.bat ??= V(P.radX - .22, P.EY + .28, P.FW + .17);
   const wheels = buildChassis(M, P, G);
   // power bulge where the engine stands taller than the hood line
   { const hy = S0.top(P.EX), need = P.airTop + .025 - hy;

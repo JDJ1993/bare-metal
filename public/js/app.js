@@ -7,7 +7,6 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { V, IN, materials, studioEnv, blobTex, TEX } from './core.js';
-import { buildTruck, DIM, truckFinish } from './truck.js';
 import { buildVehicle } from './bodies.js';
 import { specFor } from './vehicles.js';
 import { photoFor } from './photos.js';
@@ -81,18 +80,14 @@ function initVehicle() {
   renderVehiclePanel(); renderVehicleCallouts(); renderVehiclePhoto(); host.querySelector('.loading')?.remove();
   r.domElement.addEventListener('pointerdown', () => { VH.fly = null; });
 }
-/* Build (or rebuild) the 3D model for the picked vehicle: the original '50s step-side, or a parametric era-archetype body. */
+/* Build (or rebuild) the 3D model for the picked vehicle: a body shaped after the real one. */
 function loadVehicleModel() {
   const spec = VH.spec = specFor(VEHICLE);
   if (VH.T && VH.T.key === spec.key) return;
   if (VH.T) { VH.scene.remove(VH.T.root); VH.T.root.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); }
-  const M = VH.M;
-  let T;
-  if (spec.arch === 'step50') { T = buildTruck(M); T.dim = { ...DIM, TRR: DIM.TRR, len: 5, mid: -.1 }; }
-  else T = buildVehicle(M, spec);
+  const M = VH.M, T = buildVehicle(M, spec);
   T.key = spec.key; VH.T = T; VH.scene.add(T.root);
   M.paint.color.set(spec.color); M.dash.color.set(spec.color);
-  truckFinish(M, spec.arch === 'step50');
   $$('[data-paint]').forEach(b => b.setAttribute('aria-pressed', 'false')); $('#vPaintDot').style.background = spec.color;
   VH.all = []; T.root.traverse(o => { if (o.isMesh) { o.userData.mat = o.material; VH.all.push(o); } });
   if (VH.blob) placeBlobs();
@@ -105,24 +100,23 @@ function placeBlobs() {
 }
 /* System list text follows the layout actually drawn for the picked vehicle. */
 function sysList() {
-  const s = VH.spec || { arch: 'step50' };
-  if (s.arch === 'step50') return SYS;
-  const P = s.P, car = !['pickup', 'utility'].includes(s.arch);
+  const s = VH.spec; if (!s) return SYS;
+  const P = s.P, tube = VH.T && VH.T.P.torqueTube, car = !['pickup', 'utility'].includes(s.arch);
   const fs = { beam: 'Solid I-beam front axle on leaf springs', sla: 'Independent A-arm front with coil springs', torsion: 'Independent A-arm front with torsion bars', twinbeam: 'Twin I-beam front with coil springs', solid4: `Solid 4x4 front axle on ${P.fsSpring === 'coil' ? 'coil' : 'leaf'} springs` }[P.fs];
   const rs = { leaf: 'leaf-spring rear', coil: 'coil-spring rear with control arms', irs: 'independent rear with transverse leaf' }[P.rs];
   return SYS.map(([k, n, d]) => [k, n, {
     engine: P.engine === 'v8' ? 'V8, 4-barrel carburetor, air cleaner' : 'Inline-6, carburetor, air cleaner',
     fuel: `Tank${s.arch === 'pickup' && s.tankCab ? ' behind the seat' : car ? ' under the trunk floor' : ''}, fuel line to the pump`,
     electrical: 'Charging system, starter, battery',
-    drivetrain: `Bell housing, ${P.trans === 'auto' ? 'automatic' : 'manual'} transmission, open driveshaft, ${P.rs === 'irs' ? 'frame-mounted differential' : 'rear axle'}${P.fs === 'solid4' ? ', transfer case' : ''}`,
+    drivetrain: `Bell housing, ${P.trans === 'auto' ? 'automatic' : 'manual'} transmission, ${tube ? 'enclosed driveshaft (torque tube)' : 'open driveshaft'}, ${P.rs === 'irs' ? 'frame-mounted differential' : 'rear axle'}${P.fs === 'solid4' ? ', transfer case' : ''}`,
     brakes: `${P.fb === 'disc' ? (P.rb === 'disc' ? 'Four-wheel disc' : 'Front disc, rear drum') : 'Four-wheel hydraulic drums'}`,
     suspension: `${fs}, ${rs}, steering box`,
     exhaust: P.exh === 'dual' ? 'Dual exhaust and mufflers' : 'Single exhaust and muffler',
     frame: P.frame === 'unibody' ? 'Unit body with welded-in frame rails' : 'Full ladder frame with rear kick-up',
-    body: { pickup: 'Cab, front sheet metal and slab-side bed', utility: 'Body, removable top, tailgate', ute: 'Body shell, cab and bed', sports: s.coupe ? 'Two-seat coupe body and glass' : 'Two-seat roadster body and windshield' }[s.arch] || 'Body shell, glass and interior',
+    body: s.step ? 'Cab, hood, fenders, step-side bed' : { pickup: 'Cab, front sheet metal and slab-side bed', utility: 'Body, removable top, tailgate', ute: 'Body shell, cab and bed', sports: s.coupe ? 'Two-seat coupe body and glass' : 'Two-seat roadster body and windshield' }[s.arch] || 'Body shell, glass and interior',
   }[k] || d]);
 }
-const archNote = () => VH.spec && VH.spec.shape ? `shaped after the ${VH.spec.shape}` : VH.spec && VH.spec.arch !== 'step50' ? `a generic ${VH.spec.label}` : "a generic early-'50s half-ton";
+const archNote = () => VH.spec && VH.spec.shape ? `shaped after the ${VH.spec.shape}` : `a generic ${VH.spec ? VH.spec.label : 'body'}`;
 const SYS = [
   ['engine', 'Engine', 'Inline-6, carburetor, oil-bath air cleaner'],
   ['cooling', 'Cooling', 'Radiator, fan, water pump, hoses'],
@@ -137,7 +131,6 @@ const SYS = [
 ];
 const platesFor = sys => PLATE_LIST.filter(p => p.sys === sys && fitsVehicle(p));
 const platesMaybe = sys => PLATE_LIST.filter(p => p.sys === sys && fitLevel(p) === 'some');
-const isArchetype = () => VEHICLE.make === 'Chevrolet' && VEHICLE.model === '3100 pickup · Advance Design';
 const csrc = id => { const x = CSRC[id]; return x ? `<a href="${x.u}" target="_blank" rel="noopener" title="${esc(x.what)}">${esc(x.t)}</a>` : esc(id); };
 const stChip = st => `<span class="chip ${st}">${st === 'sourced' ? 'Sourced' : st === 'draft' ? 'Draft' : 'Not sourced yet'}</span>`;
 /* Vehicle picker card: make, model line, year, sub-model, then the sub-model's factory equipment with option pickers. */
@@ -214,7 +207,7 @@ function renderVehiclePanel() {
   if (info) {
     const yes = platesFor(s), some = platesMaybe(s);
     $('#vPanel').innerHTML = `<div class="phead"><small>System ${i + 1} of ${list.length}</small><h2>${esc(info[1])}</h2><p class="lede">${esc(info[2])}</p></div>
-      <p class="note">Layout is ${archNote()}, not a factory print of ${isArchetype() ? 'one truck' : 'this vehicle'}.</p>
+      <p class="note">Layout is ${archNote()}, not a factory print of this vehicle.</p>
       <h4>In the shop manual</h4>
       ${yes.length ? yes.map(card).join('') : `<div class="plateCard dim"><div><b>Shop manual</b><span>No plate drawn yet</span><small>Nothing is drawn yet for this system on ${esc(VEHICLE.label)}.</small></div></div>`}
       ${some.map(maybe).join('')}
@@ -225,7 +218,7 @@ function renderVehiclePanel() {
   $('#vPanel').innerHTML = `<div class="vsum">${ph ? `<img src="${ph.src.replace('-1600', '-800')}" alt="" width="96" height="54">` : ''}<div><b>${esc(VEHICLE.label)}</b><small>${sub ? esc(sub.name) : subs.length ? 'Sub-model not picked' : 'Model level'}</small></div><button class="btn" data-act="vehicle">Change</button></div>
     <div class="phead"><small>Explore</small><h2>Systems</h2><p class="lede">Tap a number on the vehicle, or a system here, to see it through the body and find its manual plates.</p></div>
     <ol class="sysList">${list.map(([k, n, d], j) => `<li><button data-v="${k}"><span class="no">${j + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${platesFor(k).length ? `<em>${platesFor(k).length > 1 ? platesFor(k).length + ' plates' : 'Plate'}</em>` : platesMaybe(k).length ? `<em class="maybe">May fit</em>` : ''}</button></li>`).join('')}</ol>
-    ${isArchetype() ? '' : `<p class="note">The 3D model is ${archNote()}${VH.spec && VH.spec.shape ? `, drawn from ${VH.spec.dims || 'published dimensions'}${VH.spec.photos === false ? '' : ' and photos'}. Not affiliated with or endorsed by the manufacturer` : ', not modeled on this vehicle yet'}. Plates and equipment follow the vehicle you picked.</p>`}`;
+    <p class="note">The 3D model is ${archNote()}${VH.spec && VH.spec.shape ? `, drawn from ${VH.spec.dims || 'published dimensions'}${VH.spec.photos === false ? '' : ' and photos'}. Not affiliated with or endorsed by the manufacturer` : ', not modeled on this vehicle yet'}. Plates and equipment follow the vehicle you picked.</p>`;
 }
 /* Callouts: a numbered pin on each system that tracks the model every frame, plus a label in a side column joined by a
    leader. Labels never re-sort while the camera moves (that reshuffle was the jitter): they fade out during a drag or fly,

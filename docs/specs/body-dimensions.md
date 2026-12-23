@@ -23,6 +23,7 @@ These shapes come from `likeness-kit.js` and one record per year group in `liken
 
 | Vehicle | Wheelbase | Length | Width | Height | Front / rear tread | Source |
 |---|---|---|---|---|---|---|
+| 1950-55 Advance Design 3100 (first-series 1955) | 116 in | 191.3 in without a rear bumper, 196.6 in with one | 74.5 in | 75.6 in | 56.75 / 61 in | wheelbase: [Wikipedia](https://en.wikipedia.org/wiki/Chevrolet_Advance_Design), which also lists both lengths as the shortest of their year groups; 191.25 in length, width and tread for 1953: [itstillruns.com](https://itstillruns.com/1953-chevrolet-c3100-pickup-specs-7512840.html); 196.6 in length, width and 56.5 / 61 in tread for 1950: [Ataman museum](https://www.atamanmuseum.com/?p=7384); height for 1947: [carsized.com](https://www.carsized.com/en-us/cars/chevrolet-3100-1947-2-door-pickup/) |
 | 1955-59 Task Force step-side | 114 in | by eye | by eye | by eye | by eye | wheelbase: Wikipedia; the rest by eye |
 | 1960-66 C10 Fleetside short | 115 in | 186.9 in | 78.75 in | 71.25 in | by eye | [Wikipedia](https://en.wikipedia.org/wiki/Chevrolet_C/K_(first_generation)) (it flags the length as self-published) |
 | 1973-75 C10 Fleetside short | 117.5 in | 191.5 in | by eye (about 79.6 in) | 69.8 in | by eye | [Wikipedia](https://en.wikipedia.org/wiki/Chevrolet_C/K_(third_generation)) |
@@ -85,6 +86,12 @@ These shapes come from `likeness-kit.js` and one record per year group in `liken
 Grille, lamp and trim changes by year follow photos and Wikipedia's year-by-year notes. One body style is drawn per line, usually the two-door hardtop, whatever trim is picked. Pickups are drawn with the short bed. Bel Air years from 1958 on use the Impala shell with plainer trim, although from 1971 on many were sold as sedans. The 1950-54 Chevrolet, 1953-54 Coronet, 1966-70 Falcon, 1954-71 Dodge pickup and 1973-75 F-100 shapes are the least certain sizes.
 
 ## Year changes on the hand-built shapes
+
+Advance Design year changes:
+
+- **Sourced:** vent windows from 1951; five-bar grille and two-pane windshield through 1953, crossbar grille and one-piece windshield from 1954; angled bed rails before 1954, flat after; round tail lamps from 1954; torque tube through 1954, open driveshaft in 1955 ([Wikipedia](https://en.wikipedia.org/wiki/Chevrolet_Advance_Design)). Driver-side cowl vent last used in 1950; 1952 bumpers and hubcaps painted gray and no rear bumper offered ([spotter's guide](https://hotrod.gregwapling.com/chev-trucks-47-55/advance-design-spotters-guide.html)).
+- **Conflict:** that guide says parking lamps first appeared in 1954, but photos of 1951 trucks show small lamps at the top corners of the five-bar grille. They are drawn as in the photos.
+- **By eye from photos:** all panel curves, the split of front and rear overhang, box height, grille bar spacing, lamp positions, the single left tail lamp before 1954, and the battery and master cylinder positions under the floor. A chrome grille, a rear bumper (except 1952) and the plain rear window without corner windows are drawn on every year, although some were options. The 3600 and 3800 are drawn as a 3100. Door handles do not change by year, and 1955 reuses the 1954 body.
 
 C10 year changes (large rear window and side markers from 1968, blunter hood and new grille for 1969, egg-crate grille for 1971) follow the Wikipedia article above.
 
