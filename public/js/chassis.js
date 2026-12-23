@@ -1,5 +1,4 @@
-/* Bare Metal Manual: parametric running gear for the era-archetype bodies (everything except the '50s step-side,
-   which keeps its own hand-built chassis in truck.js).
+/* Bare Metal Manual: parametric running gear for the era-archetype bodies (every vehicle in the Vehicle view).
    Layouts are generic for the type (ladder or unit-body rails, inline-6 or V8, beam / A-arm / torsion-bar / twin
    I-beam / solid 4x4 front, leaf / coil / independent rear, drum or disc brakes), not a factory print of one vehicle.
    Axes: +x forward, +y up, -z driver (left) side. Units: meters. */
@@ -154,8 +153,9 @@ export function buildChassis(M, P, G) {
     const lf = []; for (let i = 0; i <= 20; i++) { const z = -(TR - .15) + 2 * (TR - .15) * i / 20; lf.push(V(RX - .14, axY - .1 + .05 * (z / TR) ** 2, z)); }
     for (let k = 0; k < 4; k++) gSusp.add(mesh(sweep(rrect(.008, .05, .002, 1), lf.map(p => p.clone().add(V(0, -k * .009, 0))), V(1, 0, 0)), M.chassis)); // transverse leaf
   } else {
-    gDrive.add(tubeMesh([V(tailX, ey - .01, 0), V(RX + .2, axY + .03, 0)], .038, M.steel, 16));
-    for (const p of [V(tailX - .02, ey - .01, 0), V(RX + .19, axY + .03, 0)]) gDrive.add(mesh(new THREE.SphereGeometry(.03, 16, 10), M.iron, p.x, p.y, p.z));
+    if (P.torqueTube) { gDrive.add(tubeMesh([V(tailX, ey - .01, 0), V(RX + .1, axY, 0)], .042, M.chassis, 20)); gDrive.add(mesh(new THREE.SphereGeometry(.07, 24, 16), M.chassis, tailX, ey - .01, 0)); } // driveshaft runs inside a tube bolted to the axle, one ball joint at the front
+    else gDrive.add(tubeMesh([V(tailX, ey - .01, 0), V(RX + .2, axY + .03, 0)], .038, M.steel, 16));
+    if (!P.torqueTube) for (const p of [V(tailX - .02, ey - .01, 0), V(RX + .19, axY + .03, 0)]) gDrive.add(mesh(new THREE.SphereGeometry(.03, 16, 10), M.iron, p.x, p.y, p.z));
     const pump = mesh(lathe([[0, -.1], [.08, -.095], [.13, -.05], [.145, 0], [.13, .06], [.08, .1], [0, .105]], 48), M.iron); pump.rotation.x = Math.PI / 2; pump.position.set(RX, axY, 0); gDrive.add(pump);
     const cover = mesh(new THREE.SphereGeometry(.12, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), M.iron); cover.rotation.z = Math.PI / 2; cover.position.set(RX - .07, axY, 0); cover.scale.set(.5, 1, 1); gDrive.add(cover);
     for (const sd of [1, -1]) { const t = mesh(new THREE.CylinderGeometry(.036, .045, TR - .2, 24), M.chassis, RX, axY, sd * (TR / 2 + .03)); t.rotation.x = Math.PI / 2; gDrive.add(t); }
@@ -296,6 +296,8 @@ export function buildChassis(M, P, G) {
     } else if (P.wheel === 'cap') {
       const c = mesh(lathe([[0, 0], [rr - .02, 0], [rr - .025, .012], [rr * .6, .035], [rr * .2, .045], [0, .046]], 64), M.chrome); c.rotation.x = sd * Math.PI / 2; c.position.z = sd * W * .45; spin.add(c);
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, f = mesh(new THREE.BoxGeometry(.004, rr * .35, .006), M.satinChrome, Math.cos(a) * rr * .55, Math.sin(a) * rr * .55, sd * (W * .45 + .03)); f.rotation.z = a + Math.PI / 2; spin.add(f); }
+    } else if (P.wheel === 'dome') { // painted steel wheel with a small domed hubcap
+      const c = mesh(lathe([[0, 0], [.122, 0], [.124, .008], [.112, .026], [.085, .044], [.045, .054], [0, .057]], 56), M[P.capMat] || M.chrome); c.rotation.x = sd * Math.PI / 2; c.position.z = sd * W * .42; spin.add(c);
     } else {
       for (let i = 0; i < lugs; i++) { const a = i / lugs * Math.PI * 2, n = mesh(hexGeo(.02, .016), M.steel, Math.cos(a) * .065, Math.sin(a) * .065, sd * W * .4); n.rotation.x = Math.PI / 2; spin.add(n); }
       const cap = mesh(new THREE.SphereGeometry(.05, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.chrome, 0, 0, sd * W * .38); cap.rotation.x = sd * Math.PI / 2; spin.add(cap);

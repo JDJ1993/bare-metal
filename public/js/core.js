@@ -157,6 +157,7 @@ export function materials() {
     chrome: new THREE.MeshStandardMaterial({ color: '#f2f2f2', metalness: 1, roughness: .06 }),
     satinChrome: new THREE.MeshStandardMaterial({ color: '#cfd3d6', metalness: 1, roughness: .22 }),
     blackPaint: new THREE.MeshPhysicalMaterial({ color: '#0e0f10', metalness: .3, roughness: .45, clearcoat: .4, clearcoatRoughness: .3 }),
+    grayPaint: new THREE.MeshPhysicalMaterial({ color: '#8d9092', metalness: .1, roughness: .45, clearcoat: .5, clearcoatRoughness: .2 }),
     chassis: new THREE.MeshStandardMaterial({ color: '#121314', metalness: .35, roughness: .62, roughnessMap: fine }),
     rubber: new THREE.MeshStandardMaterial({ color: '#141414', metalness: 0, roughness: .92 }),
     tire: new THREE.MeshStandardMaterial({ color: '#161616', metalness: 0, roughness: .88, bumpMap: TEX.tread(), bumpScale: 1.2 }),
