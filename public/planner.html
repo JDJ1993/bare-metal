@@ -225,14 +225,17 @@ ol.steps li.on button{font-weight:700;color:var(--acc)}ol.steps li.done button{c
  .brand{order:1;padding:12px 14px 4px}.brand svg{width:42px;height:42px}.brand h1{font-size:24px}.brand p{font-size:12px;letter-spacing:.16em}
  .side{display:contents}
  .vcard{order:2;margin:8px 12px 0}
- .stage{order:3;height:60vh;min-height:360px;margin:8px 12px 0}
+ .stage{order:3;height:60vh;min-height:300px;margin:8px 12px 0}
  .strip{order:4;padding:10px 12px}
  .sheet{order:5;margin:0 12px}
  .aux{order:6;margin:12px 12px 24px;max-height:none}
  #panel,#aux{overflow:visible}
  .tabs{overflow-x:auto;justify-content:flex-start;gap:16px}
  .crumb{left:12px;top:10px}
- .tools{gap:0;padding:3px}.tools button{padding:0 6px;min-width:32px}.tools .sep{margin:0 2px}
+ /* swipe and pinch do these jobs on a phone; the room goes to Pull apart */
+ #rl,#rr,#zo,#zi,.tools .sep{display:none}
+ .tools{bottom:8px;gap:2px;padding:3px;flex-wrap:wrap;width:max-content;max-width:calc(100% - 16px)}.tools button{padding:0 7px;min-width:34px;font-size:13px;gap:4px}
+ #exw{order:-1;flex:1 0 100%;height:36px;white-space:nowrap}#exw input{flex:1;min-width:0;height:32px}
 }
  /* embed=1: shown inside the main site's Upgrades section, which owns the brand and the section tabs */
 .embed .rail,.embed .brand,.embed .vcard,.embed .tabs,.embed #auxCard{display:none!important}
@@ -240,7 +243,7 @@ ol.steps li.on button{font-weight:700;color:var(--acc)}ol.steps li.done button{c
 .embed .stage{grid-column:1;grid-row:1;margin-top:16px}
 .embed .strip{grid-column:1;grid-row:2}
 .embed .side{grid-column:2;grid-row:1/3;padding-top:16px}
-@media(max-width:900px){.embed .stage{margin-top:10px}}
+@media(max-width:900px){.embed .stage{margin-top:8px;height:68vh;min-height:260px}}
 </style>
 </head>
 <body>
@@ -523,6 +526,7 @@ const scene=new THREE.Scene();
 const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
 const camera=new THREE.PerspectiveCamera(35,1,0.05,80);camera.position.set(5.6,2.5,5.6);
 const controls=new OrbitControls(camera,renderer.domElement);
+{/* page scrolls on phones: up/down swipes scroll it, sideways turns the truck */const q=matchMedia('(max-width:900px)'),set=()=>{renderer.domElement.style.touchAction=q.matches?'pan-y':'none'};set();q.addEventListener('change',set)}
 controls.enableDamping=true;controls.target.set(0,.75,0);controls.maxPolarAngle=Math.PI*.49;controls.minDistance=.4;controls.maxDistance=16;
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a8070,.75));
 const sun=new THREE.DirectionalLight(0xffffff,1.7);sun.position.set(4,8,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -531,7 +535,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMater
 const grid=new THREE.GridHelper(14,28,0x1d2733,0x1d2733);grid.material.transparent=true;grid.material.opacity=.07;scene.add(grid);
 let root=new THREE.Group();scene.add(root);
 const flowGroup=new THREE.Group();scene.add(flowGroup);
-const resizeObs=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()});
+const resizeObs=new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;if(w<720)camera.setViewOffset(w,h,0,34,w,h);else camera.clearViewOffset();/* phones: sit the truck above the toolbar */camera.updateProjectionMatrix()});
 resizeObs.observe(view);
 
 /* geometry helpers */
