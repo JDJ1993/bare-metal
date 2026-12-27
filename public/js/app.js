@@ -16,6 +16,21 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const DPR = Math.min(2, devicePixelRatio || 1);
+/* Phone and tablet layout: the page scrolls, so an up or down swipe on a drawing must scroll it. A sideways drag turns the
+   model and two fingers zoom. (OrbitControls sets touch-action to none, which would trap the swipe.) */
+const PHONE = matchMedia('(max-width:900px)'), TOUCH = matchMedia('(pointer:coarse)').matches;
+function pageSwipe(el) { const set = () => { el.style.touchAction = PHONE.matches ? 'pan-y' : 'none'; }; set(); PHONE.addEventListener('change', set); }
+/* a drag that starts on a number bubble turns the model too: once it moves, hand the pointer to the canvas */
+function dragThrough(box, canvas) {
+  let d = null;
+  box.addEventListener('pointerdown', e => { d = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  box.addEventListener('pointermove', e => {
+    if (!d || d.id !== e.pointerId || !e.buttons || Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+    d = null; canvas.dispatchEvent(new PointerEvent('pointerdown', e));
+  });
+  for (const t of ['pointerup', 'pointercancel']) box.addEventListener(t, () => { d = null; });
+}
+const toTop = () => { if (PHONE.matches) scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); };
 
 /* ======================= shared renderer helpers ======================= */
 function makeRenderer(host, alpha) {
@@ -44,10 +59,10 @@ function initVehicle() {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t; }
   const cam = VH.cam = new THREE.PerspectiveCamera(28, 1, .05, 100);
   const ctl = VH.ctl = new OrbitControls(cam, r.domElement);
-  ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * .495; ctl.minDistance = 1.2; ctl.maxDistance = 16; ctl.target.set(0, .8, 0);
+  pageSwipe(r.domElement); dragThrough($('#vCallouts'), r.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * .495; ctl.minDistance = 1.2; ctl.maxDistance = 16; ctl.target.set(0, .8, 0);
   const M = VH.M = materials();
   loadVehicleModel();
-  try {
+  if (!TOUCH) try { // contact shading is too heavy for phone graphics
     const rt = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType });
     const comp = VH.comp = new EffectComposer(r, rt); comp.addPass(new RenderPass(scene, cam));
     const ao = VH.ao = new GTAOPass(scene, cam, 4, 4); ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = .85;
@@ -67,10 +82,11 @@ function initVehicle() {
   VH.dim = new THREE.MeshStandardMaterial({ color: '#59606a', transparent: true, opacity: .28, depthWrite: false, roughness: .6 });
   VH.xray = false; VH.sel = null;
   VH.homeView = () => { const W = host.clientWidth || 1000, H = host.clientHeight || 700, narrow = W < 640; const aw = Math.max(.6, (W - (narrow ? 0 : 250)) / H);
-    const D = VH.T.dim, R = Math.max(2.1, D.len * .45) * (narrow ? 1.14 : 1), t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(R / t, R / (t * aw)), c = V(D.mid, .72, 0);
+    const D = VH.T.dim, R = Math.max(2.1, D.len * .45) * (narrow ? 1.3 : 1), t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(R / t, R / (t * aw)), c = V(D.mid, .72, 0);
     return { p: V(.72, .24, -.66).normalize().multiplyScalar(d).add(c), t: c }; };
   VH.home = VH.homeView(); cam.position.copy(VH.home.p); ctl.target.copy(VH.home.t); ctl.update(); VH.moved = false;
   ctl.addEventListener('start', () => { VH.moved = true; hideHint(); });
+  if (TOUCH) $('#vHintT').textContent = 'Swipe sideways to turn · pinch to zoom · tap a number';
   const hideHint = () => { $('#vHint').classList.add('gone'); try { localStorage.setItem('bm.hinted', '1'); } catch (e) { /* private mode */ } };
   try { if (localStorage.getItem('bm.hinted')) $('#vHint').classList.add('gone'); } catch (e) { /* private mode */ }
   setTimeout(hideHint, 9000);
@@ -257,7 +273,7 @@ function initManual() {
   scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f80, .5));
   const dl = new THREE.DirectionalLight(0xffffff, .9); dl.position.set(-3, 5, 6); scene.add(dl);
   const half = .42; const cam = PL.cam = new THREE.OrthographicCamera(-half, half, half, -half, -20, 20); cam.userData.half = half;
-  const ctl = PL.ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.minZoom = .5; ctl.maxZoom = 6;
+  const ctl = PL.ctl = new OrbitControls(cam, r.domElement); pageSwipe(r.domElement); dragThrough($('#mCallouts'), r.domElement); ctl.enableDamping = true; ctl.minZoom = .5; ctl.maxZoom = 6;
   PL.mats = plateMats();
   PL.ink = { col: new THREE.WebGLRenderTarget(1, 1, { samples: 4 }), nrm: new THREE.WebGLRenderTarget(1, 1) };
   PL.ink.nrm.depthTexture = new THREE.DepthTexture(1, 1);
@@ -273,7 +289,7 @@ function initManual() {
   let down = null;
   r.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
   r.domElement.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) selectPart(pick(e)); down = null; });
-  r.domElement.addEventListener('pointermove', e => { if (e.buttons) return; const id = pick(e); if (id !== PL.hov) { PL.hov = id; applyPlateMats(); r.domElement.style.cursor = id ? 'pointer' : ''; showTip(id, e); } else showTip(id, e); });
+  r.domElement.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') return; const id = pick(e); if (id !== PL.hov) { PL.hov = id; applyPlateMats(); r.domElement.style.cursor = id ? 'pointer' : ''; showTip(id, e); } else showTip(id, e); });
   r.domElement.addEventListener('pointerleave', () => { PL.hov = null; applyPlateMats(); showTip(null); });
   host.querySelector('.loading')?.remove();
   document.fonts?.ready.then(() => { if (PL.root) fitPlate(true); });
@@ -377,7 +393,7 @@ function fitPlate(instant) {
     if (!best || z > best.z * 1.02) best = { z, L, R, T: T0, B: B0 };
   }
   if (!best) best = { z: Math.min((2 * half * a) / bw, (2 * half) / bh), L: 0, R: W, T: 0, B: H };
-  const zoom = Math.max(.12, best.z);
+  PL.free = best; const zoom = Math.max(.12, best.z);
   PL.ctl.minZoom = Math.min(.5, zoom * .6);
   // shift so the box center lands in the middle of the free area
   const upp = (2 * half) / H / zoom;
@@ -425,7 +441,7 @@ function layoutPlateCallouts() {
   const MA = DEF.mainAxis || [[0, 0, 0], [0, 0, 40]];
   const a0 = V(...MA[0]).applyMatrix4(PL.root.matrixWorld).project(PL.cam), a1 = V(...MA[1]).applyMatrix4(PL.root.matrixWorld).project(PL.cam);
   let ax = (a1.x - a0.x) * W, ay = -(a1.y - a0.y) * H; const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al; const nx = -ay, ny = ax;
-  const items = [];
+  const items = [], rad = PHONE.matches ? 11 : 13, gap = rad * 2 + 4, edge = PHONE.matches ? 22 : 16; // bubble size follows .co in the CSS
   for (const p of PARTS) {
     const x = PL.parts[p.id]; if (!x) continue;
     const shown = s >= p.step || (s === 0 && (DEF.showAt0 || []).includes(p.id));
@@ -439,24 +455,25 @@ function layoutPlateCallouts() {
   }
   for (let it = 0; it < 40; it++) for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
     const a = items[i], b = items[j], dx = b.bx - a.bx, dy = b.by - a.by, d = Math.hypot(dx, dy) || .01;
-    if (d < 30) { const f = (30 - d) / 2; a.bx -= dx / d * f; a.by -= dy / d * f; b.bx += dx / d * f; b.by += dy / d * f; }
+    if (d < gap) { const f = (gap - d) / 2; a.bx -= dx / d * f; a.by -= dy / d * f; b.bx += dx / d * f; b.by += dy / d * f; }
   }
   const k = PL.coSnap ? 1 : .35; PL.coSnap = false;
   PL.coPos = PL.coPos || {};
   if (svg.childElementCount !== PARTS.length * 2) { svg.innerHTML = PARTS.map(() => '<path/><circle r="2.2"/>').join(''); }
   const nodes = svg.children; let ni = 0;
   for (const o of items) {
-    o.bx = Math.max(16, Math.min(W - 16, o.bx)); o.by = Math.max(16, Math.min(H - 16, o.by));
+    o.bx = Math.max(edge, Math.min(W - edge, o.bx)); o.by = Math.max(edge, Math.min(H - edge, o.by));
+    if (PHONE.matches && PL.free) o.by = Math.max(PL.free.T - 6, Math.min(PL.free.B + 6, o.by)); // clear of the title and buttons
     // smooth the bubble's offset from its part (not its screen position), so it never trails the part while panning
     let ox = o.bx - o.X, oy = o.by - o.Y; const pp = PL.coPos[o.p.id];
     if (pp && pp.s === s) { ox = pp.x + (ox - pp.x) * k; oy = pp.y + (oy - pp.y) * k; o.bx = o.X + ox; o.by = o.Y + oy; }
     PL.coPos[o.p.id] = { x: ox, y: oy, s };
-    o.el.style.display = ''; o.el.style.transform = `translate3d(${(o.bx - 13).toFixed(1)}px,${(o.by - 13).toFixed(1)}px,0)`;
+    o.el.style.display = ''; o.el.style.transform = `translate3d(${(o.bx - rad).toFixed(1)}px,${(o.by - rad).toFixed(1)}px,0)`;
     const on = PL.sel === o.p.id || PL.hov === o.p.id, cur = STEPS[s] && o.p.step === s && s > 0;
     o.el.classList.toggle('on', on); o.el.classList.toggle('cur', !!cur);
     const dx = o.X - o.bx, dy = o.Y - o.by, dd = Math.hypot(dx, dy) || 1;
     const path = nodes[ni++], dot = nodes[ni++];
-    path.setAttribute('d', `M${(o.bx + dx / dd * 13).toFixed(1)} ${(o.by + dy / dd * 13).toFixed(1)}L${o.X.toFixed(1)} ${o.Y.toFixed(1)}`); path.setAttribute('class', on ? 'on' : '');
+    path.setAttribute('d', `M${(o.bx + dx / dd * rad).toFixed(1)} ${(o.by + dy / dd * rad).toFixed(1)}L${o.X.toFixed(1)} ${o.Y.toFixed(1)}`); path.setAttribute('class', on ? 'on' : '');
     dot.setAttribute('cx', o.X.toFixed(1)); dot.setAttribute('cy', o.Y.toFixed(1)); dot.setAttribute('class', on ? 'on' : ''); path.style.display = dot.style.display = '';
   }
   for (; ni < nodes.length; ni++) nodes[ni].style.display = 'none';
@@ -464,8 +481,12 @@ function layoutPlateCallouts() {
 }
 function renderPlateUI() {
   const s = PL.step, st = STEPS[s];
-  $('#mStepT').textContent = s === 0 ? 'Assembled' : `Step ${s} of ${STEPS.length - 1}`;
-  $('#mStepD').textContent = st.t;
+  // on phones the parts list is below the fold, so the step bar names the picked part; tapping it goes to the details
+  const pk = PHONE.matches && PL.sel && PARTS.find(p => p.id === PL.sel);
+  $('#mLbl').classList.toggle('part', !!pk);
+  $('#mStepT').textContent = pk ? `Part ${pk.no} · tap for details` : s === 0 ? 'Assembled' : `Step ${s} of ${STEPS.length - 1}`;
+  $('#mStepD').textContent = pk ? pk.name : st.t;
+  $('#mAll').textContent = s === STEPS.length - 1 ? 'Assemble' : 'Blow apart';
   $('#mStep').value = s; $('#mStep').max = STEPS.length - 1;
   $('#mPrev').disabled = s === 0; $('#mNext').disabled = s === STEPS.length - 1;
   $('#mCallouts').innerHTML = PARTS.map(p => `<button class="co" data-part="${p.id}" aria-label="${p.no}: ${esc(p.name)}" style="display:none">${p.no}</button>`).join('');
@@ -544,7 +565,8 @@ function go() {
   const ttl = { explore: R.sys ? SYSNAME[R.sys] : 'Explore', 'manual-home': 'Shop manual', manual: (PLATE_LIST.find(p => p.id === R.id) || {}).label, upgrades: 'Upgrades' }[route];
   document.title = `${ttl} · ${TRUCK.label} · Bare Metal Manual`;
   // move focus to the new screen's breadcrumb when the screen changes, so keyboard and screen-reader users land in it
-  if (prevView !== route && go.ran) { const c = $(`#crumb-${route} [aria-current]`); if (c) c.focus({ preventScroll: true }); if (innerWidth <= 900) scrollTo(0, 0); }
+  if (prevView !== route && go.ran) { const c = $(`#crumb-${route} [aria-current]`); if (c) c.focus({ preventScroll: true }); }
+  if (go.ran && PHONE.matches) scrollTo(0, 0);
   go.ran = true;
 }
 function renderCrumbs() {
@@ -578,6 +600,7 @@ addEventListener('hashchange', go);
 function setPaintOpen(on) { $('#vPaint').hidden = !on; $('#vPaintBtn').setAttribute('aria-expanded', on); }
 document.addEventListener('click', e => {
   const t = e.target.closest('button,a,tr');
+  if (e.target.closest('#mLbl.part')) return $('#mPanel').scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
   if (!e.target.closest('.paint')) setPaintOpen(false);
   if (!t) return;
   if (t.dataset.act === 'truck') return openSheet();
@@ -590,14 +613,14 @@ document.addEventListener('click', e => {
   if (t.dataset.paint) { VH.M.paint.color.set(t.dataset.paint); VH.M.dash.color.set(t.dataset.paint); $('#vPaintDot').style.background = t.dataset.paint; $$('[data-paint]').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
   if (t.classList.contains('co')) return selectPart(t.dataset.part);
   if (t.closest('#mPanel')) {
-    if (t.dataset.step != null) { e.preventDefault(); setStep(+t.dataset.step); return; }
-    if (t.dataset.part) return selectPart(t.dataset.part, true);
+    if (t.dataset.step != null) { e.preventDefault(); setStep(+t.dataset.step); toTop(); return; }
+    if (t.dataset.part) { selectPart(t.dataset.part, true); toTop(); return; }
     if (t.dataset.act === 'clear') return selectPart(null);
   }
   if (t.classList.contains('mtab')) { PL.tab = t.dataset.tab; renderPlateUI(); return; }
   if (t.id === 'mPrev') return setStep(PL.step - 1);
   if (t.id === 'mNext') return setStep(PL.step + 1);
-  if (t.id === 'mAll') return setStep(STEPS.length - 1);
+  if (t.id === 'mAll') return setStep(PL.step === STEPS.length - 1 ? 0 : STEPS.length - 1);
   if (t.id === 'mReset') return resetPlateView();
   if (t.id === 'mLabels') { PL.labels = !PL.labels; renderPlateUI(); return; }
   if (t.dataset.mode) { PL.mode = t.dataset.mode; applyPlateMats(); renderPlateUI(); return; }
