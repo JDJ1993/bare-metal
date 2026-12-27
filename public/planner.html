@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bare Metal Manual · Interactive shop manual for classic trucks and muscle cars</title>
+<title>Upgrade planner · 1951 Chevy 3100 · Bare Metal Manual</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<meta name="description" content="A free, interactive 3D shop manual for restoring 1950–1975 Chevy, Ford and Dodge trucks and muscle cars. Explore every system, plan upgrades and follow teardowns bolt by bolt.">
+<meta name="description" content="Plan upgrades for a 1951 Chevy 3100: pick a swap and see everything else it drags in.">
 <meta name="theme-color" content="#efe5cf">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -133,9 +133,6 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .vcard{display:flex;gap:12px;align-items:center;padding:12px 14px}
 .vcard>svg.i{width:36px;height:36px;stroke-width:1.4}
 .vcard .k{font-size:13px;color:var(--mute)}
-.pick{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.pick select{height:32px;border:1px solid var(--line);border-radius:4px;background:var(--card2);padding:0 6px;font-size:14px;font-weight:600;max-width:100%}
-.pick select#md,.pick select#sb{flex:1 1 100%}
 .prog{display:flex;align-items:center;gap:8px;margin-top:6px;font:500 12px var(--mono);color:var(--mute)}
 .prog .bar{flex:1;height:6px}
 .tabs{display:flex;justify-content:space-between;gap:2px;border-bottom:1px solid var(--line);padding:0 12px}
@@ -237,7 +234,7 @@ ol.steps li.on button{font-weight:700;color:var(--acc)}ol.steps li.done button{c
  .crumb{left:12px;top:10px}
  .tools{gap:0;padding:3px}.tools button{padding:0 6px;min-width:32px}.tools .sep{margin:0 2px}
 }
- /* embed=1: shown inside the main site's Upgrades section, which owns the brand, the section tabs and the vehicle picker */
+ /* embed=1: shown inside the main site's Upgrades section, which owns the brand and the section tabs */
 .embed .rail,.embed .brand,.embed .vcard,.embed .tabs,.embed #auxCard{display:none!important}
 .embed .shell{grid-template-columns:minmax(0,1fr) minmax(360px,430px);grid-template-rows:minmax(0,1fr) auto}
 .embed .stage{grid-column:1;grid-row:1;margin-top:16px}
@@ -293,13 +290,7 @@ ol.steps li.on button{font-weight:700;color:var(--acc)}ol.steps li.done button{c
   <div class="card vcard">
    <svg class="i" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/></svg>
    <div style="flex:1">
-    <div class="caps k">Your vehicle</div>
-    <div class="pick">
-     <select id="mk" aria-label="Make"></select>
-     <select id="yr" aria-label="Year"></select>
-     <select id="md" aria-label="Model"></select>
-     <select id="sb" aria-label="Sub-model"></select>
-    </div>
+    <div class="caps k">1951 Chevy 3100</div>
     <div class="prog"><span>SYSTEMS EXPLORED</span><div class="bar"><i id="progBar" style="width:0;background:var(--acc)"></i></div><b id="progN">0/10</b></div>
    </div>
   </div>
@@ -324,14 +315,13 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {MODELS,EQ,subsFor} from './js/catalog.js';
 {
 /* ================= DATA ================= */
-const CAT=MODELS; // shared catalog: js/catalog.js
 const SLOTS=[['engine','Engine'],['mounts','Engine mounts'],['trans','Transmission'],['driveshaft','Driveshaft'],['rear','Rear axle'],['ecu','Engine management'],['fuel','Fuel delivery'],['cooling','Cooling'],['electrical','Charging & voltage'],['gauges','Gauges'],['brakes','Brakes'],['frontsusp','Front suspension'],['steering','Steering'],['exhaust','Exhaust']];
 const SL=Object.fromEntries(SLOTS);
-const P3100={detail:true,tankIn:'cab',slots:{
- engine:{name:'216 cu in "Stovebolt" inline-6',fam:'chevy-i6',bell:'gm-stovebolt',layout:'I6',hp:92,tq:176,efi:false},
+/* the truck, as built: names match js/truck.js */
+const P3100={make:'Chevy',model:'3100',year:1951,type:'truck',detail:true,tankIn:'cab',slots:{
+ engine:{name:'216 cu in inline six',fam:'chevy-i6',bell:'gm-stovebolt',layout:'I6',hp:92,tq:176,efi:false},
  mounts:{name:'Factory inline-6 mounts',fam:'chevy-i6'},
  trans:{name:'3-speed manual, column shift',bells:['gm-stovebolt'],maxTq:200,electronic:false,kind:'manual'},
  driveshaft:{name:'Enclosed torque-tube driveshaft',custom:false},
@@ -345,46 +335,6 @@ const P3100={detail:true,tankIn:'cab',slots:{
  frontsusp:{name:'Solid I-beam axle on leaf springs',type:'axle'},
  steering:{name:'Manual steering box',type:'box'},
  exhaust:{name:'Single exhaust, cast manifold',fam:'chevy-i6'}}};
-const PCAM={detail:true,tankIn:'rear',slots:{
- engine:{name:'230 cu in inline-6',fam:'chevy-i6',bell:'gm-v8',layout:'I6',hp:140,tq:220,efi:false},
- mounts:{name:'Factory inline-6 mounts',fam:'chevy-i6'},
- trans:{name:'3-speed manual',bells:['gm-v8'],maxTq:280,electronic:false,kind:'manual'},
- driveshaft:{name:'Open driveshaft, factory length',custom:false},
- rear:{name:'GM 10-bolt rear',maxTq:330,torqueTube:false},
- ecu:{name:'Points ignition, no computer',efi:false,trans:false},
- fuel:{name:'Mechanical pump, rear tank',psi:5,electric:false,fam:'chevy-i6'},
- cooling:{name:'Copper/brass radiator, belt fan',hp:200,electricFan:false,alu:false},
- electrical:{name:'12-volt, small alternator',volts:12,amps:37,alt:true},
- gauges:{name:'12-volt factory gauges',volts:12},
- brakes:{name:'4-wheel manual drums, dual master',front:'drum',power:false,dual:true},
- frontsusp:{name:'Coil-spring A-arm independent front',type:'aarm'},
- steering:{name:'Manual steering box',type:'box'},
- exhaust:{name:'Single exhaust, cast manifold',fam:'chevy-i6'}}};
-function template(make,year,type,model){
- const fam={Chevrolet:'chevy-i6',Ford:'ford-i6',Dodge:'mopar-i6'}[make];
- const six={Chevrolet:'Chevy inline-6',Ford:'Ford inline-6',Dodge:year>=1960?'Slant-6':'Flathead inline-6'}[make];
- const bell=make==='Chevrolet'?(year>=1963?'gm-v8':'gm-stovebolt'):make==='Ford'?'ford-6':'mopar-6';
- const v=(make==='Chevrolet'&&year<1955)||(make!=='Chevrolet'&&year<1956)?6:12;
- const alt=v===12&&year>=1965;
- const tt=make==='Chevrolet'&&year<1955;
- let fs='aarm',fsn=make==='Dodge'?'Torsion-bar independent front':'Coil-spring A-arm independent front';
- if(type==='truck'){ if(make==='Chevrolet'&&year>=1960&&!/Blazer/.test(model)){fs='aarm';fsn='Independent front'} else if(make==='Ford'&&year>=1965&&!/Bronco/.test(model)){fs='axle';fsn='Twin I-Beam front'} else {fs='axle';fsn='Solid front axle on leaf springs'} }
- return {detail:false,tankIn:type==='truck'?'bed':'rear',slots:{
-  engine:{name:'Base '+six,fam,bell,layout:'I6',hp:null,tq:null,efi:false},
-  mounts:{name:'Factory inline-6 mounts',fam},
-  trans:{name:'3-speed manual',bells:[bell],maxTq:230,electronic:false,kind:'manual'},
-  driveshaft:{name:tt?'Enclosed torque-tube driveshaft':'Open driveshaft, factory length',custom:false},
-  rear:{name:tt?'Torque-tube rear axle':'Factory rear axle',maxTq:tt?200:260,torqueTube:tt},
-  ecu:{name:'Points ignition, no computer',efi:false,trans:false},
-  fuel:{name:'Mechanical fuel pump',psi:5,electric:false,fam},
-  cooling:{name:'Copper/brass radiator, belt fan',hp:150,electricFan:false,alu:false},
-  electrical:{name:v+'-volt system with '+(alt?'alternator':'generator'),volts:v,amps:alt?37:30,alt},
-  gauges:{name:v+'-volt factory gauges',volts:v},
-  brakes:{name:'4-wheel drums, '+(year>=1967?'dual':'single')+' master cylinder',front:'drum',power:false,dual:year>=1967},
-  frontsusp:{name:fsn,type:fs},
-  steering:{name:'Manual steering box',type:'box'},
-  exhaust:{name:'Single exhaust, cast manifold',fam}}};
-}
 const OPT={
  engine:[{id:'sbc350',name:'Chevy small-block 350 crate (carb)',fam:'sbc',bell:'gm-v8',layout:'V8',hp:290,tq:326,efi:false},
   {id:'ls3',name:'LS3 6.2L crate (fuel-injected)',fam:'ls',bell:'gm-v8',layout:'LS',hp:430,tq:425,efi:true},
@@ -1003,10 +953,10 @@ function build(){
 /* ================= TEARDOWN STEPS ================= */
 function steps(){
  const disc=eff('brakes').front==='disc',lugs=parts.filter(r=>r.kind==='lug'&&r.asm).map(r=>r.id);
- const lugT=veh.make==='Dodge'?' Older Mopars often have left-hand threads on the driver side (marked "L"), so turn those clockwise to loosen.':'';
+
  const s=[{t:'Get it in the air safely',d:'Break the lug nuts loose with the tire on the ground, then lift and set the axle on jack stands. Never work under a vehicle held only by a jack.',ids:[]},
   {t:'Pop off the hubcap',d:'Pry evenly around the edge with a flat bar so you don\'t dent it.',ids:['fl_hubcap']},
-  {t:'Remove the lug nuts',d:'Work in a star pattern and bag the nuts.'+lugT,ids:lugs},
+  {t:'Remove the lug nuts',d:'Work in a star pattern and bag the nuts.',ids:lugs},
   {t:'Pull the wheel and tire',d:'Lift it straight off the studs. Check the studs for stripped threads while you\'re here.',ids:['fl_wheel']}];
  const hub={t:'Dust cap, cotter pin, spindle nut',d:'Tap off the dust cap, straighten and pull the cotter pin, then back off the spindle nut and washer. The outer bearing slides out next, so catch it.',ids:['fl_dustcap','fl_cotter','fl_spnut','fl_bearing']};
  if(!disc)s.push(hub,
@@ -1165,7 +1115,7 @@ function specsPanel(){
  ${mine.length?`<h3>This system, factory</h3><table class="spec">${mine.map(row).join('')}</table>`:''}
  <h3>${sys?'Whole vehicle, factory':'Base configuration'}</h3>
  <table class="spec">${SLOTS.map(row).join('')}</table>
- <p class="note" style="margin-top:10px">Status: <b>draft</b>. One base package per year for now. Torque values and part numbers will only appear once sourced from the factory shop manual.</p>`;
+ <p class="note" style="margin-top:10px">Status: <b>draft</b>. Torque values and part numbers will only appear once sourced from the factory shop manual.</p>`;
 }
 function sysPanel(){
  const s=cur.sys,P=cur.part&&byId[cur.part];
@@ -1185,10 +1135,10 @@ function asmPanel(){
  <div class="seg" style="margin:8px 0" role="group" aria-label="Brake type"><button data-act="brk" data-v="oem" aria-pressed="${!disc}">Factory drum</button><button data-act="brk" data-v="disc_man" aria-pressed="${disc}">Disc conversion</button></div>
  <div class="stepbox"><div class="k">STEP ${cur.step+1} / ${STEPS.length}</div><h3 style="margin:4px 0 6px">${s.t}</h3><p>${s.d}</p>
  ${names.length?`<ul>${names.map(({r,c})=>`<li>${esc(pname(r))}${c>1?` ×${c}`:''}</li>`).join('')}</ul>`:''}
- <p class="note">Torque specs come from the factory shop manual for your year; not loaded in this draft.</p>
+ <p class="note">Torque specs come from the 1948-51 truck shop manual; not loaded in this draft.</p>
  <div class="nav"><button class="btn" data-act="step" data-v="-1" ${cur.step===0?'disabled':''}>← Back</button><button class="btn pri" data-act="step" data-v="1" ${cur.step===STEPS.length-1?'disabled':''}>Next step →</button></div></div>
  <h3>All steps</h3><ol class="steps">${STEPS.map((x,i)=>`<li class="${i===cur.step?'on':i<cur.step?'done':''}"><button data-act="goto" data-v="${i}">${x.t}</button></li>`).join('')}</ol>
- <p class="note">General procedure. Confirm against the shop manual for your exact year and axle.</p>`;
+ <p class="note">General procedure. Confirm against the 1948-51 truck shop manual.</p>`;
 }
 function procPanel(){
  const n=steps().length,disc=eff('brakes').front==='disc';
@@ -1233,7 +1183,7 @@ function renderAux(){
   aux.innerHTML=`<dl class="job">
    <dt>Where</dt><dd>Driveway job. Floor jack and jack stands, no hoist needed.</dd>
    <dt>Tools</dt><dd>Lug wrench, jack stands, flat pry bar, pliers, socket set${disc?', wire to hang the caliper':', brake spring tool, line wrench'}</dd>
-   <dt>Torque</dt><dd>Not loaded yet. Use the factory shop manual for your year.</dd>
+   <dt>Torque</dt><dd>Not loaded yet. Use the 1948-51 truck shop manual.</dd>
    <dt>Status</dt><dd>Draft procedure</dd></dl>`;
   return;
  }
@@ -1368,21 +1318,6 @@ renderer.domElement.addEventListener('pointerup',e=>{
  else if(level==='assembly'){const s=stepOf[r.id];if(s!=null){cur.step=s;refresh()}}
 });
 
-/* picker */
-const mk=$('#mk'),md=$('#md'),yr=$('#yr'),sb=$('#sb');
-mk.innerHTML=Object.keys(CAT).map(m=>`<option>${m}</option>`).join('');
-function fillModels(){md.innerHTML=CAT[mk.value].map((g,i)=>`<option value="${i}">${esc(g[0])} (${g[1]}–${String(g[2]).slice(2)})</option>`).join('');fillYears()}
-function fillYears(){const g=CAT[mk.value][+md.value],ys=[];for(let y=g[1];y<=g[2];y++)if(!(g[4]||[]).includes(y))ys.push(y);yr.innerHTML=ys.map(y=>`<option>${y}</option>`).join('');fillSubs()}
-function fillSubs(){const g=CAT[mk.value][+md.value],subs=subsFor(mk.value,g[0],+yr.value),keep=sb.value;sb.innerHTML=subs.length?`<option value="">Any sub-model</option>`+subs.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''):`<option value="">Sub-models not in catalog yet</option>`;if(subs.some(x=>x.id===keep))sb.value=keep}
-function load(){const g=CAT[mk.value][+md.value],y=+yr.value,make=mk.value;
- let p=null;if(make==='Chevrolet'&&g[0].includes('Advance')&&y<=1953)p=P3100;else if(make==='Chevrolet'&&g[0]==='Camaro'&&y<=1969)p=PCAM;
- const base=p||template(make,y,g[3],g[0]);
- /* sub-model: show its sourced standard equipment by name (swap rules still use the base layout) */
- const sub=subsFor(make,g[0],y).find(x=>x.id===sb.value),slots={...base.slots};
- if(sub&&sub.std){const map={engine:'engine',trans:'trans',axle:'rear',brakes:'brakes'};for(const[k,id]of Object.entries(sub.std))if(map[k]&&EQ[id])slots[map[k]]={...slots[map[k]],name:EQ[id].name}}
- veh={...base,slots,make,model:g[0].replace(' · ',' ')+(sub?' '+sub.name.replace(/ \(.*\)$/,''):''),year:y,type:g[3]};sel={};picked.clear();evaluate();build();snapParts();visited.clear();go('vehicle')}
-mk.addEventListener('change',()=>{fillModels();load()});md.addEventListener('change',()=>{fillYears();load()});yr.addEventListener('change',()=>{fillSubs();load()});sb.addEventListener('change',load);
-
 /* loop */
 const clock=new THREE.Clock();
 function loop(){
@@ -1398,13 +1333,7 @@ function loop(){
  renderer.render(scene,camera);
  requestAnimationFrame(loop);
 }
-/* vehicle: ?v=make|model|year|sub from the main site, else the saved pick */
-const parseV=q=>{const[make,model,year,sub]=q.split('|');return{make,model,year:+year,sub:sub||null}};
-function pickVehicle(v){if(v&&CAT[v.make]){mk.value=v.make;fillModels();const i=CAT[v.make].findIndex(g=>g[0]===v.model&&v.year>=g[1]&&v.year<=g[2]);if(i>=0){md.value=i;fillYears();yr.value=v.year;fillSubs();sb.value=v.sub||''}}else fillModels()}
-{let v=null;try{const q=new URLSearchParams(location.search).get('v');v=q?parseV(q):JSON.parse(localStorage.getItem('bm.vehicle')||'null')}catch(e){}
- pickVehicle(v)}
-addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='bm-vehicle')return;pickVehicle(parseV(e.data.v));load()});
-load();loop();
+veh=P3100;evaluate();build();snapParts();go('vehicle');loop();
 }
 </script>
 </body>
