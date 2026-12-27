@@ -1,4 +1,4 @@
-/* Bare Metal Manual: parts shared by the likeness bodies (likeness.js, likeness-muscle.js, likeness-trucks.js). */
+/* Bare Metal Manual: small parts shared by the truck body files (likeness.js, likeness-kit.js). */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { V, mesh } from './core.js';

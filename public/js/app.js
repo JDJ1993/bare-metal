@@ -1,4 +1,4 @@
-/* Bare Metal Manual v2: Vehicle view (realistic truck) + Shop manual (exploded plates) + Upgrade planner (classic app). */
+/* Bare Metal Manual, companion guide for one 1951 Chevy 3100: Explore (realistic truck) + Manual (exploded plates) + Upgrades (planner). */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -8,10 +8,8 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { V, IN, materials, studioEnv, blobTex, TEX } from './core.js';
 import { buildVehicle } from './bodies.js';
-import { specFor } from './vehicles.js';
-import { photoFor } from './photos.js';
-import { PLATE_LIST, VEHICLE, setVehicle, fitLevel, fitsVehicle, fitLabel } from './plates.js';
-import { MODELS, SOURCES as CSRC, EQ, SYSNAMES, subsFor, subRecord, equipped, yearsFor, modelLine } from './catalog.js';
+import { TRUCK, PHOTO, BODY, FACTORY, QUICK } from './truck.js';
+import { PLATE_LIST } from './plates.js';
 let DEF, PARTS = [], STEPS = [{ t: '' }], PLATE, SOURCES = [];
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -77,88 +75,40 @@ function initVehicle() {
   try { if (localStorage.getItem('bm.hinted')) $('#vHint').classList.add('gone'); } catch (e) { /* private mode */ }
   setTimeout(hideHint, 9000);
   new ResizeObserver(() => { if (fit(r, host, cam, false)) { VH.home = VH.homeView(); if (!VH.moved && !VH.sel) { cam.position.copy(VH.home.p); ctl.target.copy(VH.home.t); } } }).observe(host);
-  renderVehiclePanel(); renderVehicleCallouts(); renderVehiclePhoto(); host.querySelector('.loading')?.remove();
+  renderVehiclePanel(); renderVehicleCallouts(); host.querySelector('.loading')?.remove();
   r.domElement.addEventListener('pointerdown', () => { VH.fly = null; });
 }
-/* Build (or rebuild) the 3D model for the picked vehicle: a body shaped after the real one. */
+/* Build the 3D truck. */
 function loadVehicleModel() {
-  const spec = VH.spec = specFor(VEHICLE);
-  if (VH.T && VH.T.key === spec.key) return;
-  if (VH.T) { VH.scene.remove(VH.T.root); VH.T.root.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); }
-  const M = VH.M, T = buildVehicle(M, spec);
-  T.key = spec.key; VH.T = T; VH.scene.add(T.root);
-  M.paint.color.set(spec.color); M.dash.color.set(spec.color);
-  $$('[data-paint]').forEach(b => b.setAttribute('aria-pressed', 'false')); $('#vPaintDot').style.background = spec.color;
+  const M = VH.M, T = VH.T = buildVehicle(M, BODY); VH.scene.add(T.root);
+  M.paint.color.set(BODY.color); M.dash.color.set(BODY.color); $('#vPaintDot').style.background = BODY.color;
   VH.all = []; T.root.traverse(o => { if (o.isMesh) { o.userData.mat = o.material; VH.all.push(o); } });
-  if (VH.blob) placeBlobs();
-  if (VH.ghost) applyVehicleMats();
 }
 function placeBlobs() {
-  for (const b of VH.wblobs || []) VH.scene.remove(b);
   const d = VH.T.dim; VH.blob.scale.set(d.len / 5.2, 1, 1); VH.blob.position.x = d.mid;
-  VH.wblobs = VH.T.wheels.map(w => { const b = new THREE.Mesh(new THREE.PlaneGeometry(.5, .32), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: .9, depthWrite: false })); b.rotation.x = -Math.PI / 2; b.position.set(w.position.x, .003, w.position.z); VH.scene.add(b); return b; });
+  VH.T.wheels.forEach(w => { const b = new THREE.Mesh(new THREE.PlaneGeometry(.5, .32), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: .9, depthWrite: false })); b.rotation.x = -Math.PI / 2; b.position.set(w.position.x, .003, w.position.z); VH.scene.add(b); });
 }
-/* System list text follows the layout actually drawn for the picked vehicle. */
-function sysList() {
-  const s = VH.spec; if (!s) return SYS;
-  const P = s.P, tube = VH.T && VH.T.P.torqueTube, car = !['pickup', 'utility'].includes(s.arch);
-  const fs = { beam: 'Solid I-beam front axle on leaf springs', sla: 'Independent A-arm front with coil springs', torsion: 'Independent A-arm front with torsion bars', twinbeam: 'Twin I-beam front with coil springs', solid4: `Solid 4x4 front axle on ${P.fsSpring === 'coil' ? 'coil' : 'leaf'} springs` }[P.fs];
-  const rs = { leaf: 'leaf-spring rear', coil: 'coil-spring rear with control arms', irs: 'independent rear with transverse leaf' }[P.rs];
-  return SYS.map(([k, n, d]) => [k, n, {
-    engine: P.engine === 'v8' ? 'V8, 4-barrel carburetor, air cleaner' : 'Inline-6, carburetor, air cleaner',
-    fuel: `Tank${s.arch === 'pickup' && s.tankCab ? ' behind the seat' : car ? ' under the trunk floor' : ''}, fuel line to the pump`,
-    electrical: 'Charging system, starter, battery',
-    drivetrain: `Bell housing, ${P.trans === 'auto' ? 'automatic' : 'manual'} transmission, ${tube ? 'enclosed driveshaft (torque tube)' : 'open driveshaft'}, ${P.rs === 'irs' ? 'frame-mounted differential' : 'rear axle'}${P.fs === 'solid4' ? ', transfer case' : ''}`,
-    brakes: `${P.fb === 'disc' ? (P.rb === 'disc' ? 'Four-wheel disc' : 'Front disc, rear drum') : 'Four-wheel hydraulic drums'}`,
-    suspension: `${fs}, ${rs}, steering box`,
-    exhaust: P.exh === 'dual' ? 'Dual exhaust and mufflers' : 'Single exhaust and muffler',
-    frame: P.frame === 'unibody' ? 'Unit body with welded-in frame rails' : 'Full ladder frame with rear kick-up',
-    body: s.step ? 'Cab, hood, fenders, step-side bed' : { pickup: 'Cab, front sheet metal and slab-side bed', utility: 'Body, removable top, tailgate', ute: 'Body shell, cab and bed', sports: s.coupe ? 'Two-seat coupe body and glass' : 'Two-seat roadster body and windshield' }[s.arch] || 'Body shell, glass and interior',
-  }[k] || d]);
-}
-const archNote = () => VH.spec && VH.spec.shape ? `shaped after the ${VH.spec.shape}` : `a generic ${VH.spec ? VH.spec.label : 'body'}`;
 const SYS = [
   ['engine', 'Engine', 'Inline-6, carburetor, oil-bath air cleaner'],
   ['cooling', 'Cooling', 'Radiator, fan, water pump, hoses'],
   ['fuel', 'Fuel', 'Tank behind the seat, filler on the cab corner'],
   ['electrical', 'Electrical', 'Generator, starter, battery'],
-  ['drivetrain', 'Drivetrain', 'Bell housing, 3-speed, enclosed driveshaft, banjo rear axle'],
+  ['drivetrain', 'Drivetrain', '3-speed column shift, torque-tube driveshaft, banjo rear axle'],
   ['brakes', 'Brakes', 'Four-wheel hydraulic drums, single master cylinder'],
   ['suspension', 'Suspension & steering', 'I-beam front axle on leaf springs, steering box'],
   ['exhaust', 'Exhaust', 'Single exhaust and muffler'],
   ['frame', 'Frame', 'Ladder frame with rear kick-up'],
   ['body', 'Body', 'Cab, hood, fenders, step-side bed'],
 ];
-const platesFor = sys => PLATE_LIST.filter(p => p.sys === sys && fitsVehicle(p));
-const platesMaybe = sys => PLATE_LIST.filter(p => p.sys === sys && fitLevel(p) === 'some');
-const csrc = id => { const x = CSRC[id]; return x ? `<a href="${x.u}" target="_blank" rel="noopener" title="${esc(x.what)}">${esc(x.t)}</a>` : esc(id); };
-const stChip = st => `<span class="chip ${st}">${st === 'sourced' ? 'Sourced' : st === 'draft' ? 'Draft' : 'Not sourced yet'}</span>`;
-/* Vehicle picker card: make, model line, year, sub-model, then the sub-model's factory equipment with option pickers. */
-function vehiclePickerHtml() {
-  const v = VEHICLE, lines = MODELS[v.make] || [], g = modelLine(v.make, v.model, v.year), subs = subsFor(v.make, v.model, v.year), s = subRecord(v);
-  const li = lines.indexOf(g);
-  const sel = (id, label, opts) => `<label class="vpick"><span>${label}</span><select id="${id}">${opts}</select></label>`;
-  const ph = photoFor(v);
-  let h = `<div class="vcard">${ph ? `<button class="vthumb" data-vmode="photo" title="Show it large in Explore"><img src="${ph.src}" srcset="${ph.srcset}" sizes="340px" alt="${esc(ph.alt)}" width="800" height="450" loading="lazy" decoding="async"><small>${esc(ph.kind)}: ${esc(ph.credit)}. ${esc(ph.note)}</small></button>` : ''}<div class="vgrid">
-    ${sel('vpMake', 'Make', Object.keys(MODELS).map(m => `<option${m === v.make ? ' selected' : ''}>${esc(m)}</option>`).join(''))}
-    ${sel('vpModel', 'Model', lines.map((x, i) => `<option value="${i}"${i === li ? ' selected' : ''}>${esc(x[0])} (${x[1]}–${String(x[2]).slice(2)})</option>`).join(''))}
-    ${sel('vpYear', 'Year', yearsFor(g).map(y => `<option${y === v.year ? ' selected' : ''}>${y}</option>`).join(''))}
-    ${sel('vpSub', 'Sub-model', subs.length ? `<option value="">Any / not sure</option>` + subs.map(x => `<option value="${esc(x.id)}"${s && s.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('') : `<option value="">Not in the catalog yet</option>`)}
-  </div>`;
-  if (s) {
-    const eqd = equipped(v), rows = Object.entries(s.eq || {}).filter(([, ids]) => ids.length);
-    h += `<h4>Factory equipment</h4>`;
-    h += rows.length ? `<table class="facts eqt"><tbody>${rows.map(([sys, ids]) => `<tr><th>${esc(SYSNAMES[sys])}</th><td>${ids.length > 1
-      ? `<select class="eqpick" data-sys="${sys}" aria-label="${esc((SYSNAMES && SYSNAMES[sys]) || sys)} fitted"><option value="">Not sure (${ids.length} offered)</option>${ids.map(id => `<option value="${id}"${eqd[sys] === id ? ' selected' : ''}>${esc(EQ[id].name)}${s.std && s.std[sys] === id ? ' · standard' : ''}</option>`).join('')}</select>`
-      : `${esc(EQ[ids[0]].name)}${s.std && s.std[sys] === ids[0] ? ' <small>standard</small>' : ''}`}</td></tr>`).join('')}
-      ${s.ratios ? `<tr><th>Axle ratio</th><td>${esc(s.ratios)}</td></tr>` : ''}</tbody></table>`
-      : `<p class="note">No factory equipment for this sub-model has been sourced yet.</p>`;
-    if (s.notes) h += `<p class="note">${esc(s.notes)}</p>`;
-    h += `<div class="src">${stChip(s.st)} ${s.src.map(csrc).join(' · ')}</div>`;
-    h += `<p class="note">Lists only what a source confirms; other factory options are left out until sourced.</p>`;
-  } else if (subs.length) h += `<p class="note">Pick a sub-model to see its factory engine, transmission, axle, brakes and suspension, and the plates that fit it.</p>`;
-  else h += `<p class="note">Sub-models for this vehicle aren't in the catalog yet. Plates listed for the whole model still show.</p>`;
-  return h + `</div>`;
+const platesFor = sys => PLATE_LIST.filter(p => p.sys === sys);
+const srcLinks = l => l.map(x => `<a href="${x.u}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join(' · ');
+/* "My truck" sheet: factory equipment and the numbers you reach for most, each linked to the page it came from. */
+function truckSheetHtml() {
+  const rows = l => `<table class="facts"><tbody>${l.map(([k, v, src]) => `<tr><th>${esc(k)}</th><td>${esc(v)} <small class="src">${srcLinks([].concat(src))}</small></td></tr>`).join('')}</tbody></table>`;
+  return `<div class="vcard"><button class="vthumb" data-vmode="photo" title="Show it large in Explore"><img src="${PHOTO.src}" srcset="${PHOTO.small} 800w, ${PHOTO.src} 1600w" sizes="560px" alt="${esc(PHOTO.alt)}" width="800" height="450" loading="lazy" decoding="async"><small>${esc(PHOTO.kind)}: ${esc(PHOTO.credit)}. ${esc(PHOTO.note)}</small></button>
+    <h3>From the factory</h3>${rows(FACTORY)}
+    <p class="note">This is how a '51 half-ton was built. If yours has been changed over the years, trust the part in front of you.</p></div>
+    ${QUICK.map(q => `<div class="vcard"><h3>${esc(q.t)}</h3>${rows(q.rows)}<a class="qlink" href="#manual/${q.plate}">Open ${esc(PLATE_LIST.find(p => p.id === q.plate).plate)}</a></div>`).join('')}`;
 }
 function setXray(on) {
   VH.xray = on; $('#vXray').setAttribute('aria-pressed', on); applyVehicleMats();
@@ -185,40 +135,35 @@ function selectSystem(k) {
   renderVehiclePanel(); renderVehicleCallouts();
 }
 function flyV(p, t) { if (reduced) { VH.cam.position.copy(p); VH.ctl.target.copy(t); return; } VH.fly = { p0: VH.cam.position.clone(), t0: VH.ctl.target.clone(), p1: p, t1: t, k: 0 }; }
-/* Photo mode: an image of the picked vehicle over the 3D stage, when photos.js has one. The 3D view stays the default. */
+/* Photo mode: the picture over the 3D stage. The 3D view stays the default. */
 function renderVehiclePhoto() {
-  const ph = photoFor(VEHICLE), box = $('#vPhoto');
-  $('#vMode').hidden = $('#vModeSep').hidden = !ph;
-  if (!ph) return setVehicleMode('3d');
-  const img = box.querySelector('img');
-  if (img.dataset.slug !== ph.slug) { img.dataset.slug = ph.slug; img.srcset = ph.srcset; img.sizes = '100vw'; img.src = ph.src; img.alt = ph.alt; box.style.setProperty('--bg', `url(${ph.src.replace('-1600', '-800')})`); }
-  box.querySelector('figcaption').textContent = `${ph.kind}: ${ph.credit}`;
+  const box = $('#vPhoto'), img = box.querySelector('img');
+  img.srcset = `${PHOTO.small} 800w, ${PHOTO.src} 1600w`; img.sizes = '100vw'; img.src = PHOTO.src; img.alt = PHOTO.alt; box.style.setProperty('--bg', `url(${PHOTO.small})`);
+  box.querySelector('figcaption').textContent = `${PHOTO.kind}: ${PHOTO.credit}`;
 }
 function setVehicleMode(m) {
-  const photo = m === 'photo' && !!photoFor(VEHICLE);
+  const photo = m === 'photo';
+  if (photo && !$('#vPhoto img').src) renderVehiclePhoto(); // fetched only when asked for
   $('#vStage').classList.toggle('photo', photo); $('#vPhoto').hidden = !photo;
   $$('#vMode [data-vmode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vmode === (photo ? 'photo' : '3d')));
 }
 /* Explore panel: the systems list, or one system with links out to its Manual plates and to Upgrades. */
 function renderVehiclePanel() {
-  const s = VH.sel, list = sysList(), i = list.findIndex(x => x[0] === s), info = list[i];
+  const i = SYS.findIndex(x => x[0] === VH.sel), info = SYS[i];
   const card = p => `<a class="plateCard" href="#manual/${p.id}"><div><b>${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Exploded drawing, numbered parts list, teardown order</small></div><span class="btn pri" aria-hidden="true">Open</span></a>`;
-  const maybe = p => `<a class="plateCard dim" href="#manual/${p.id}"><div><b>May fit · ${esc(p.plate)}</b><span>${esc(p.label)}</span><small>Fits some versions of this vehicle. Set the sub-model and options under Your vehicle to check.</small></div><span class="btn" aria-hidden="true">Open</span></a>`;
   if (info) {
-    const yes = platesFor(s), some = platesMaybe(s);
-    $('#vPanel').innerHTML = `<div class="phead"><small>System ${i + 1} of ${list.length}</small><h2>${esc(info[1])}</h2><p class="lede">${esc(info[2])}</p></div>
-      <p class="note">Layout is ${archNote()}, not a factory print of this vehicle.</p>
+    const plates = platesFor(VH.sel);
+    $('#vPanel').innerHTML = `<div class="phead"><small>System ${i + 1} of ${SYS.length}</small><h2>${esc(info[1])}</h2><p class="lede">${esc(info[2])}</p></div>
       <h4>In the shop manual</h4>
-      ${yes.length ? yes.map(card).join('') : `<div class="plateCard dim"><div><b>Shop manual</b><span>No plate drawn yet</span><small>Nothing is drawn yet for this system on ${esc(VEHICLE.label)}.</small></div></div>`}
-      ${some.map(maybe).join('')}
-      <div class="xlinks"><a class="xlink" href="#upgrades"><div><b>Upgrades</b><span>See which swaps work for this vehicle</span></div></a></div>`;
+      ${plates.length ? plates.map(card).join('') : `<div class="plateCard dim"><div><b>Shop manual</b><span>No plate drawn yet</span><small>This system doesn't have an exploded drawing yet.</small></div></div>`}
+      <div class="xlinks"><a class="xlink" href="#upgrades"><div><b>Upgrades</b><span>See what a swap drags in with it</span></div></a></div>
+      <p class="note">The 3D layout is in proportion, not a factory print.</p>`;
     return;
   }
-  const ph = photoFor(VEHICLE), sub = subRecord(VEHICLE), subs = subsFor(VEHICLE.make, VEHICLE.model, VEHICLE.year);
-  $('#vPanel').innerHTML = `<div class="vsum">${ph ? `<img src="${ph.src.replace('-1600', '-800')}" alt="" width="96" height="54">` : ''}<div><b>${esc(VEHICLE.label)}</b><small>${sub ? esc(sub.name) : subs.length ? 'Sub-model not picked' : 'Model level'}</small></div><button class="btn" data-act="vehicle">Change</button></div>
-    <div class="phead"><small>Explore</small><h2>Systems</h2><p class="lede">Tap a number on the vehicle, or a system here, to see it through the body and find its manual plates.</p></div>
-    <ol class="sysList">${list.map(([k, n, d], j) => `<li><button data-v="${k}"><span class="no">${j + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${platesFor(k).length ? `<em>${platesFor(k).length > 1 ? platesFor(k).length + ' plates' : 'Plate'}</em>` : platesMaybe(k).length ? `<em class="maybe">May fit</em>` : ''}</button></li>`).join('')}</ol>
-    <p class="note">The 3D model is ${archNote()}${VH.spec && VH.spec.shape ? `, drawn from ${VH.spec.dims || 'published dimensions'}${VH.spec.photos === false ? '' : ' and photos'}. Not affiliated with or endorsed by the manufacturer` : ', not modeled on this vehicle yet'}. Plates and equipment follow the vehicle you picked.</p>`;
+  $('#vPanel').innerHTML = `<div class="vsum"><img src="${PHOTO.small}" alt="" width="96" height="54"><div><b>${esc(TRUCK.label)}</b><small>Half-ton, 216 six</small></div><button class="btn" data-act="truck">Specs</button></div>
+    <div class="phead"><small>Explore</small><h2>Systems</h2><p class="lede">Tap a number on the truck, or a system here, to see it through the body and find its manual plates.</p></div>
+    <ol class="sysList">${SYS.map(([k, n, d], j) => { const c = platesFor(k).length; return `<li><button data-v="${k}"><span class="no">${j + 1}</span><span><b>${esc(n)}</b><small>${esc(d)}</small></span>${c ? `<em>${c > 1 ? c + ' plates' : 'Plate'}</em>` : ''}</button></li>`; }).join('')}</ol>
+    <p class="note">The 3D truck is shaped after a 1951 Advance Design 3100 step-side, drawn from published dimensions and photos. Not affiliated with or endorsed by the manufacturer.</p>`;
 }
 /* Callouts: a numbered pin on each system that tracks the model every frame, plus a label in a side column joined by a
    leader. Labels never re-sort while the camera moves (that reshuffle was the jitter): they fade out during a drag or fly,
@@ -549,32 +494,18 @@ function renderPlateUI() {
   $('#mLabels').setAttribute('aria-pressed', PL.labels);
 }
 function fitsHtml(src) {
-  const e = PLATE_LIST.find(x => x.id === PL.id);
-  if (!e || !e.fits) return '';
-  return `<h4 class="srcH">Fits</h4><table class="facts"><tbody>${e.fits.map(f => `<tr><th>${esc(fitLabel(f))}</th><td><div class="src"><span class="chip ${f.st}">${f.st === 'sourced' ? 'Sourced' : 'Draft'}</span> ${f.src.map(src).join(' · ')}</div></td></tr>`).join('')}</tbody></table>`;
+  const f = PLATE_LIST.find(x => x.id === PL.id).fit;
+  return `<h4 class="srcH">Why this plate is here</h4><p class="hint">These say a 1951 half-ton used this assembly${f.note ? ` (${esc(f.note)})` : ''}.</p><div class="src"><span class="chip ${f.st}">${f.st === 'sourced' ? 'Sourced' : 'Draft'}</span> ${f.src.map(src).join(' · ')}</div>`;
 }
 function setStep(s) { PL.step = Math.max(0, Math.min(STEPS.length - 1, s)); applyStep(false); }
 
 /* ======================= MANUAL: TABLE OF CONTENTS ======================= */
 const SYSNAME = Object.fromEntries(SYS.map(([k, n]) => [k, n]));
-const plateNum = p => { const m = /(\d+)-(\d+)/.exec(p.plate); return m ? +m[1] * 100 + +m[2] : 1e4; };
-const SORTED = [...PLATE_LIST].sort((a, b) => plateNum(a) - plateNum(b));
-function fitsSummary(p) {
-  const names = [...new Set((p.fits || []).map(f => `${f.make} ${f.model.split(' · ')[0]}`))];
-  return names.length ? names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : '') : '';
-}
-function plateCards(list, kind) {
-  const order = SYS.map(x => x[0]), groups = {};
-  for (const p of list) (groups[p.sys] = groups[p.sys] || []).push(p);
-  return order.filter(k => groups[k]).map(k => `<section class="msec"><h3>${esc(SYSNAME[k])}<small>${groups[k].length} plate${groups[k].length > 1 ? 's' : ''}</small></h3><ul class="pgrid">${groups[k].map(p => `<li><a class="pcard${kind === 'some' ? ' maybe' : ''}" href="#manual/${p.id}"><b>${esc(p.plate)}${kind === 'some' ? ' · may fit' : ''}</b><span>${esc(p.label)}</span><small>${kind === 'some' ? 'Fits some versions. Set the sub-model and options under Your vehicle to check. ' : ''}${kind === 'no' ? esc(fitsSummary(p)) : ''}</small><i>Open plate</i></a></li>`).join('')}</ul></section>`).join('');
-}
 function renderManualIndex() {
-  const yes = SORTED.filter(p => fitLevel(p) === 'yes'), some = SORTED.filter(p => fitLevel(p) === 'some'), no = SORTED.filter(p => fitLevel(p) === 'no');
   $('#mIndex').innerHTML = `<div class="mwrap">
-    <header class="mtitle"><div><small>Shop manual · ${esc(VEHICLE.label)}</small><h2>Plates for your vehicle</h2><p>Each plate is one assembly drawn exploded, like a factory manual plate, with a numbered parts list, teardown order, specs and sources.</p></div><button class="btn" data-act="vehicle">Change vehicle</button></header>
-    ${yes.length ? plateCards(yes, 'yes') : `<p class="mempty">No plates are drawn for the ${esc(VEHICLE.label)} yet. Plates are added one assembly at a time${some.length ? '; the ones below may fit, depending on options' : ''}. Plates for other vehicles are at the bottom.</p>`}
-    ${some.length ? `<h3 class="vh">May fit</h3>${plateCards(some, 'some')}` : ''}
-    ${no.length ? `<details class="mother"><summary>Plates for other vehicles <small>${no.length} plates</small></summary>${plateCards(no, 'no')}</details>` : ''}
+    <header class="mtitle"><div><small>Shop manual · ${esc(TRUCK.full)}</small><h2>Plates for the truck</h2><p>Each plate is one assembly drawn exploded, like a factory manual plate, with a numbered parts list, teardown order, specs and sources.</p></div><button class="btn" data-act="truck">Quick specs</button></header>
+    ${SYS.filter(([k]) => platesFor(k).length).map(([k, n]) => { const l = platesFor(k); return `<section class="msec"><h3>${esc(n)}<small>${l.length} plate${l.length > 1 ? 's' : ''}</small></h3><ul class="pgrid">${l.map(p => `<li><a class="pcard" href="#manual/${p.id}"><b>${esc(p.plate)}</b><span>${esc(p.label)}</span><i>Open plate</i></a></li>`).join('')}</ul></section>`; }).join('')}
+    <p class="mempty">Not drawn yet: ${SYS.filter(([k]) => !platesFor(k).length).map(x => esc(x[1].toLowerCase())).join(', ')}.</p>
   </div>`;
 }
 
@@ -611,38 +542,30 @@ function go() {
   if (route === 'upgrades') openPlanner();
   renderCrumbs();
   const ttl = { explore: R.sys ? SYSNAME[R.sys] : 'Explore', 'manual-home': 'Shop manual', manual: (PLATE_LIST.find(p => p.id === R.id) || {}).label, upgrades: 'Upgrades' }[route];
-  document.title = `${ttl} · Bare Metal Manual`;
+  document.title = `${ttl} · ${TRUCK.label} · Bare Metal Manual`;
   // move focus to the new screen's breadcrumb when the screen changes, so keyboard and screen-reader users land in it
   if (prevView !== route && go.ran) { const c = $(`#crumb-${route} [aria-current]`); if (c) c.focus({ preventScroll: true }); if (innerWidth <= 900) scrollTo(0, 0); }
   go.ran = true;
 }
 function renderCrumbs() {
   const crumb = (items, back, cx) => `${back ? `<a class="bk" href="#${back[0]}">${esc(back[1])}</a>` : ''}<ol>${items.map(([t, href], i) => i === items.length - 1 ? `<li aria-current="page" tabindex="-1"><span>${esc(t)}</span></li>` : href ? `<li><a href="#${href}">${esc(t)}</a></li>` : `<li><span>${esc(t)}</span></li>`).join('')}</ol>${cx ? `<span class="cx">${esc(cx)}</span>` : ''}`;
-  const fitTxt = p => ({ yes: `Fits your ${VEHICLE.label}`, some: `May fit your ${VEHICLE.label}`, no: `Not listed for your ${VEHICLE.label}` })[fitLevel(p)];
-  if (route === 'explore') $('#crumb-explore').innerHTML = R.sys ? crumb([['Explore', 'explore'], [SYSNAME[R.sys]]], ['explore', 'All systems'], 'Drag to turn · Esc goes back') : crumb([['Explore']], null, `${VEHICLE.label} · 10 systems`);
-  if (route === 'manual-home') { const n = PLATE_LIST.filter(p => fitLevel(p) === 'yes').length; $('#crumb-manual-home').innerHTML = crumb([['Shop manual']], null, `${n} plate${n === 1 ? '' : 's'} fit your ${VEHICLE.label}`); }
-  if (route === 'manual') { const p = PLATE_LIST.find(x => x.id === R.id); $('#crumb-manual').innerHTML = crumb([['Shop manual', 'manual'], [SYSNAME[p.sys] || p.sys], [`${p.plate}: ${p.label}`]], ['manual', 'All plates'], fitTxt(p)); }
-  if (route === 'upgrades') $('#crumb-upgrades').innerHTML = crumb([['Upgrades']], null, `Plan swaps for your ${VEHICLE.label}`);
+  if (route === 'explore') $('#crumb-explore').innerHTML = R.sys ? crumb([['Explore', 'explore'], [SYSNAME[R.sys]]], ['explore', 'All systems'], 'Drag to turn · Esc goes back') : crumb([['Explore']], null, `${TRUCK.label} · ${SYS.length} systems`);
+  if (route === 'manual-home') $('#crumb-manual-home').innerHTML = crumb([['Shop manual']], null, `${TRUCK.label} · ${PLATE_LIST.length} plates`);
+  if (route === 'manual') { const p = PLATE_LIST.find(x => x.id === R.id); $('#crumb-manual').innerHTML = crumb([['Shop manual', 'manual'], [SYSNAME[p.sys] || p.sys], [`${p.plate}: ${p.label}`]], ['manual', 'All plates'], TRUCK.label); }
+  if (route === 'upgrades') $('#crumb-upgrades').innerHTML = crumb([['Upgrades']], null, `Plan swaps for the ${TRUCK.label}`);
 }
 
 /* ======================= UPGRADES (the planner, embedded) ======================= */
-const vParam = () => [VEHICLE.make, VEHICLE.model, VEHICLE.year, VEHICLE.sub || ''].join('|');
 function openPlanner() {
   const f = $('#planFrame'); if (f.dataset.tried) return; f.dataset.tried = 1;
-  fetch('planner.html', { method: 'HEAD' }).then(r => { if (!r.ok) throw 0; f.src = 'planner.html?embed=1&v=' + encodeURIComponent(vParam()); })
+  fetch('planner.html', { method: 'HEAD' }).then(r => { if (!r.ok) throw 0; f.src = 'planner.html?embed=1'; })
     .catch(() => { f.hidden = true; $('#planNote').hidden = false; });
 }
 
-/* ======================= VEHICLE SHEET ======================= */
+/* ======================= MY TRUCK SHEET ======================= */
 const sheet = $('#vSheet');
-function renderSheet() {
-  const keep = document.activeElement && sheet.contains(document.activeElement) ? document.activeElement.id || (document.activeElement.dataset.sys && '.eqpick[data-sys="' + document.activeElement.dataset.sys + '"]') : null;
-  $('#vSheetBody').innerHTML = vehiclePickerHtml();
-  const yes = PLATE_LIST.filter(p => fitLevel(p) === 'yes').length, some = PLATE_LIST.filter(p => fitLevel(p) === 'some').length;
-  $('#vSheetFit').textContent = `${yes} manual plate${yes === 1 ? '' : 's'} fit${some ? ` · ${some} may fit` : ''}`;
-  if (keep) { const el = keep.startsWith('.') ? sheet.querySelector(keep) : document.getElementById(keep); if (el) el.focus(); }
-}
-function openSheet() { renderSheet(); if (!sheet.open) sheet.showModal(); $('#vSwitch').setAttribute('aria-expanded', 'true'); }
+$('#vSheetBody').innerHTML = truckSheetHtml();
+function openSheet() { if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; $('#vSwitch').setAttribute('aria-expanded', 'true'); }
 function closeSheet() { if (sheet.open) sheet.close(); }
 sheet.addEventListener('close', () => $('#vSwitch').setAttribute('aria-expanded', 'false'));
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); }); // tap on the backdrop
@@ -657,7 +580,8 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button,a,tr');
   if (!e.target.closest('.paint')) setPaintOpen(false);
   if (!t) return;
-  if (t.dataset.act === 'vehicle') return openSheet();
+  if (t.dataset.act === 'truck') return openSheet();
+  if (t.classList.contains('qlink')) return closeSheet(); // the link itself opens the plate
   if (t.dataset.vmode) { e.preventDefault(); if (t.closest('#vSheet')) { closeSheet(); nav('explore'); } return setVehicleMode(t.dataset.vmode); }
   if (t.closest('#vPanel') || t.closest('#vCallouts')) { const v = t.dataset.v; if (v) { e.preventDefault(); nav(v === VH.sel ? 'explore' : 'explore/' + v); } return; }
   if (t.id === 'vXray') return setXray(!VH.xray);
@@ -696,25 +620,6 @@ document.addEventListener('keydown', e => {
   }
 }, true);
 $('#mStep').addEventListener('input', e => setStep(+e.target.value));
-function renderVehicleName() { $('#vehName').textContent = VEHICLE.label; $('#vSwitch').setAttribute('aria-label', `Your vehicle: ${VEHICLE.label}. Change vehicle`); }
-renderVehicleName();
-addEventListener('vehiclechange', () => {
-  renderVehicleName(); renderCrumbs();
-  if (sheet.open) renderSheet();
-  if (VH.r) { loadVehicleModel(); if (!VH.moved && !VH.sel) { VH.home = VH.homeView(); VH.cam.position.copy(VH.home.p); VH.ctl.target.copy(VH.home.t); } renderVehiclePanel(); renderVehicleCallouts(); renderVehiclePhoto(); }
-  if (route === 'manual-home') renderManualIndex();
-  if (PL.r && PL.id) renderPlateUI();
-  const f = $('#planFrame'); if (f.src && f.contentWindow) f.contentWindow.postMessage({ type: 'bm-vehicle', v: vParam() }, location.origin);
-});
-document.addEventListener('change', e => {
-  const t = e.target; if (!t.closest || !t.closest('#vSheetBody')) return;
-  if (t.id === 'vpMake') { const g = MODELS[t.value][0]; return setVehicle({ make: t.value, model: g[0], year: yearsFor(g)[0], sub: null, cfg: {} }); }
-  if (t.id === 'vpModel') { const g = MODELS[VEHICLE.make][+t.value], ys = yearsFor(g); return setVehicle({ model: g[0], year: ys.includes(VEHICLE.year) ? VEHICLE.year : ys[0], sub: null, cfg: {} }); }
-  if (t.id === 'vpYear') return setVehicle({ year: +t.value, cfg: {} });
-  if (t.id === 'vpSub') return setVehicle({ sub: t.value || null, cfg: {} });
-  if (t.classList.contains('eqpick')) return setVehicle({ cfg: { ...VEHICLE.cfg, [t.dataset.sys]: t.value || null } });
-});
-
 go();
 let last = performance.now();
 function loop(now) {

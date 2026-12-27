@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bare Metal Manual: interactive shop manual for classic trucks and muscle cars</title>
+<title>Bare Metal Manual: companion guide for a 1951 Chevy 3100</title>
 <link rel="canonical" href="https://baremetalmanual.com/">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -13,10 +13,10 @@
 <meta name="theme-color" content="#121417">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bare Metal Manual">
-<meta property="og:title" content="Bare Metal Manual">
-<meta property="og:description" content="Free interactive shop manual for 1950-1975 Chevy, Ford and Dodge trucks and muscle cars: exploded 3D plates, parts lists, teardown order and sourced specs.">
+<meta property="og:title" content="Bare Metal Manual: companion guide for a 1951 Chevy 3100">
+<meta property="og:description" content="A companion guide for one 1951 Chevy 3100 pickup: a realistic 3D truck, exploded shop-manual plates, teardown order and factory specs with sources.">
 <meta property="og:url" content="https://baremetalmanual.com/">
-<meta name="description" content="Free interactive shop manual for classic American trucks and muscle cars: realistic 3D vehicle, exploded shop-manual plates, parts lists and teardown order.">
+<meta name="description" content="A companion guide for one 1951 Chevy 3100 pickup: a realistic 3D truck, exploded shop-manual plates, teardown order and factory specs with sources.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -38,6 +38,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;justify-self:start}
 .brand svg{width:28px;height:28px;flex:none}
 .brand b{font:700 20px/1 var(--fc);letter-spacing:.08em;white-space:nowrap}
+.brand small{display:block;margin-top:4px;font:500 10px/1 var(--fm);letter-spacing:.06em;color:var(--mute);text-transform:uppercase}
 /* the three sections: one segmented control, always in the same place */
 .nav{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--g1);border:1px solid var(--g2)}
 .nav a{display:flex;align-items:center;gap:8px;font:600 15px/1 var(--fc);letter-spacing:.07em;text-transform:uppercase;text-decoration:none;color:#aab2bb;padding:9px 16px;border-radius:7px;white-space:nowrap;transition:background .15s,color .15s}
@@ -45,7 +46,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .nav a:hover{color:#fff}
 .nav a[aria-current=page]{color:#fff;background:var(--g3);box-shadow:inset 0 -2px 0 var(--acc)}
 .nav a[aria-current=page] svg{color:var(--acc)}
-/* vehicle switcher: the one place to change cars */
+/* My truck: opens the spec sheet from anywhere */
 .vswitch{justify-self:end;display:flex;align-items:center;gap:10px;min-height:42px;max-width:100%;padding:4px 6px 4px 12px;border-radius:9px;border:1px solid var(--g3);background:var(--g1);text-align:left}
 .vswitch:hover{border-color:#5a626c;background:var(--g2)}
 .vswitch>svg{width:22px;height:22px;fill:none;stroke:var(--acc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -68,7 +69,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .crumbs.light{background:var(--paper2);color:var(--ink);border-bottom:1.5px solid var(--ink)}
 .crumbs.light .bk{background:var(--paper2);border:1.5px solid var(--ink);color:var(--ink)}.crumbs.light .bk:hover{border-color:var(--acc);color:var(--acc2)}
 .crumbs.light li a{color:#6a6255}.crumbs.light li a:hover{color:var(--ink)}.crumbs.light li+li::before{color:#a39a88}.crumbs.light .cx{color:#6a6255}
-/* vehicle sheet */
+/* My truck sheet */
 .sheet{width:min(560px,calc(100vw - 24px));max-height:min(88vh,860px);padding:0;border:1px solid var(--g3);border-radius:14px;background:var(--g1);color:#e9ecef;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:auto}
 .sheet::backdrop{background:rgba(6,7,9,.62);backdrop-filter:blur(3px)}
 .sheet[open]{animation:sheetIn .22s cubic-bezier(.2,.8,.2,1)}
@@ -84,16 +85,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sheetFoot span{font:500 12px/1.3 var(--fm);color:var(--mute)}
 .vcard{background:var(--g2);border-radius:8px;padding:14px;margin:0 0 18px}
 .vcard h3{margin:0 0 10px;font:700 13px/1 var(--fc);letter-spacing:.1em;text-transform:uppercase;color:#f07a45}
-.vcard .chip.sourced{color:#5fbf86}.vcard .chip.draft{color:#e0a24a}
-.vcard h4{margin:14px 0 6px;font:700 12px/1 var(--fc);letter-spacing:.1em;text-transform:uppercase;color:#c3cad1}
-.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.vpick{display:flex;flex-direction:column;gap:4px;font:600 10px/1 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.vpick:nth-child(2),.vpick:nth-child(4){grid-column:1/-1}
-.vpick select,.eqpick{min-height:36px;width:100%;border:1px solid var(--g3);border-radius:6px;background:var(--g1);color:#e6e9ec;font:500 13px/1.2 var(--fb);padding:0 6px}
 .vcard .facts{font-size:13px;color:#dfe3e7}.vcard .facts th{color:#aeb6be;width:30%}.vcard .facts th,.vcard .facts td{border-color:var(--g3)}
-.vcard .facts small{color:var(--mute)}
-.vcard .src{font-size:12px;color:var(--mute);line-height:1.6}.vcard .src a{color:#c3cad1}
-em.maybe{opacity:.7}
+.vcard .facts small{display:block;margin-top:2px;font-size:12px;color:var(--mute)}.vcard .facts small a{color:#aeb6be}
+.vcard .facts tr:last-child>*{border-bottom:0}.vcard .note{margin-bottom:0}
+#vSheetBody .vcard+.vcard{margin-top:12px}#vSheetBody .vcard:last-child{margin-bottom:16px}
+.qlink{display:inline-flex;align-items:center;min-height:36px;margin-top:6px;font:600 13px/1 var(--fc);letter-spacing:.07em;text-transform:uppercase;color:#f07a45}
 main{height:calc(100% - 56px)}
 .view{height:100%;display:flex;flex-direction:column}
 .view[hidden]{display:none}
@@ -140,7 +136,7 @@ h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;mar
 .vphoto{position:absolute;inset:0;margin:0;z-index:2;overflow:hidden;background:#1d1e20}.vphoto::before{content:"";position:absolute;inset:-40px;background:var(--bg) center/cover;filter:blur(28px) brightness(.6)}
 .vphoto img{position:relative;width:100%;height:100%;object-fit:contain;display:block;padding:0 0 60px}
 .vphoto figcaption{position:absolute;left:12px;top:10px;font-size:12px;color:#aeb6be;background:rgba(18,20,23,.7);padding:4px 8px;border-radius:4px;max-width:70%}
-.vphoto[hidden],#vMode[hidden],#vModeSep[hidden]{display:none}
+.vphoto[hidden]{display:none}
 #vStage.photo canvas,#vStage.photo #vCallouts,#vStage.photo .tool3d{display:none}
 .vthumb{display:block;width:100%;margin:0 0 12px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:zoom-in}.vthumb img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block;background:#1d2024}
 .vthumb small{display:block;font-size:11px;color:var(--mute);margin-top:5px;line-height:1.4}
@@ -155,8 +151,6 @@ h4{font:700 15px/1.1 var(--fc);letter-spacing:.06em;text-transform:uppercase;mar
 .sysList b{display:block;font:600 16px/1.2 var(--fc);letter-spacing:.04em;text-transform:uppercase}
 .sysList small{color:var(--mute);font-size:13px}
 .sysList em{margin-left:auto;flex:none;font:600 11px/1 var(--fm);font-style:normal;color:var(--acc);border:1px solid var(--acc);padding:4px 6px;border-radius:3px}
-.back{background:none;border:0;padding:6px 0;color:var(--mute);font:500 13px var(--fm);margin-bottom:6px}
-.back::before{content:"← "}
 .plateCard{text-decoration:none;color:var(--ink);transition:transform .15s;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px;border-radius:8px;background:var(--paper);color:var(--ink);margin-top:14px}
 .plateCard b{display:block;font:700 13px/1 var(--fc);letter-spacing:.08em;text-transform:uppercase;color:var(--acc2)}
 .plateCard div>span{display:block;font:700 19px/1.15 var(--fc);text-transform:uppercase;margin:4px 0}
@@ -195,8 +189,6 @@ a.plateCard:hover{transform:translateY(-1px)}a.plateCard:hover .btn.pri{backgrou
 .seg{display:flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
 .seg button{border:0;background:var(--paper2);padding:0 12px;min-height:36px;font:600 13px/1 var(--fc);letter-spacing:.08em;text-transform:uppercase}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
-.pick{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--rule);font:600 12px/1 var(--fm);letter-spacing:.06em;text-transform:uppercase;color:#6a6255}
-.pick select{flex:1;min-height:40px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper2);color:var(--ink);font:600 13px/1 var(--fc);letter-spacing:.04em;text-transform:uppercase;padding:0 8px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .mbtn{border:1.5px solid var(--ink);background:var(--paper2);border-radius:6px;min-height:36px;padding:0 12px;font:600 13px/1 var(--fc);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
 .mbtn[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -269,14 +261,7 @@ a.plateCard:hover{transform:translateY(-1px)}a.plateCard:hover .btn.pri{backgrou
 .pcard small{color:#5b6570;font-size:13px;line-height:1.35}
 .pcard i{margin-top:auto;padding-top:6px;font:600 12px/1 var(--fc);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
 .pcard i::after{content:" →"}
-.pcard.maybe{border-style:dashed}
 .mempty{border:1.5px dashed #a39a88;border-radius:8px;padding:16px;color:#4a5360;background:rgba(251,248,242,.6)}
-.mother summary{cursor:pointer;font:700 16px/1.2 var(--fc);letter-spacing:.06em;text-transform:uppercase;padding:10px 0;border-top:1.5px solid var(--ink);list-style:none;display:flex;gap:8px;align-items:center}
-.mother summary::-webkit-details-marker{display:none}
-.mother summary::before{content:"+";display:grid;place-items:center;width:22px;height:22px;border:1.5px solid var(--ink);border-radius:4px;font:600 14px/1 var(--fm)}
-.mother[open] summary::before{content:"−"}
-.mother summary small{font:500 12px/1 var(--fm);color:#6a6255;text-transform:none;letter-spacing:.02em}
-.mother .msec{margin-top:14px}
 /* explore panel */
 .phead{margin:0 0 16px}
 .phead small{display:block;font:500 11px/1.2 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
@@ -337,29 +322,29 @@ a.plateCard:hover{transform:translateY(-1px)}a.plateCard:hover .btn.pri{backgrou
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
- <a class="brand" href="#explore" aria-label="Bare Metal Manual home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 9v14l-12 7L4 23V9z" fill="none" stroke="#e9ecef" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="none" stroke="#e2571f" stroke-width="2.4"/><circle cx="16" cy="16" r="1.6" fill="#e2571f"/></svg><b>BARE METAL MANUAL</b></a>
- <h1 class="vh">Bare Metal Manual: free interactive shop manual for classic American trucks and muscle cars</h1>
+ <a class="brand" href="#explore" aria-label="Bare Metal Manual home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 28 9v14l-12 7L4 23V9z" fill="none" stroke="#e9ecef" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="none" stroke="#e2571f" stroke-width="2.4"/><circle cx="16" cy="16" r="1.6" fill="#e2571f"/></svg><b>BARE METAL MANUAL<small>1951 Chevy 3100 companion</small></b></a>
+ <h1 class="vh">Bare Metal Manual: companion guide for a 1951 Chevy 3100</h1>
  <nav class="nav" aria-label="Sections">
-  <a href="#explore" data-r="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5h18M5 15.5l1.6-4.6a2 2 0 0 1 1.9-1.4h7a2 2 0 0 1 1.9 1.4l1.6 4.6v3H5z"/><circle cx="8" cy="18.5" r="1.6"/><circle cx="16" cy="18.5" r="1.6"/></svg><span>Explore</span></a>
+  <a href="#explore" data-r="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 16.5V12l2-.6L6.2 8h5.3v4h10v4.5z"/><path d="M11.5 12v4.5"/><circle cx="6.5" cy="17.5" r="1.7"/><circle cx="17.5" cy="17.5" r="1.7"/></svg><span>Explore</span></a>
   <a href="#manual" data-r="manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg><span>Manual</span></a>
   <a href="#upgrades" data-r="upgrades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/><path d="M3 9h4M10 5h4M17 12h4"/></svg><span>Upgrades</span></a>
  </nav>
- <button class="vswitch" id="vSwitch" aria-haspopup="dialog" aria-controls="vSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5h18M5 15.5l1.6-4.6a2 2 0 0 1 1.9-1.4h7a2 2 0 0 1 1.9 1.4l1.6 4.6v3H5z"/><circle cx="8" cy="18.5" r="1.6"/><circle cx="16" cy="18.5" r="1.6"/></svg><span class="vs-t"><small>Your vehicle</small><b id="vehName">1951 Chevrolet 3100</b></span><span class="vs-c">Change</span></button>
+ <button class="vswitch" id="vSwitch" aria-haspopup="dialog" aria-controls="vSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 16.5V12l2-.6L6.2 8h5.3v4h10v4.5z"/><path d="M11.5 12v4.5"/><circle cx="6.5" cy="17.5" r="1.7"/><circle cx="17.5" cy="17.5" r="1.7"/></svg><span class="vs-t"><small>My truck</small><b>1951 Chevy 3100</b></span><span class="vs-c">Specs</span></button>
 </header>
 <main id="main">
  <section class="view" id="view-explore" aria-labelledby="crumb-explore" hidden>
   <nav class="crumbs" aria-label="Breadcrumb" id="crumb-explore"></nav>
   <div class="viewBody">
    <div class="stage" id="vStage">
-    <div class="loading">Building the vehicle…</div>
+    <div class="loading">Building the truck…</div>
     <div id="vCallouts"></div>
     <figure class="vphoto" id="vPhoto" hidden><img alt="" decoding="async"><figcaption></figcaption></figure>
     <p class="gesture" id="vHint">Drag to turn · scroll or pinch to zoom · tap a number</p>
-    <div class="tools" role="toolbar" aria-label="Vehicle view tools">
-     <div class="seg" id="vMode" role="group" aria-label="View" hidden><button data-vmode="3d" aria-pressed="true">3D</button><button data-vmode="photo" aria-pressed="false">Photo</button></div>
-     <span class="sep tool3d" id="vModeSep" hidden></span>
+    <div class="tools" role="toolbar" aria-label="Truck view tools">
+     <div class="seg" id="vMode" role="group" aria-label="View"><button data-vmode="3d" aria-pressed="true">3D</button><button data-vmode="photo" aria-pressed="false">Photo</button></div>
+     <span class="sep tool3d" id="vModeSep"></span>
      <button class="btn tool3d" id="vXray" aria-pressed="false" title="See through the body">X-ray</button>
-     <button class="btn tool3d" id="vReset" title="Back to the whole vehicle">Reset</button>
+     <button class="btn tool3d" id="vReset" title="Back to the whole truck">Reset</button>
      <div class="paint tool3d"><button class="btn" id="vPaintBtn" aria-expanded="false" aria-controls="vPaint"><i class="dot" id="vPaintDot"></i>Paint</button>
       <div class="paintPop" id="vPaint" role="group" aria-label="Paint color" hidden>
        <button class="sw" data-paint="#6a9484" style="background:#6a9484" aria-pressed="false" aria-label="Faded sea green" title="Faded sea green"></button>
@@ -420,10 +405,10 @@ a.plateCard:hover{transform:translateY(-1px)}a.plateCard:hover .btn.pri{backgrou
 </main>
 
 <dialog class="sheet" id="vSheet" aria-labelledby="vSheetT">
- <div class="sheetHead"><h2 id="vSheetT">Your vehicle</h2><button class="x" id="vSheetX" aria-label="Close">×</button></div>
- <p class="sheetLede">Everything in Explore, Manual and Upgrades follows the vehicle you pick here.</p>
+ <div class="sheetHead"><h2 id="vSheetT">1951 Chevy 3100</h2><button class="x" id="vSheetX" aria-label="Close">×</button></div>
+ <p class="sheetLede">Factory specs for the half-ton, each linked to its source.</p>
  <div id="vSheetBody"></div>
- <div class="sheetFoot"><span id="vSheetFit"></span><button class="btn pri" id="vSheetDone">Done</button></div>
+ <div class="sheetFoot"><span>1948-51 Chevrolet Truck Shop Manual</span><button class="btn pri" id="vSheetDone">Done</button></div>
 </dialog>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
